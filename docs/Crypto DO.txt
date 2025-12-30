@@ -1,0 +1,42 @@
+The following is what I want to implement:
+- Functionality similar to the attached pdf but with the mandate management on blockchain and the payment processing via Crypto payments (also blockchain).
+- There are 2 parties involved.  The payer (individuals to make payments for services, credit products, etc) and the payees (the institutions receiving the payments.
+- The payers can register as crypto debit order payers on the app I am building.
+- The payees can register as crypto debit order payees on the app I am building where they specify and connect with their wallet.  This is the wallet that will receive the payments.  They can specify in which currencies they accept payments (This includes fiat as well as crypto currencies)
+- The mandate create/amend/cancel/suspend will all be on chain and initiation of the functions can be made via native blockchain integrations from the payees or ISO messaging (similar to SEPA direct debits and Authenticated collections Scheme for the South African Banking Landscape).
+- The mandate includes the following fields:
+--Start Date
+--End Date
+--Type (Recurring / Once Off)
+--Collection Amount
+--Mandate Max Amount
+--Mandate Currency
+--Allowed Crypto Currencies (List of currencies the payee will accept payments).
+--Payment Day (Recurring)
+--Period Unit (Recurring) - 1/2/3/4/etc.
+--Period Type (Recurring) - Day/Week/Month/Year
+--Date of First Payment (Recurring) - If different from normal recurring payments
+--Amount of First Payment (Recurring) - If different from normal recurring payments
+--Payment Date (Once-Off)
+--Status (Active/Cancelled/Suspended)
+--Version (Keep version in case of amendment)
+- The payment request can be submitted by the payee using either native blockchain integration / ISO message / File via the App.
+- The payment request will contain an action date (due date).  If request submitted before this date the payment request will be staged (queued) by the app until this date is reached.
+- The payment request will be submitted to the payer on the action date.  If requested amount is equal or less than the mandate max amount the payment should be processed immediately.  If the requested amount is greater than the mandate max amount the payment request should be rejected. 
+- The payment request can be submitted in any of the mandate 'Allowed Crypto Currencies'.  If submitted in any currency not specified on the mandate the payment request should be rejected.    The amount requested should be equivalent to the mandate amounts converted at the exchange rates applicable at the time of the submission of the payment request.
+- The pdf is from South Africa Authenticated collection scheme and use is just for reference to understand the types of functionalities and flows required.
+
+Provide any additional suggestions or proposed corrections to these requirements.  Also ensure relevant question are asked if requirements not clear.
+
+The .md files should reflect this as the .md files are used in PyCharm where I am coding with the help of Claude code.
+
+FOR FUTURE VERSIONS
+- Ability to retry the collection in case of unsuccessful collection due to insufficient funds, including notification to payer that collection attempt was unsuccessful requesting them to deposit funds before next collection attempt
+- Ability for payee to specify the currency in which they want to receive payment.  This could be a fiat currency and would require conversion of crypto currencies into fiat currency using existing service providers in different jurisdictions to manage the conversion and payout in fiat currency. 
+- Ability for payee to specify if they want to receive single bulk payment for each collection attempt or individual payment for each collection from a payer.
+- Ability for additional max collection uplift percentage to be specified on the mandate to cover any fees for the collection of the due amount.  The amount collected from the payer should estimate the fees for collection of payment and conversion of the crypto currency value into the currency that the payee specified as the currency in which they want to receive their funds.  Possibly also include a percentage of fee paid by payer as part of the mandate.  The payee might be happy to cover x% of the fees.
+
+Comments based on testing:
+I had a look at the app and it is still very focused on blockdag swap and seems to have the debit order functionality as an afterthought. If we are focusing on blockdag chain and also when the generic solution we should maybe  split this in two.  So we have the pure swap functionality in an app on its own and the debit order functionality in a separate app. So we have 4 apps in total.  2 for blockdag (swap and debit order) and 2 generic apps (swap and debit order).  For the swap apps we should be using existing liquidity pools where available as I do not want to create my own as I do not have the funds.   The debit order app should also have an option for payer to register as a crypto payer.  The UI is also not the best so please function as a professional UI specialist and design the UI for ease of use and brand recognition.  Please update the .md files to ensure this context is retained for future 
+
+
