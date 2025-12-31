@@ -40,9 +40,9 @@ export function exportMandateAsPAIN009(params: {
 
   // Determine sequence type based on transaction type
   let seqTp = 'OOFF'; // One-off
-  if (txType === TransactionType.TT2_RecurringFixed ||
-      txType === TransactionType.TT3_RecurringVariable ||
-      txType === TransactionType.TT4_CollectionAuthenticated) {
+  if (txType === TransactionType.TT2 ||
+      txType === TransactionType.TT3 ||
+      txType === TransactionType.TT4) {
     seqTp = 'RCUR'; // Recurring
   }
 

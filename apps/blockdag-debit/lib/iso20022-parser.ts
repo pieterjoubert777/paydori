@@ -99,7 +99,7 @@ export function parsePAIN009(xmlContent: string): PAIN009MandateData {
   const occurrence = mandate.Ocrncs || mandate.Occurrence;
 
   // Determine transaction type based on mandate type and frequency
-  let txType = TransactionType.TT1_SinglePayment;
+  let txType = TransactionType.TT1;
   const seqTp = occurrence?.SeqTp || 'OOFF';
   const frqcy = occurrence?.Frqcy;
 
@@ -107,11 +107,11 @@ export function parsePAIN009(xmlContent: string): PAIN009MandateData {
     // Recurring
     const hasMAC = !!mandate.MaxAmt?.MAC;
     if (hasMAC) {
-      txType = TransactionType.TT3_RecurringVariable;
+      txType = TransactionType.TT3;
     } else if (mandate.Instdmt?.Amt) {
-      txType = TransactionType.TT2_RecurringFixed;
+      txType = TransactionType.TT2;
     } else {
-      txType = TransactionType.TT3_RecurringVariable;
+      txType = TransactionType.TT3;
     }
   }
 
