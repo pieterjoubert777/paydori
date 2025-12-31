@@ -10,11 +10,9 @@ import {
 } from '@/lib/web3-universal';
 import {
   getMandateDetails,
-  activateMandate,
+  authorizeMandate,
   suspendMandate,
-  resumeMandate,
   cancelMandate,
-  amendMandateMaxAmount,
   formatMandateStatus,
   formatTransactionType,
   MandateStatus,
@@ -35,10 +33,6 @@ export default function MandateDetail() {
   const [mandate, setMandate] = useState<any>(null);
   const [isPayer, setIsPayer] = useState(false);
   const [isPayee, setIsPayee] = useState(false);
-
-  // Amendment modal
-  const [showAmendModal, setShowAmendModal] = useState(false);
-  const [newMaxAmount, setNewMaxAmount] = useState('');
 
   const handleConnect = async () => {
     setStatus('');
@@ -103,14 +97,14 @@ export default function MandateDetail() {
     if (!signer) return;
 
     setIsLoading(true);
-    setStatus('Activating mandate...');
+    setStatus('Authorizing mandate...');
 
     try {
-      await activateMandate(signer, mandateId);
-      setStatus('Mandate activated successfully!');
+      await authorizeMandate(signer, mandateId);
+      setStatus('Mandate authorized successfully!');
       await loadMandate(provider, address!);
     } catch (err: any) {
-      console.error('Activation error:', err);
+      console.error('Authorization error:', err);
       setStatus(err.message);
     } finally {
       setIsLoading(false);
@@ -135,23 +129,6 @@ export default function MandateDetail() {
     }
   };
 
-  const handleResume = async () => {
-    if (!signer) return;
-
-    setIsLoading(true);
-    setStatus('Resuming mandate...');
-
-    try {
-      await resumeMandate(signer, mandateId);
-      setStatus('Mandate resumed successfully!');
-      await loadMandate(provider, address!);
-    } catch (err: any) {
-      console.error('Resume error:', err);
-      setStatus(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleCancel = async () => {
     if (!signer) return;
@@ -177,25 +154,6 @@ export default function MandateDetail() {
     }
   };
 
-  const handleAmendMaxAmount = async () => {
-    if (!signer || !newMaxAmount) return;
-
-    setIsLoading(true);
-    setStatus('Amending max amount...');
-
-    try {
-      await amendMandateMaxAmount(signer, mandateId, newMaxAmount);
-      setStatus('Max amount amended successfully!');
-      setShowAmendModal(false);
-      setNewMaxAmount('');
-      await loadMandate(provider, address!);
-    } catch (err: any) {
-      console.error('Amendment error:', err);
-      setStatus(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const getStatusColor = (status: MandateStatus) => {
     switch (status) {
@@ -424,31 +382,12 @@ export default function MandateDetail() {
                   )}
 
                   {mandate.status === MandateStatus.ACTIVE && (
-                    <>
-                      <button
-                        onClick={handleSuspend}
-                        disabled={isLoading}
-                        className="px-6 py-2 bg-orange-600 rounded-lg font-semibold hover:bg-orange-700 transition-all disabled:opacity-50"
-                      >
-                        Suspend
-                      </button>
-                      <button
-                        onClick={() => setShowAmendModal(true)}
-                        disabled={isLoading}
-                        className="px-6 py-2 bg-blue-600 rounded-lg font-semibold hover:bg-blue-700 transition-all disabled:opacity-50"
-                      >
-                        Amend Max Amount
-                      </button>
-                    </>
-                  )}
-
-                  {mandate.status === MandateStatus.SUSPENDED && (
                     <button
-                      onClick={handleResume}
+                      onClick={handleSuspend}
                       disabled={isLoading}
-                      className="px-6 py-2 bg-green-600 rounded-lg font-semibold hover:bg-green-700 transition-all disabled:opacity-50"
+                      className="px-6 py-2 bg-orange-600 rounded-lg font-semibold hover:bg-orange-700 transition-all disabled:opacity-50"
                     >
-                      Resume
+                      Suspend
                     </button>
                   )}
 
@@ -463,44 +402,6 @@ export default function MandateDetail() {
               </div>
             )}
 
-            {/* Amend Modal */}
-            {showAmendModal && (
-              <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-                <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 max-w-md w-full">
-                  <h3 className="text-xl font-semibold mb-4">Amend Maximum Amount</h3>
-                  <p className="text-gray-400 text-sm mb-4">
-                    Current max amount: {formatUnits(mandate.maxAmount, 18)} tokens
-                  </p>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={newMaxAmount}
-                    onChange={(e) => setNewMaxAmount(e.target.value)}
-                    placeholder="Enter new max amount"
-                    className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-purple-500 transition-colors mb-4"
-                  />
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleAmendMaxAmount}
-                      disabled={isLoading || !newMaxAmount}
-                      className="flex-1 px-6 py-2 bg-purple-600 rounded-lg font-semibold hover:bg-purple-700 transition-all disabled:opacity-50"
-                    >
-                      {isLoading ? 'Amending...' : 'Confirm'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowAmendModal(false);
-                        setNewMaxAmount('');
-                      }}
-                      disabled={isLoading}
-                      className="flex-1 px-6 py-2 bg-gray-700 rounded-lg font-semibold hover:bg-gray-600 transition-all disabled:opacity-50"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </>
         ) : null}
 
