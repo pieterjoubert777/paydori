@@ -675,7 +675,7 @@ export default function Home() {
               </a>
               <span>|</span>
               <a
-                href="http://localhost:3002"
+                href="https://blockdag-debit-qnnqx0l61-pieterjoubert777s-projects.vercel.app"
                 style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
               >
                 Direct Debit App

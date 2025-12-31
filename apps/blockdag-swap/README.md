@@ -356,7 +356,7 @@ Proprietary - BlockDAG Network
 
 - **Website:** https://blockdag.network/
 - **Explorer:** https://awakening.bdagscan.com/
-- **Debit App:** http://localhost:3002 (in development)
+- **Debit App:** https://blockdag-debit-qnnqx0l61-pieterjoubert777s-projects.vercel.app
 
 ---
 

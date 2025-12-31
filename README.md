@@ -9,8 +9,8 @@ Professional crypto payment automation and token swapping on BlockDAG Network.
 
 ## 🚀 Live Applications
 
-- **BlockDAG Direct Debit:** Coming Soon
-- **BlockDAG Swap:** Coming Soon
+- **BlockDAG Direct Debit:** https://blockdag-debit-qnnqx0l61-pieterjoubert777s-projects.vercel.app
+- **BlockDAG Swap:** https://blockdag-swap-pf4rccs39-pieterjoubert777s-projects.vercel.app
 
 ---
 
