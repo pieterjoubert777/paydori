@@ -69,13 +69,14 @@ export default function PayeeDashboard() {
   };
 
   const getStatusBadge = (stat: PayerStatus) => {
-    const badges = {
-      [PayerStatus.VERIFIED]: { text: 'Verified', color: '#00ff88' },
+    const badges: Record<PayerStatus, { text: string; color: string }> = {
+      [PayerStatus.UNVERIFIED]: { text: 'Unverified', color: '#6b7280' },
       [PayerStatus.PENDING]: { text: 'Pending', color: '#ffaa00' },
+      [PayerStatus.VERIFIED]: { text: 'Verified', color: '#00ff88' },
       [PayerStatus.REJECTED]: { text: 'Rejected', color: '#ff4444' },
       [PayerStatus.SUSPENDED]: { text: 'Suspended', color: '#ff8800' },
     };
-    const badge = badges[stat] || { text: 'Unverified', color: '#6b7280' };
+    const badge = badges[stat];
 
     return (
       <span style={{
