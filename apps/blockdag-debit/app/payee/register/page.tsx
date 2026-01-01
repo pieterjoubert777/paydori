@@ -60,11 +60,7 @@ export default function RegisterPayee() {
         if (details.registeredAt > BigInt(0)) {
           setIsRegistered(true);
           setPayeeDetails(details);
-          setLegalName(details.legalName);
-          setBusinessNumber(details.businessNumber);
-          setCreditorSchemeId(details.creditorSchemeId);
-          setContactEmail(details.contactEmail);
-          setAcceptedCurrencies(details.acceptedCurrencies);
+          // DO NOT auto-populate form fields - user must manually enter data
 
           const verified = await isVerifiedPayee(provider, address);
           setIsVerified(verified);
@@ -169,354 +165,254 @@ export default function RegisterPayee() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Navigation - Same as landing page */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="relative">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-lg">
-                  <span className="text-white font-bold text-lg">BD</span>
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+    <div className="min-h-screen bg-white">
+      {/* Simple, clean navigation - same as landing page */}
+      <nav className="border-b border-gray-200 bg-white">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex items-center justify-between h-16">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">BD</span>
               </div>
-              <div>
-                <div className="text-base font-semibold text-gray-900">BlockDAG Direct Debit</div>
-                <div className="text-xs text-gray-500">Business Registration</div>
-              </div>
+              <span className="font-semibold text-gray-900">BlockDAG Direct Debit</span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                Home
-              </Link>
-              <Link href="/payee/dashboard" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+            <div className="flex items-center gap-6">
+              <Link href="/payee/dashboard" className="text-sm text-gray-600 hover:text-gray-900">
                 Dashboard
               </Link>
-              <Link href="/payer/register" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+              <Link href="/payer/register" className="text-sm text-gray-600 hover:text-gray-900">
                 Payer Registration
               </Link>
-            </div>
 
-            {address ? (
-              <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-lg">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-xs font-medium text-green-700">{NETWORK_NAME}</span>
+              {address ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-gray-500">{NETWORK_NAME}</span>
+                  <div className="px-3 py-1.5 bg-gray-100 rounded-lg text-sm font-mono text-gray-700">
+                    {address.slice(0, 6)}...{address.slice(-4)}
+                  </div>
                 </div>
-                <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono font-semibold text-gray-900">
-                  {address.slice(0, 6)}...{address.slice(-4)}
-                </div>
-              </div>
-            ) : (
-              <button
-                onClick={handleConnect}
-                className="px-6 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
-              >
-                Connect Wallet
-              </button>
-            )}
+              ) : (
+                <button
+                  onClick={handleConnect}
+                  className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Connect Wallet
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </nav>
 
-      {/* Main Content */}
-      <div className="pt-32 pb-20 px-6">
-        <div className="max-w-3xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-50 rounded-full mb-4">
-              <svg className="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
-              </svg>
-              <span className="text-sm font-semibold text-purple-700">Business Registration</span>
+      {/* Main content */}
+      <div className="max-w-3xl mx-auto px-6 py-16">
+        {/* Header */}
+        <div className="mb-12">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Business Registration
+          </h1>
+          <p className="text-gray-600">
+            Register your business to collect recurring crypto payments
+          </p>
+        </div>
+
+        {/* Registered status card */}
+        {isRegistered && payeeDetails && (
+          <div className="bg-gray-50 rounded-lg border border-gray-200 p-6 mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-gray-900">Business Account Status</h3>
+              <span className={`px-2 py-1 rounded text-xs font-medium ${
+                isVerified
+                  ? 'text-green-700 bg-green-50'
+                  : 'text-yellow-700 bg-yellow-50'
+              }`}>
+                {isVerified ? 'Verified' : 'Pending'}
+              </span>
             </div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              Register Your Business
-            </h1>
-            <p className="text-lg text-gray-600">
-              Start collecting recurring crypto payments from your customers
-            </p>
+
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <div className="text-gray-500 mb-1">Legal Name</div>
+                <div className="text-gray-900 font-medium">{payeeDetails.legalName}</div>
+              </div>
+              <div>
+                <div className="text-gray-500 mb-1">Business Number</div>
+                <div className="text-gray-900 font-medium">{payeeDetails.businessNumber}</div>
+              </div>
+              <div>
+                <div className="text-gray-500 mb-1">Contact Email</div>
+                <div className="text-gray-900 font-medium">{payeeDetails.contactEmail}</div>
+              </div>
+              <div>
+                <div className="text-gray-500 mb-1">Registered</div>
+                <div className="text-gray-900 font-medium">
+                  {new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleDateString()}
+                </div>
+              </div>
+            </div>
+
+            {isVerified && (
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <Link
+                  href="/payee/dashboard"
+                  className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Go to Dashboard →
+                </Link>
+              </div>
+            )}
           </div>
+        )}
 
-          {/* Registration Status Card - If already registered */}
-          {isRegistered && payeeDetails && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 mb-8 shadow-sm">
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Business Account Status</h3>
-                  <p className="text-sm text-gray-600">Your payee account information</p>
-                </div>
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
-                  isVerified
-                    ? 'bg-green-50 text-green-700 border-green-200'
-                    : 'bg-yellow-50 text-yellow-700 border-yellow-200'
-                }`}>
-                  {isVerified ? 'Verified' : 'Pending'}
-                </span>
+        {/* Registration form */}
+        {!isRegistered && (
+          <form onSubmit={handleRegister} className="border border-gray-200 rounded-lg p-8">
+            {/* Wallet connection required */}
+            {!address && (
+              <div className="text-center py-12">
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Connect Your Wallet</h3>
+                <p className="text-gray-600 mb-6">Connect your Web3 wallet to begin business registration</p>
+                <button
+                  type="button"
+                  onClick={handleConnect}
+                  className="px-5 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Connect Wallet
+                </button>
               </div>
+            )}
 
-              <div className="grid md:grid-cols-2 gap-6">
+            {/* Form fields */}
+            {address && (
+              <div className="space-y-6">
                 <div>
-                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Legal Name</div>
-                  <div className="text-sm font-medium text-gray-900">{payeeDetails.legalName}</div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Business Number</div>
-                  <div className="text-sm font-medium text-gray-900">{payeeDetails.businessNumber}</div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Contact Email</div>
-                  <div className="text-sm font-medium text-gray-900">{payeeDetails.contactEmail}</div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Registered</div>
-                  <div className="text-sm font-medium text-gray-900">
-                    {new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleDateString()}
-                  </div>
-                </div>
-              </div>
+                  <h3 className="font-semibold text-gray-900 mb-4">Business Information</h3>
 
-              {isVerified && (
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <Link
-                    href="/payee/dashboard"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all"
-                  >
-                    Go to Dashboard
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Registration Form - If not registered */}
-          {!isRegistered && (
-            <form onSubmit={handleRegister} className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
-              {/* Wallet Connection Step */}
-              {!address && (
-                <div className="text-center py-12">
-                  <div className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <svg className="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3">Connect Your Wallet</h3>
-                  <p className="text-gray-600 mb-6">Connect your Web3 wallet to begin business registration</p>
-                  <button
-                    type="button"
-                    onClick={handleConnect}
-                    className="px-8 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all shadow-lg hover:shadow-xl"
-                  >
-                    Connect Wallet
-                  </button>
-                </div>
-              )}
-
-              {/* Registration Form Fields */}
-              {address && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-6">Business Information</h3>
-
-                    {/* Legal Name */}
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Legal Business Name <span className="text-red-500">*</span>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                        Legal Business Name *
                       </label>
                       <input
                         type="text"
                         value={legalName}
                         onChange={(e) => setLegalName(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         placeholder="Acme Corporation Inc."
                         required
                       />
                     </div>
 
-                    {/* Business Number */}
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Business Registration Number <span className="text-red-500">*</span>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                        Business Registration Number *
                       </label>
                       <input
                         type="text"
                         value={businessNumber}
                         onChange={(e) => setBusinessNumber(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         placeholder="123456789"
                         required
                       />
-                      <p className="text-xs text-gray-500 mt-2">
-                        Your official business registration or tax ID number
+                      <p className="text-xs text-gray-500 mt-1">
+                        Official business registration or tax ID number
                       </p>
                     </div>
 
-                    {/* Creditor Scheme ID */}
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Creditor Scheme ID <span className="text-gray-500">(Optional)</span>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                        Creditor Scheme ID <span className="text-gray-400">(Optional)</span>
                       </label>
                       <input
                         type="text"
                         value={creditorSchemeId}
                         onChange={(e) => setCreditorSchemeId(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         placeholder="CRED-12345"
                       />
-                      <p className="text-xs text-gray-500 mt-2">
+                      <p className="text-xs text-gray-500 mt-1">
                         ISO 20022 creditor identifier if applicable
                       </p>
                     </div>
 
-                    {/* Contact Email */}
-                    <div className="mb-6">
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Business Contact Email <span className="text-red-500">*</span>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                        Business Contact Email *
                       </label>
                       <input
                         type="email"
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         placeholder="billing@acme.com"
                         required
                       />
                     </div>
                   </div>
+                </div>
 
-                  {/* Payment Preferences */}
-                  <div className="pt-6 border-t border-gray-200">
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">Accepted Currencies</h3>
-                    <p className="text-sm text-gray-600 mb-6">Select which currencies you'll accept for payments</p>
+                <div className="pt-6 border-t border-gray-200">
+                  <h3 className="font-semibold text-gray-900 mb-4">Accepted Currencies</h3>
 
-                    <div className="grid md:grid-cols-3 gap-4">
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Select which currencies you'll accept for payments *
+                    </label>
+                    <div className="grid grid-cols-3 gap-3">
                       {SUPPORTED_CURRENCIES.map((currency) => (
                         <button
                           key={currency.address}
                           type="button"
                           onClick={() => toggleCurrency(currency.address)}
-                          className={`p-4 rounded-xl border-2 transition-all ${
+                          className={`p-3 rounded-lg border transition-colors ${
                             acceptedCurrencies.includes(currency.address)
-                              ? 'border-purple-500 bg-purple-50'
-                              : 'border-gray-200 hover:border-gray-300'
+                              ? 'border-blue-600 bg-blue-50'
+                              : 'border-gray-300 hover:border-gray-400'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                              acceptedCurrencies.includes(currency.address)
-                                ? 'bg-purple-600 text-white'
-                                : 'bg-gray-100 text-gray-600'
-                            }`}>
-                              {currency.symbol.charAt(0)}
-                            </div>
-                            <div className="text-left">
-                              <div className="font-bold text-gray-900">{currency.symbol}</div>
-                              <div className="text-xs text-gray-500">{currency.name}</div>
-                            </div>
-                          </div>
+                          <div className="text-sm font-semibold text-gray-900">{currency.symbol}</div>
                         </button>
                       ))}
                     </div>
                   </div>
-
-                  {/* Submit Button */}
-                  <div className="pt-6 border-t border-gray-200">
-                    <button
-                      type="submit"
-                      disabled={isLoading || acceptedCurrencies.length === 0}
-                      className="w-full px-8 py-4 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-[0.98] transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isLoading ? (
-                        <span className="flex items-center justify-center gap-3">
-                          <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Processing...
-                        </span>
-                      ) : (
-                        'Register Business'
-                      )}
-                    </button>
-                  </div>
                 </div>
-              )}
-            </form>
-          )}
 
-          {/* Status Message */}
-          {status && (
-            <div className={`mt-6 p-4 rounded-xl border ${
-              status.includes('successful') || status.includes('verified')
-                ? 'bg-green-50 border-green-200'
-                : status.includes('Error') || status.includes('rejected')
-                ? 'bg-red-50 border-red-200'
-                : 'bg-blue-50 border-blue-200'
-            }`}>
-              <div className="flex items-start gap-3">
-                <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                </svg>
-                <div className="flex-1">
-                  <p className={`text-sm font-medium ${
-                    status.includes('successful') || status.includes('verified')
-                      ? 'text-green-700'
-                      : status.includes('Error') || status.includes('rejected')
-                      ? 'text-red-700'
-                      : 'text-blue-700'
-                  }`}>
-                    {status}
-                  </p>
-                  {showNetworkError && (
-                    <button
-                      onClick={handleSwitchNetwork}
-                      className="mt-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
-                    >
-                      Switch to {NETWORK_NAME}
-                    </button>
-                  )}
+                <div className="pt-6 border-t border-gray-200">
+                  <button
+                    type="submit"
+                    disabled={isLoading || acceptedCurrencies.length === 0}
+                    className="w-full px-5 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoading ? 'Processing...' : 'Register Business'}
+                  </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </form>
+        )}
 
-          {/* Info Card */}
-          <div className="mt-8 bg-purple-50 rounded-2xl border border-purple-200 p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="font-semibold text-gray-900 mb-2">What happens next?</h4>
-                <ul className="text-sm text-gray-700 space-y-2">
-                  <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold">1.</span>
-                    <span>Your business registration will be reviewed for verification</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold">2.</span>
-                    <span>Once approved, you'll be able to create collection mandates</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold">3.</span>
-                    <span>Your customers can authorize recurring payments to your business</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold">4.</span>
-                    <span>Track all collections and revenue in your business dashboard</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
+        {/* Status message */}
+        {status && (
+          <div className={`mt-6 p-4 rounded-lg border ${
+            status.includes('successful') || status.includes('verified')
+              ? 'bg-green-50 border-green-200 text-green-700'
+              : status.includes('Error') || status.includes('rejected')
+              ? 'bg-red-50 border-red-200 text-red-700'
+              : 'bg-blue-50 border-blue-200 text-blue-700'
+          }`}>
+            <p className="text-sm">{status}</p>
+            {showNetworkError && (
+              <button
+                onClick={handleSwitchNetwork}
+                className="mt-2 px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Switch to {NETWORK_NAME}
+              </button>
+            )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

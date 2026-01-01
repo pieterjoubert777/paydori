@@ -22,26 +22,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Check if wallet is already connected on mount (silently, no popup)
+  // Listen for account changes and network changes only
   useEffect(() => {
-    const checkConnection = async () => {
-      if (typeof window !== 'undefined' && window.ethereum) {
-        try {
-          // This is a silent check - won't trigger MetaMask popup
-          const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-          if (accounts.length > 0) {
-            // Wallet is already connected, restore connection silently
-            const prov = new BrowserProvider(window.ethereum);
-            setAddress(accounts[0]);
-            setProvider(prov);
-          }
-        } catch (err) {
-          console.error('Failed to check existing connection:', err);
-        }
-      }
-    };
-
-    checkConnection();
+    // DO NOT auto-connect on page load - user must explicitly click connect button
 
     // Listen for account changes
     if (typeof window !== 'undefined' && window.ethereum) {
