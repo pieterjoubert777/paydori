@@ -1,16 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { parseUnits } from 'ethers';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
-import {
-  registerPayer,
-  getPayerDetails,
-  isVerifiedPayer,
-  isRegisteredPayer,
-  PayerStatus,
-} from '@/lib/web3-directdebit';
+import { registerPayer } from '@/lib/web3-directdebit';
 
 const SUPPORTED_CURRENCIES = [
   {
@@ -38,71 +32,14 @@ export default function RegisterPayer() {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
 
-  // Form fields
+  // Form fields - ALWAYS start empty
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [preferredCurrencies, setPreferredCurrencies] = useState<string[]>([]);
   const [maxSpendingLimit, setMaxSpendingLimit] = useState('10000');
-
-  // Registration status
-  const [isRegistered, setIsRegistered] = useState(false);
-  const [isVerified, setIsVerified] = useState(false);
-  const [payerDetails, setPayerDetails] = useState<any>(null);
-
-  // Check registration status when wallet is connected
-  useEffect(() => {
-    const checkRegistration = async () => {
-      if (!address || !provider) return;
-
-      setStatus('Checking registration status...');
-
-      try {
-        const registered = await isRegisteredPayer(provider, address);
-        if (registered) {
-          const details = await getPayerDetails(provider, address);
-          setIsRegistered(true);
-          setPayerDetails(details);
-          // DO NOT auto-populate form fields - user must manually enter data
-
-          const verified = await isVerifiedPayer(provider, address);
-          setIsVerified(verified);
-
-          if (details.status === PayerStatus.VERIFIED) {
-            setStatus('You are a verified payer!');
-          } else if (details.status === PayerStatus.PENDING) {
-            setStatus('Awaiting verification...');
-          } else if (details.status === PayerStatus.REJECTED) {
-            setStatus('Your registration was rejected. Please contact support.');
-          } else if (details.status === PayerStatus.SUSPENDED) {
-            setStatus('Your account is suspended. Please contact support.');
-          } else {
-            setStatus('Please complete verification.');
-          }
-        } else {
-          setStatus('');
-        }
-      } catch (err) {
-        console.error('Error checking registration:', err);
-        setStatus('');
-      }
-    };
-
-    checkRegistration();
-  }, [address, provider]);
-
-  // Handle wallet errors
-  useEffect(() => {
-    if (walletError) {
-      if (walletError.includes('Wrong Network') || walletError.includes('Chain ID')) {
-        setShowNetworkError(true);
-        setStatus(walletError);
-      } else {
-        setStatus(walletError);
-      }
-    }
-  }, [walletError]);
 
   const handleConnect = async () => {
     setStatus('');
@@ -131,7 +68,7 @@ export default function RegisterPayer() {
       return;
     }
 
-    if (!name || !email || !phone) {
+    if (!name.trim() || !email.trim() || !phone.trim()) {
       setStatus('Please fill in all required fields');
       return;
     }
@@ -142,30 +79,38 @@ export default function RegisterPayer() {
     }
 
     setIsLoading(true);
-    setStatus('Submitting registration...');
+    setStatus('Submitting registration to blockchain...');
 
     try {
       const signer = await provider.getSigner();
       const maxLimit = parseUnits(maxSpendingLimit, 8);
 
-      const { receipt } = await registerPayer(signer, {
-        name,
-        email,
-        phone,
+      await registerPayer(signer, {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
         preferredCurrencies,
         maxSpendingLimit: maxLimit,
       });
 
-      setStatus('Registration successful! Awaiting verification from admin.');
-      setIsRegistered(true);
+      setStatus('✅ Registration successful! Your account is now pending admin verification.');
+      setRegistrationSuccess(true);
 
-      if (provider && address) {
-        const details = await getPayerDetails(provider, address);
-        setPayerDetails(details);
-      }
+      // Clear form
+      setName('');
+      setEmail('');
+      setPhone('');
+      setPreferredCurrencies([]);
+      setMaxSpendingLimit('10000');
     } catch (err: any) {
       console.error('Registration error:', err);
-      setStatus(err.message);
+      if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
+        setStatus('❌ Transaction cancelled by user');
+      } else if (err.message?.includes('already registered')) {
+        setStatus('⚠️ This wallet is already registered as a payer');
+      } else {
+        setStatus(`❌ Registration failed: ${err.message || 'Unknown error'}`);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -176,22 +121,6 @@ export default function RegisterPayer() {
       prev.includes(currencyAddress)
         ? prev.filter(addr => addr !== currencyAddress)
         : [...prev, currencyAddress]
-    );
-  };
-
-  const getStatusBadge = (status: PayerStatus) => {
-    const badges = {
-      [PayerStatus.VERIFIED]: { text: 'Verified', color: 'text-green-700 bg-green-50 border-green-200' },
-      [PayerStatus.PENDING]: { text: 'Pending', color: 'text-yellow-700 bg-yellow-50 border-yellow-200' },
-      [PayerStatus.REJECTED]: { text: 'Rejected', color: 'text-red-700 bg-red-50 border-red-200' },
-      [PayerStatus.SUSPENDED]: { text: 'Suspended', color: 'text-orange-700 bg-orange-50 border-orange-200' },
-      [PayerStatus.UNVERIFIED]: { text: 'Unverified', color: 'text-gray-700 bg-gray-50 border-gray-200' },
-    };
-    const badge = badges[status] || badges[PayerStatus.UNVERIFIED];
-    return (
-      <span className={`px-3 py-1 rounded-lg text-xs font-semibold border ${badge.color}`}>
-        {badge.text}
-      </span>
     );
   };
 
@@ -268,43 +197,24 @@ export default function RegisterPayer() {
           </p>
         </div>
 
-        {/* Registered status card */}
-        {isRegistered && payerDetails && (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 mb-8 shadow-lg">
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Account Status</h3>
-                <p className="text-sm text-gray-600">Your payer account information</p>
-              </div>
-              {getStatusBadge(payerDetails.status)}
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <div>
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Name</div>
-                <div className="text-sm font-medium text-gray-900">{payerDetails.name}</div>
+        {/* Success message */}
+        {registrationSuccess && (
+          <div className="bg-green-50 border border-green-200 rounded-2xl p-8 mb-8 shadow-lg">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
               </div>
               <div>
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Email</div>
-                <div className="text-sm font-medium text-gray-900">{payerDetails.email}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Phone</div>
-                <div className="text-sm font-medium text-gray-900">{payerDetails.phone}</div>
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Registered</div>
-                <div className="text-sm font-medium text-gray-900">
-                  {new Date(Number(payerDetails.registeredAt) * 1000).toLocaleDateString()}
-                </div>
-              </div>
-            </div>
-
-            {isVerified && (
-              <div className="mt-6 pt-6 border-t border-gray-200">
+                <h3 className="text-xl font-bold text-green-900 mb-2">Registration Submitted!</h3>
+                <p className="text-green-700 mb-4">
+                  Your payer registration has been submitted to the blockchain and is now pending admin verification.
+                  You'll be notified once your account is approved.
+                </p>
                 <Link
                   href="/payer/dashboard"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-all"
                 >
                   Go to Dashboard
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -312,12 +222,12 @@ export default function RegisterPayer() {
                   </svg>
                 </Link>
               </div>
-            )}
+            </div>
           </div>
         )}
 
         {/* Registration form */}
-        {!isRegistered && (
+        {!registrationSuccess && (
           <form onSubmit={handleRegister} className="bg-white rounded-2xl border border-gray-200 p-8 shadow-lg">
             {/* Wallet connection required */}
             {!address && (
@@ -474,12 +384,14 @@ export default function RegisterPayer() {
         )}
 
         {/* Status message */}
-        {status && (
+        {status && !registrationSuccess && (
           <div className={`mt-6 p-4 rounded-xl border shadow-sm ${
-            status.includes('successful') || status.includes('verified')
+            status.includes('✅') || status.includes('successful')
               ? 'bg-green-50 border-green-200'
-              : status.includes('Error') || status.includes('rejected')
+              : status.includes('❌') || status.includes('failed')
               ? 'bg-red-50 border-red-200'
+              : status.includes('⚠️')
+              ? 'bg-yellow-50 border-yellow-200'
               : 'bg-blue-50 border-blue-200'
           }`}>
             <div className="flex items-start gap-3">
@@ -488,15 +400,17 @@ export default function RegisterPayer() {
               </svg>
               <div className="flex-1">
                 <p className={`text-sm font-medium ${
-                  status.includes('successful') || status.includes('verified')
+                  status.includes('✅') || status.includes('successful')
                     ? 'text-green-700'
-                    : status.includes('Error') || status.includes('rejected')
+                    : status.includes('❌') || status.includes('failed')
                     ? 'text-red-700'
+                    : status.includes('⚠️')
+                    ? 'text-yellow-700'
                     : 'text-blue-700'
                 }`}>
                   {status}
                 </p>
-                {showNetworkError && (
+                {showNetworkError && walletError?.includes('Wrong Network') && (
                   <button
                     onClick={handleSwitchNetwork}
                     className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
