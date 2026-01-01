@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ethers } from 'ethers';
 import {
   connectWallet,
   switchToAwakeningNetwork,
@@ -11,6 +10,7 @@ import {
 import {
   getPayeeDetails,
   isVerifiedPayee,
+  PayerStatus,
 } from '@/lib/web3-directdebit';
 
 export default function PayeeDashboard() {
@@ -19,8 +19,6 @@ export default function PayeeDashboard() {
   const [signer, setSigner] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [status, setStatus] = useState('');
-
-  // Payee data
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
 
@@ -37,16 +35,10 @@ export default function PayeeDashboard() {
       setProvider(provider);
       setSigner(signer);
       setAddress(address);
-
-      // Load payee details
       await loadPayeeData(provider, address);
     } catch (err: any) {
       console.error('Connection error:', err);
-      if (err.message.includes('Wrong Network') || err.message.includes('Chain ID')) {
-        setStatus(err.message);
-      } else {
-        setStatus(err.message);
-      }
+      setStatus(err.message);
     } finally {
       setIsLoading(false);
     }
@@ -54,11 +46,9 @@ export default function PayeeDashboard() {
 
   const loadPayeeData = async (provider: any, address: string) => {
     try {
-      // Get payee details
       const details = await getPayeeDetails(provider, address);
       setPayeeDetails(details);
 
-      // Check verification
       const verified = await isVerifiedPayee(provider, address);
       setIsVerified(verified);
     } catch (err) {
@@ -78,12 +68,40 @@ export default function PayeeDashboard() {
     }
   };
 
+  const getStatusBadge = (stat: PayerStatus) => {
+    const badges = {
+      [PayerStatus.VERIFIED]: { text: 'Verified', color: '#00ff88' },
+      [PayerStatus.PENDING]: { text: 'Pending', color: '#ffaa00' },
+      [PayerStatus.REJECTED]: { text: 'Rejected', color: '#ff4444' },
+      [PayerStatus.SUSPENDED]: { text: 'Suspended', color: '#ff8800' },
+    };
+    const badge = badges[stat] || { text: 'Unverified', color: '#6b7280' };
+
+    return (
+      <span style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '4px 12px',
+        background: `${badge.color}20`,
+        border: `1px solid ${badge.color}40`,
+        borderRadius: '12px',
+        fontSize: '13px',
+        fontWeight: '500',
+        color: badge.color
+      }}>
+        <span className="status-dot" style={{ background: badge.color, boxShadow: `0 0 10px ${badge.color}` }}></span>
+        {badge.text}
+      </span>
+    );
+  };
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading dashboard...</p>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+          <p style={{ color: '#9ca3af' }}>Loading dashboard...</p>
         </div>
       </div>
     );
@@ -91,23 +109,38 @@ export default function PayeeDashboard() {
 
   if (!address) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Connect Your Wallet</h2>
-          <p className="text-gray-600 mb-6">Please connect your wallet to view your payee dashboard.</p>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
+          <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
+          <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
+          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+            Please connect your wallet to view your business dashboard
+          </p>
           <button
             onClick={handleConnect}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors"
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '12px',
+              fontWeight: '600',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'white'
+            }}
           >
             Connect Wallet
           </button>
           {status && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div className="slide-in" style={{
+              marginTop: '16px',
+              padding: '12px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '8px',
+              color: '#fca5a5',
+              fontSize: '14px'
+            }}>
               {status}
             </div>
           )}
@@ -116,349 +149,276 @@ export default function PayeeDashboard() {
     );
   }
 
-  if (!payeeDetails || !payeeDetails.isActive) {
+  if (!payeeDetails || payeeDetails.status === PayerStatus.UNVERIFIED) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 py-12">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
-            <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <svg className="w-10 h-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Not Registered</h2>
-            <p className="text-gray-600 mb-6">
-              You haven't registered as a payee yet. Register to start accepting recurring payments from customers.
-            </p>
-            <Link
-              href="/payee/register"
-              className="inline-block px-6 py-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors"
-            >
-              Register as Payee
-            </Link>
-          </div>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
+        <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
+          <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
+          <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
+          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+            You haven't registered as a business yet. Register to start receiving recurring payments.
+          </p>
+          <Link
+            href="/payee/register"
+            className="btn-primary"
+            style={{
+              display: 'inline-block',
+              padding: '12px 32px',
+              borderRadius: '12px',
+              fontWeight: '600',
+              textDecoration: 'none',
+              border: 'none',
+              color: 'white'
+            }}
+          >
+            Register as Business
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Payee Dashboard</h1>
-              <p className="text-gray-600 mt-1">Manage collections and customers</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm">
-                <span className="text-green-700">{NETWORK_NAME}</span>
-              </div>
-              <div className="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-sm font-mono">
-                {address.slice(0, 6)}...{address.slice(-4)}
-              </div>
-            </div>
-          </div>
-        </div>
+    <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+      {/* Background */}
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        background: '#0a0e1a',
+        zIndex: 0
+      }}>
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(6, 182, 212, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
+        <div style={{
+          position: 'absolute',
+          bottom: 0,
+          right: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(59, 130, 246, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Status Banner */}
-        <div className="mb-8 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-start justify-between">
-            <div className="flex items-start gap-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center text-white font-bold text-2xl">
-                {payeeDetails.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-900 mb-1">{payeeDetails.name}</h2>
-                <p className="text-gray-600 text-sm mb-2">{payeeDetails.email}</p>
-                <div className="flex items-center gap-2">
-                  {isVerified ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                      Verified Business
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium">
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                      </svg>
-                      Pending Verification
-                    </span>
-                  )}
-                  <span className="text-xs text-gray-500">
-                    Wallet: {address.slice(0, 10)}...{address.slice(-8)}
-                  </span>
-                </div>
-              </div>
+      <div style={{ position: 'relative', zIndex: 10 }}>
+        {/* Navigation */}
+        <nav style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '24px 16px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 'bold',
+              fontSize: '18px',
+              color: 'white'
+            }}>
+              DD
             </div>
-            <Link
-              href="/payee/register"
-              className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-            >
-              Edit Profile
-            </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Business Dashboard
+            </h1>
+          </Link>
+
+          <div className="glass-card" style={{
+            padding: '8px 16px',
+            borderRadius: '8px',
+            fontFamily: 'monospace',
+            fontSize: '14px'
+          }}>
+            {address.slice(0, 6)}...{address.slice(-4)}
           </div>
-        </div>
+        </nav>
 
-        {/* Revenue Stats */}
-        <div className="grid md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">Total Revenue</span>
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">$0.00</div>
-            <p className="text-xs text-green-600 mt-1">All time</p>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">This Month</span>
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">$0.00</div>
-            <p className="text-xs text-gray-500 mt-1">0 collections</p>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">Active Mandates</span>
-              <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">0</div>
-            <p className="text-xs text-gray-500 mt-1">From customers</p>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">Success Rate</span>
-              <div className="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-            </div>
-            <div className="text-3xl font-bold text-gray-900">--</div>
-            <p className="text-xs text-gray-500 mt-1">No collections yet</p>
-          </div>
-        </div>
-
-        {/* Main Content Grid */}
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Column - Collections & Customers */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Pending Collections */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">Pending Collections</h3>
-                  <Link
-                    href="/payments/queue"
-                    className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-                  >
-                    View Queue
-                  </Link>
-                </div>
-              </div>
-              <div className="p-6">
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-2">No Pending Collections</h4>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Submit collection requests to start receiving payments from customers.
-                  </p>
-                  <Link
-                    href="/payments/queue"
-                    className="inline-block px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors"
-                  >
-                    Submit Collection Request
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Recent Collections */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">Recent Collections</h3>
-                  <Link
-                    href="/payments"
-                    className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-                  >
-                    View All
-                  </Link>
-                </div>
-              </div>
-              <div className="p-6">
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                    </svg>
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-2">No Collections Yet</h4>
-                  <p className="text-sm text-gray-600">
-                    Your collection history will appear here once you start receiving payments.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Customer Mandates */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">Customer Mandates</h3>
-                  <Link
-                    href="/mandates"
-                    className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-                  >
-                    View All
-                  </Link>
-                </div>
-              </div>
-              <div className="p-6">
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                  </div>
-                  <h4 className="font-medium text-gray-900 mb-2">No Customer Mandates</h4>
-                  <p className="text-sm text-gray-600">
-                    Customers will appear here once they create mandates for your business.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column - Business Info & Actions */}
-          <div className="space-y-6">
-            {/* Accepted Currencies */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <h3 className="text-lg font-semibold text-gray-900">Accepted Currencies</h3>
-                <p className="text-sm text-gray-600 mt-1">Currencies you accept for payments</p>
-              </div>
-              <div className="p-6">
-                {payeeDetails.acceptedCurrencies && payeeDetails.acceptedCurrencies.length > 0 ? (
-                  <div className="space-y-3">
-                    {payeeDetails.acceptedCurrencies.map((currency: string, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                            <span className="text-sm font-bold text-blue-600">
-                              {currency.slice(0, 2).toUpperCase()}
-                            </span>
-                          </div>
-                          <span className="font-medium text-gray-900">
-                            {currency.slice(0, 6)}...{currency.slice(-4)}
-                          </span>
-                        </div>
-                        <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-600">No currencies configured</p>
-                )}
-                <Link
-                  href="/payee/register"
-                  className="block mt-4 text-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
-                >
-                  Manage Currencies
-                </Link>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="bg-gradient-to-br from-purple-600 to-pink-600 rounded-xl shadow-sm p-6 text-white">
-              <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
-              <div className="space-y-3">
-                <Link
-                  href="/payments/queue"
-                  className="block w-full px-4 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg text-sm font-medium transition-all"
-                >
-                  <div className="flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
-                    Submit Collection Request
-                  </div>
-                </Link>
-                <Link
-                  href="/mandates"
-                  className="block w-full px-4 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg text-sm font-medium transition-all"
-                >
-                  <div className="flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                    View Customer Mandates
-                  </div>
-                </Link>
-                <Link
-                  href="/payments"
-                  className="block w-full px-4 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg text-sm font-medium transition-all"
-                >
-                  <div className="flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                    Revenue Analytics
-                  </div>
-                </Link>
-              </div>
-            </div>
-
-            {/* Business Info */}
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+        {/* Main Content */}
+        <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
+          {/* Profile Card */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px',
+            marginBottom: '24px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                <div className="token-icon" style={{
+                  width: '48px',
+                  height: '48px',
+                  fontSize: '20px',
+                  fontWeight: 'bold'
+                }}>
+                  {payeeDetails.businessName.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h4 className="font-semibold text-blue-900 mb-1">Share Your Payment Info</h4>
-                  <p className="text-sm text-blue-700 mb-3">
-                    Share your wallet address with customers to receive mandates and payments.
-                  </p>
-                  <div className="bg-white border border-blue-300 rounded-lg p-3">
-                    <p className="text-xs text-gray-600 mb-1">Your Receiving Address:</p>
-                    <p className="font-mono text-sm text-gray-900 break-all">{address}</p>
-                  </div>
+                  <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>{payeeDetails.businessName}</h2>
+                  <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>{payeeDetails.email}</p>
+                  {getStatusBadge(payeeDetails.status)}
                 </div>
+              </div>
+              <Link
+                href="/payee/register"
+                style={{ color: '#06b6d4', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
+              >
+                Edit Profile
+              </Link>
+            </div>
+          </div>
+
+          {/* Stats Grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '16px',
+            marginBottom: '24px'
+          }}>
+            {[
+              { label: 'Active Customers', value: '0', icon: '👥', color: '#06b6d4' },
+              { label: 'Monthly Revenue', value: '$0.00', icon: '💵', color: '#00ff88' },
+              { label: 'Total Mandates', value: '0', icon: '📝', color: '#3b82f6' },
+              { label: 'Success Rate', value: '--', icon: '✅', color: '#8b5cf6' }
+            ].map((stat, idx) => (
+              <div key={idx} className="glass-card" style={{
+                padding: '20px',
+                borderRadius: '12px'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ color: '#9ca3af', fontSize: '13px' }}>{stat.label}</span>
+                  <span style={{ fontSize: '24px' }}>{stat.icon}</span>
+                </div>
+                <div style={{
+                  fontSize: '28px',
+                  fontWeight: 'bold',
+                  background: `linear-gradient(135deg, ${stat.color} 0%, ${stat.color}99 100%)`,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text'
+                }}>
+                  {stat.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Main Content */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '24px',
+            marginBottom: '24px'
+          }}>
+            {/* Active Mandates */}
+            <div className="glass-card" style={{
+              padding: '24px',
+              borderRadius: '16px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Active Mandates</h3>
+              <div style={{ textAlign: 'center', padding: '32px 16px' }}>
+                <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
+                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+                  No active mandates yet
+                </p>
+              </div>
+            </div>
+
+            {/* Recent Payments */}
+            <div className="glass-card" style={{
+              padding: '24px',
+              borderRadius: '16px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Recent Payments</h3>
+              <div style={{ textAlign: 'center', padding: '32px 16px' }}>
+                <div style={{ fontSize: '48px', marginBottom: '12px' }}>💳</div>
+                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+                  No payments received yet
+                </p>
               </div>
             </div>
           </div>
-        </div>
+
+          {/* Quick Actions */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px'
+          }}>
+            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Quick Actions</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <Link
+                href="/mandates"
+                className="glass-card"
+                style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  textDecoration: 'none',
+                  display: 'block',
+                  textAlign: 'center',
+                  border: '1px solid rgba(6, 182, 212, 0.3)',
+                  color: '#06b6d4',
+                  fontWeight: '500',
+                  fontSize: '14px'
+                }}
+              >
+                View All Mandates
+              </Link>
+              <Link
+                href="/payments"
+                className="glass-card"
+                style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  textDecoration: 'none',
+                  display: 'block',
+                  textAlign: 'center',
+                  color: 'white',
+                  fontWeight: '500',
+                  fontSize: '14px'
+                }}
+              >
+                Payment History
+              </Link>
+              <Link
+                href="/payee/register"
+                className="glass-card"
+                style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  textDecoration: 'none',
+                  display: 'block',
+                  textAlign: 'center',
+                  color: 'white',
+                  fontWeight: '500',
+                  fontSize: '14px'
+                }}
+              >
+                Settings
+              </Link>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );
