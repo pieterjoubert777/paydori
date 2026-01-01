@@ -9,7 +9,6 @@ import {
   isVerifiedPayee,
 } from '@/lib/web3-directdebit';
 
-// Test ERC20 tokens on Awakening testnet
 const SUPPORTED_CURRENCIES = [
   {
     name: 'USDT',
@@ -72,11 +71,11 @@ export default function RegisterPayee() {
 
           setStatus(verified ? 'You are a verified payee!' : 'Awaiting verification...');
         } else {
-          setStatus('Ready to register');
+          setStatus('');
         }
       } catch (err) {
         console.error('Error checking registration:', err);
-        setStatus('Ready to register');
+        setStatus('');
       }
     };
 
@@ -149,7 +148,6 @@ export default function RegisterPayee() {
       setStatus('Registration successful! Awaiting verification from admin.');
       setIsRegistered(true);
 
-      // Refresh payee details
       if (provider && address) {
         const details = await getPayeeDetails(provider, address);
         setPayeeDetails(details);
@@ -171,327 +169,355 @@ export default function RegisterPayee() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
-      {/* Header */}
-      <header className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                BdagSwap Direct Debit
+    <div className="min-h-screen bg-gray-50">
+      {/* Navigation - Same as landing page */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="flex items-center justify-between h-20">
+            <Link href="/" className="flex items-center gap-3">
+              <div className="relative">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-lg">
+                  <span className="text-white font-bold text-lg">BD</span>
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
+              </div>
+              <div>
+                <div className="text-base font-semibold text-gray-900">BlockDAG Direct Debit</div>
+                <div className="text-xs text-gray-500">Business Registration</div>
+              </div>
+            </Link>
+
+            <div className="hidden md:flex items-center gap-6">
+              <Link href="/" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+                Home
               </Link>
-              <p className="text-sm text-gray-400 mt-1">Payee Registration</p>
+              <Link href="/payee/dashboard" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+                Dashboard
+              </Link>
+              <Link href="/payer/register" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
+                Payer Registration
+              </Link>
             </div>
-            {!address ? (
-              <button
-                onClick={handleConnect}
-                className="px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all"
-              >
-                Connect Wallet
-              </button>
-            ) : (
-              <div className="text-right">
-                <div className="text-sm text-gray-400">Connected</div>
-                <div className="text-sm font-mono">
+
+            {address ? (
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-lg">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <span className="text-xs font-medium text-green-700">{NETWORK_NAME}</span>
+                </div>
+                <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono font-semibold text-gray-900">
                   {address.slice(0, 6)}...{address.slice(-4)}
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-3xl mx-auto px-6 py-12">
-        {/* Network Error Alert */}
-        {showNetworkError && (
-          <div className="mb-6 p-4 bg-red-900/30 border border-red-500 rounded-lg">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-semibold text-red-400 mb-1">Wrong Network</h3>
-                <p className="text-sm text-gray-300">{status}</p>
-              </div>
-              <button
-                onClick={handleSwitchNetwork}
-                className="px-4 py-2 bg-red-500 rounded-lg text-sm font-semibold hover:bg-red-600 transition-all"
-              >
-                Switch to {NETWORK_NAME}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Info Box */}
-        <div className="mb-8 p-6 bg-gray-800/50 border border-gray-700 rounded-lg">
-          <h2 className="text-xl font-bold mb-3">Register as a Payee (Creditor)</h2>
-          <p className="text-gray-300 mb-2">
-            To collect direct debit payments, you must register as a verified payee.
-            This registration requires admin verification before you can create mandates.
-          </p>
-          <ul className="text-sm text-gray-400 space-y-1 mt-4">
-            <li>• Provide your legal business name and registration number</li>
-            <li>• Add contact email for payment notifications</li>
-            <li>• Select which stablecoins (USDT, USDC, DAI) you accept</li>
-            <li>• Optional: Add your creditor scheme ID (for SEPA compliance)</li>
-            <li>• Wait for admin verification (required for mandate creation)</li>
-          </ul>
-        </div>
-
-        {/* Registration Form */}
-        <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-8">
-          {!address ? (
-            <div className="text-center py-12">
-              <div className="text-6xl mb-4">🔌</div>
-              <h3 className="text-xl font-semibold mb-2">Connect Your Wallet</h3>
-              <p className="text-gray-400 mb-6">
-                Connect your wallet to register as a payee
-              </p>
+            ) : (
               <button
                 onClick={handleConnect}
-                className="px-8 py-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all"
+                className="px-6 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
               >
                 Connect Wallet
               </button>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <div className="pt-32 pb-20 px-6">
+        <div className="max-w-3xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-50 rounded-full mb-4">
+              <svg className="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm font-semibold text-purple-700">Business Registration</span>
             </div>
-          ) : isRegistered ? (
-            <div>
-              <div className="text-center py-6 mb-6">
-                {isVerified ? (
-                  <>
-                    <div className="text-6xl mb-4">✅</div>
-                    <h3 className="text-2xl font-bold text-green-400 mb-2">
-                      Verified Payee
-                    </h3>
-                    <p className="text-gray-400">
-                      You are registered and verified. You can now create mandates!
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-6xl mb-4">⏳</div>
-                    <h3 className="text-2xl font-bold text-yellow-400 mb-2">
-                      Awaiting Verification
-                    </h3>
-                    <p className="text-gray-400">
-                      Your registration has been submitted. Please wait for admin verification.
-                    </p>
-                  </>
-                )}
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Register Your Business
+            </h1>
+            <p className="text-lg text-gray-600">
+              Start collecting recurring crypto payments from your customers
+            </p>
+          </div>
+
+          {/* Registration Status Card - If already registered */}
+          {isRegistered && payeeDetails && (
+            <div className="bg-white rounded-2xl border border-gray-200 p-8 mb-8 shadow-sm">
+              <div className="flex items-start justify-between mb-6">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">Business Account Status</h3>
+                  <p className="text-sm text-gray-600">Your payee account information</p>
+                </div>
+                <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                  isVerified
+                    ? 'bg-green-50 text-green-700 border-green-200'
+                    : 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                }`}>
+                  {isVerified ? 'Verified' : 'Pending'}
+                </span>
               </div>
 
-              {/* Display Registration Details */}
-              <div className="space-y-4 bg-gray-900/50 p-6 rounded-lg">
-                <h4 className="font-semibold text-lg mb-4">Registration Details</h4>
-
+              <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="text-sm text-gray-400">Legal Name</label>
-                  <div className="text-white mt-1">{payeeDetails?.legalName || legalName}</div>
+                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Legal Name</div>
+                  <div className="text-sm font-medium text-gray-900">{payeeDetails.legalName}</div>
                 </div>
-
                 <div>
-                  <label className="text-sm text-gray-400">Business Number</label>
-                  <div className="text-white mt-1">{payeeDetails?.businessNumber || businessNumber}</div>
+                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Business Number</div>
+                  <div className="text-sm font-medium text-gray-900">{payeeDetails.businessNumber}</div>
                 </div>
-
-                {creditorSchemeId && (
-                  <div>
-                    <label className="text-sm text-gray-400">Creditor Scheme ID</label>
-                    <div className="text-white mt-1">{creditorSchemeId}</div>
-                  </div>
-                )}
-
                 <div>
-                  <label className="text-sm text-gray-400">Contact Email</label>
-                  <div className="text-white mt-1">{payeeDetails?.contactEmail || contactEmail}</div>
+                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Contact Email</div>
+                  <div className="text-sm font-medium text-gray-900">{payeeDetails.contactEmail}</div>
                 </div>
-
                 <div>
-                  <label className="text-sm text-gray-400">Accepted Currencies</label>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {(payeeDetails?.acceptedCurrencies || acceptedCurrencies).map((addr: string) => {
-                      const currency = SUPPORTED_CURRENCIES.find(c => c.address.toLowerCase() === addr.toLowerCase());
-                      return (
-                        <span
-                          key={addr}
-                          className="px-3 py-1 bg-purple-500/20 border border-purple-500/50 rounded-full text-sm text-purple-300"
-                        >
-                          {currency?.symbol || addr.slice(0, 6)}
-                        </span>
-                      );
-                    })}
+                  <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Registered</div>
+                  <div className="text-sm font-medium text-gray-900">
+                    {new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleDateString()}
                   </div>
                 </div>
-
-                <div>
-                  <label className="text-sm text-gray-400">Registered At</label>
-                  <div className="text-white mt-1">
-                    {payeeDetails?.registeredAt
-                      ? new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleString()
-                      : 'N/A'
-                    }
-                  </div>
-                </div>
-
-                {isVerified && payeeDetails?.verifiedAt > BigInt(0) && (
-                  <div>
-                    <label className="text-sm text-gray-400">Verified At</label>
-                    <div className="text-white mt-1">
-                      {new Date(Number(payeeDetails.verifiedAt) * 1000).toLocaleString()}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {isVerified && (
-                <div className="mt-6 text-center">
+                <div className="mt-6 pt-6 border-t border-gray-200">
                   <Link
-                    href="/mandates/create"
-                    className="inline-block px-8 py-3 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg font-semibold hover:from-green-600 hover:to-blue-600 transition-all"
+                    href="/payee/dashboard"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all"
                   >
-                    Create Mandate
+                    Go to Dashboard
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                    </svg>
                   </Link>
                 </div>
               )}
             </div>
-          ) : (
-            <form onSubmit={handleRegister} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Legal Name <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={legalName}
-                  onChange={(e) => setLegalName(e.target.value)}
-                  placeholder="Company Name Ltd."
-                  required
-                  className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-purple-500 transition-colors"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Your legal business or company name
-                </p>
-              </div>
+          )}
 
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Business Number <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={businessNumber}
-                  onChange={(e) => setBusinessNumber(e.target.value)}
-                  placeholder="123456789"
-                  required
-                  className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-purple-500 transition-colors"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Tax ID or business registration number
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Creditor Scheme ID <span className="text-gray-500">(Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={creditorSchemeId}
-                  onChange={(e) => setCreditorSchemeId(e.target.value)}
-                  placeholder="DE98ZZZ09999999999"
-                  className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-purple-500 transition-colors"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  SEPA creditor scheme ID or equivalent (if applicable)
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Contact Email <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="contact@business.com"
-                  required
-                  className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:outline-none focus:border-purple-500 transition-colors"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Contact email for payment notifications
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Accepted Currencies <span className="text-red-400">*</span>
-                </label>
-                <div className="space-y-3">
-                  {SUPPORTED_CURRENCIES.map(currency => (
-                    <label
-                      key={currency.address}
-                      className="flex items-center p-4 bg-gray-900 border border-gray-700 rounded-lg hover:border-purple-500 cursor-pointer transition-colors"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={acceptedCurrencies.includes(currency.address)}
-                        onChange={() => toggleCurrency(currency.address)}
-                        className="w-5 h-5 text-purple-500 bg-gray-800 border-gray-600 rounded focus:ring-purple-500 focus:ring-2"
-                      />
-                      <div className="ml-3 flex-1">
-                        <div className="font-medium">{currency.name} ({currency.symbol})</div>
-                        <div className="text-xs text-gray-500 mt-1">
-                          {currency.address.slice(0, 10)}...{currency.address.slice(-8)}
-                        </div>
-                      </div>
-                      <div className="text-sm text-gray-400">
-                        {currency.decimals} decimals
-                      </div>
-                    </label>
-                  ))}
+          {/* Registration Form - If not registered */}
+          {!isRegistered && (
+            <form onSubmit={handleRegister} className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
+              {/* Wallet Connection Step */}
+              {!address && (
+                <div className="text-center py-12">
+                  <div className="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg className="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">Connect Your Wallet</h3>
+                  <p className="text-gray-600 mb-6">Connect your Web3 wallet to begin business registration</p>
+                  <button
+                    type="button"
+                    onClick={handleConnect}
+                    className="px-8 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all shadow-lg hover:shadow-xl"
+                  >
+                    Connect Wallet
+                  </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
-                  Select the stablecoins you want to accept for payments
-                </p>
-              </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? 'Registering...' : 'Register as Payee'}
-              </button>
+              {/* Registration Form Fields */}
+              {address && (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-6">Business Information</h3>
+
+                    {/* Legal Name */}
+                    <div className="mb-6">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Legal Business Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={legalName}
+                        onChange={(e) => setLegalName(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="Acme Corporation Inc."
+                        required
+                      />
+                    </div>
+
+                    {/* Business Number */}
+                    <div className="mb-6">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Business Registration Number <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={businessNumber}
+                        onChange={(e) => setBusinessNumber(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="123456789"
+                        required
+                      />
+                      <p className="text-xs text-gray-500 mt-2">
+                        Your official business registration or tax ID number
+                      </p>
+                    </div>
+
+                    {/* Creditor Scheme ID */}
+                    <div className="mb-6">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Creditor Scheme ID <span className="text-gray-500">(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={creditorSchemeId}
+                        onChange={(e) => setCreditorSchemeId(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="CRED-12345"
+                      />
+                      <p className="text-xs text-gray-500 mt-2">
+                        ISO 20022 creditor identifier if applicable
+                      </p>
+                    </div>
+
+                    {/* Contact Email */}
+                    <div className="mb-6">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Business Contact Email <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={contactEmail}
+                        onChange={(e) => setContactEmail(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="billing@acme.com"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Payment Preferences */}
+                  <div className="pt-6 border-t border-gray-200">
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">Accepted Currencies</h3>
+                    <p className="text-sm text-gray-600 mb-6">Select which currencies you'll accept for payments</p>
+
+                    <div className="grid md:grid-cols-3 gap-4">
+                      {SUPPORTED_CURRENCIES.map((currency) => (
+                        <button
+                          key={currency.address}
+                          type="button"
+                          onClick={() => toggleCurrency(currency.address)}
+                          className={`p-4 rounded-xl border-2 transition-all ${
+                            acceptedCurrencies.includes(currency.address)
+                              ? 'border-purple-500 bg-purple-50'
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
+                              acceptedCurrencies.includes(currency.address)
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}>
+                              {currency.symbol.charAt(0)}
+                            </div>
+                            <div className="text-left">
+                              <div className="font-bold text-gray-900">{currency.symbol}</div>
+                              <div className="text-xs text-gray-500">{currency.name}</div>
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="pt-6 border-t border-gray-200">
+                    <button
+                      type="submit"
+                      disabled={isLoading || acceptedCurrencies.length === 0}
+                      className="w-full px-8 py-4 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 active:scale-[0.98] transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isLoading ? (
+                        <span className="flex items-center justify-center gap-3">
+                          <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Processing...
+                        </span>
+                      ) : (
+                        'Register Business'
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
           )}
-        </div>
 
-        {/* Status Message */}
-        {status && !showNetworkError && (
-          <div className="mt-6 p-4 bg-gray-800/50 border border-gray-700 rounded-lg">
-            <p className="text-center text-sm text-gray-300">{status}</p>
-          </div>
-        )}
-
-        {/* Navigation Links */}
-        <div className="mt-8 text-center space-x-4">
-          <Link href="/" className="text-purple-400 hover:text-purple-300 transition-colors">
-            ← Back to Swap
-          </Link>
-          {isVerified && (
-            <>
-              <span className="text-gray-600">|</span>
-              <Link href="/mandates" className="text-purple-400 hover:text-purple-300 transition-colors">
-                View Mandates
-              </Link>
-              <span className="text-gray-600">|</span>
-              <Link href="/payments/submit" className="text-purple-400 hover:text-purple-300 transition-colors">
-                Submit Payment
-              </Link>
-            </>
+          {/* Status Message */}
+          {status && (
+            <div className={`mt-6 p-4 rounded-xl border ${
+              status.includes('successful') || status.includes('verified')
+                ? 'bg-green-50 border-green-200'
+                : status.includes('Error') || status.includes('rejected')
+                ? 'bg-red-50 border-red-200'
+                : 'bg-blue-50 border-blue-200'
+            }`}>
+              <div className="flex items-start gap-3">
+                <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+                <div className="flex-1">
+                  <p className={`text-sm font-medium ${
+                    status.includes('successful') || status.includes('verified')
+                      ? 'text-green-700'
+                      : status.includes('Error') || status.includes('rejected')
+                      ? 'text-red-700'
+                      : 'text-blue-700'
+                  }`}>
+                    {status}
+                  </p>
+                  {showNetworkError && (
+                    <button
+                      onClick={handleSwitchNetwork}
+                      className="mt-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
+                    >
+                      Switch to {NETWORK_NAME}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
+
+          {/* Info Card */}
+          <div className="mt-8 bg-purple-50 rounded-2xl border border-purple-200 p-6">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-2">What happens next?</h4>
+                <ul className="text-sm text-gray-700 space-y-2">
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">1.</span>
+                    <span>Your business registration will be reviewed for verification</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">2.</span>
+                    <span>Once approved, you'll be able to create collection mandates</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">3.</span>
+                    <span>Your customers can authorize recurring payments to your business</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">4.</span>
+                    <span>Track all collections and revenue in your business dashboard</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
