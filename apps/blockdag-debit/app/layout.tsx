@@ -1,11 +1,12 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { WalletProvider } from "@/contexts/WalletContext";
 
 export const metadata: Metadata = {
-  title: "BdagSwap - Decentralized Exchange on BlockDAG",
-  description: "Swap tokens seamlessly on Awakening Network powered by BlockDAG",
-  keywords: ["BlockDAG", "DEX", "Swap", "DeFi", "Awakening Network"],
+  title: "BlockDAG Direct Debit - Professional Crypto Payment Automation",
+  description: "Enterprise-grade recurring payment infrastructure for the blockchain era. Automate crypto payments with secure, transparent, and fully on-chain mandates.",
+  keywords: ["BlockDAG", "Direct Debit", "Recurring Payments", "Crypto Payments", "Payment Automation", "Awakening Network"],
 };
 
 export default function RootLayout({
@@ -15,7 +16,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <WalletProvider>
+          {children}
+        </WalletProvider>
+      </body>
     </html>
   );
 }

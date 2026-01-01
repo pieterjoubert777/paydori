@@ -1,39 +1,24 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { connectWallet, switchToAwakeningNetwork, NETWORK_NAME } from '@/lib/web3-universal';
+import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 
 export default function Home() {
-  const [address, setAddress] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
+  const { address, error, connect, switchNetwork } = useWallet();
 
   const handleConnect = async () => {
-    setStatus('');
     try {
-      const { address } = await connectWallet();
-      setAddress(address);
-    } catch (err: any) {
-      console.error('Connection error:', err);
-      if (err.message.includes('Wrong Network') || err.message.includes('Chain ID')) {
-        setStatus(err.message);
-      } else if (err.message.includes('MetaMask not found')) {
-        setStatus('MetaMask not detected. Please install MetaMask extension.');
-      } else {
-        setStatus(err.message);
-      }
+      await connect();
+    } catch (err) {
+      // Error is handled in context
     }
   };
 
   const handleSwitchNetwork = async () => {
     try {
-      setStatus('Switching network...');
-      await switchToAwakeningNetwork();
-      setStatus('Network switched! Reconnecting...');
-      setTimeout(() => handleConnect(), 1000);
-    } catch (err: any) {
-      console.error('Network switch error:', err);
-      setStatus(err.message);
+      await switchNetwork();
+    } catch (err) {
+      // Error is handled in context
     }
   };
 
@@ -252,10 +237,10 @@ export default function Home() {
           </div>
         </div>
 
-        {status && (
+        {error && (
           <div className="mt-8 max-w-2xl mx-auto">
             <div className={`p-4 rounded-lg border ${
-              status.includes('Error') || status.includes('Wrong')
+              error.includes('Error') || error.includes('Wrong')
                 ? 'bg-red-50 border-red-200 text-red-700'
                 : 'bg-blue-50 border-blue-200 text-blue-700'
             }`}>
@@ -264,8 +249,8 @@ export default function Home() {
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 <div className="flex-1">
-                  <p className="font-medium">{status}</p>
-                  {status.includes('Wrong Network') && (
+                  <p className="font-medium">{error}</p>
+                  {error.includes('Wrong Network') && (
                     <button
                       onClick={handleSwitchNetwork}
                       className="mt-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"

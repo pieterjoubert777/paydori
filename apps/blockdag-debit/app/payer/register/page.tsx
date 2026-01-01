@@ -1,13 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { parseUnits } from 'ethers';
-import {
-  connectWallet,
-  switchToAwakeningNetwork,
-  NETWORK_NAME,
-} from '@/lib/web3-universal';
+import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   registerPayer,
   getPayerDetails,
@@ -41,9 +37,7 @@ const SUPPORTED_CURRENCIES = [
 ];
 
 export default function RegisterPayer() {
-  const [address, setAddress] = useState<string | null>(null);
-  const [signer, setSigner] = useState<any>(null);
-  const [provider, setProvider] = useState<any>(null);
+  const { address, provider, connect, switchNetwork, error: walletError } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
@@ -60,18 +54,13 @@ export default function RegisterPayer() {
   const [isVerified, setIsVerified] = useState(false);
   const [payerDetails, setPayerDetails] = useState<any>(null);
 
-  const handleConnect = async () => {
-    setStatus('');
-    setShowNetworkError(false);
+  // Check registration status when wallet is connected
+  useEffect(() => {
+    const checkRegistration = async () => {
+      if (!address || !provider) return;
 
-    try {
-      const { provider, signer, address } = await connectWallet();
-      setProvider(provider);
-      setSigner(signer);
-      setAddress(address);
       setStatus('Checking registration status...');
 
-      // Check if already registered
       try {
         const registered = await isRegisteredPayer(provider, address);
         if (registered) {
@@ -101,39 +90,49 @@ export default function RegisterPayer() {
           setStatus('Ready to register');
         }
       } catch (err) {
+        console.error('Error checking registration:', err);
         setStatus('Ready to register');
       }
-    } catch (err: any) {
-      console.error('Connection error:', err);
+    };
 
-      if (err.message.includes('Wrong Network') || err.message.includes('Chain ID')) {
+    checkRegistration();
+  }, [address, provider]);
+
+  // Handle wallet errors
+  useEffect(() => {
+    if (walletError) {
+      if (walletError.includes('Wrong Network') || walletError.includes('Chain ID')) {
         setShowNetworkError(true);
-        setStatus(err.message);
-      } else if (err.message.includes('MetaMask not found')) {
-        setStatus('MetaMask not detected. Please install MetaMask extension.');
+        setStatus(walletError);
       } else {
-        setStatus(err.message);
+        setStatus(walletError);
       }
+    }
+  }, [walletError]);
+
+  const handleConnect = async () => {
+    setStatus('');
+    setShowNetworkError(false);
+    try {
+      await connect();
+    } catch (err) {
+      // Error is handled in context
     }
   };
 
   const handleSwitchNetwork = async () => {
     try {
-      setStatus('Switching network...');
-      await switchToAwakeningNetwork();
-      setStatus('Network switched! Reconnecting...');
       setShowNetworkError(false);
-      setTimeout(() => handleConnect(), 1000);
-    } catch (err: any) {
-      console.error('Network switch error:', err);
-      setStatus(err.message);
+      await switchNetwork();
+    } catch (err) {
+      // Error is handled in context
     }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!signer) {
+    if (!provider || !address) {
       setStatus('Please connect your wallet first');
       return;
     }
@@ -152,6 +151,7 @@ export default function RegisterPayer() {
     setStatus('Submitting registration...');
 
     try {
+      const signer = await provider.getSigner();
       const maxLimit = parseUnits(maxSpendingLimit, 8); // Fiat amount with 8 decimals
 
       const { receipt } = await registerPayer(signer, {
