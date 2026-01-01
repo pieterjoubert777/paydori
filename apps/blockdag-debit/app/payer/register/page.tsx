@@ -34,7 +34,6 @@ export default function RegisterPayer() {
   const [showNetworkError, setShowNetworkError] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
 
-  // Form fields - ALWAYS start empty
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -96,7 +95,6 @@ export default function RegisterPayer() {
       setStatus('✅ Registration successful! Your account is now pending admin verification.');
       setRegistrationSuccess(true);
 
-      // Clear form
       setName('');
       setEmail('');
       setPhone('');
@@ -125,303 +123,450 @@ export default function RegisterPayer() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
-      {/* Navigation - matching landing page */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="relative">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
-                  <span className="text-white font-bold text-lg">BD</span>
-                </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white animate-pulse"></div>
-              </div>
-              <div>
-                <div className="font-bold text-gray-900">BlockDAG Direct Debit</div>
-                <div className="text-xs text-gray-500">Payer Registration</div>
-              </div>
-            </Link>
+    <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+      {/* Background */}
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        background: '#0a0e1a',
+        zIndex: 0
+      }}>
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(6, 182, 212, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
+        <div style={{
+          position: 'absolute',
+          bottom: 0,
+          right: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(59, 130, 246, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
+      </div>
 
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                Home
-              </Link>
-              <Link href="/payer/dashboard" className="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-                Dashboard
-              </Link>
-              <Link href="/payee/register" className="text-sm font-medium text-blue-600">
-                Business Registration
-              </Link>
+      <div style={{ position: 'relative', zIndex: 10 }}>
+        {/* Navigation */}
+        <nav style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '24px 16px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 'bold',
+              fontSize: '18px',
+              color: 'white'
+            }}>
+              DD
+            </div>
+            <div>
+              <div style={{
+                fontSize: '20px',
+                fontWeight: 'bold',
+                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text'
+              }}>
+                Payer Registration
+              </div>
+            </div>
+          </Link>
+
+          {address ? (
+            <div className="glass-card" style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontFamily: 'monospace',
+              fontSize: '14px'
+            }}>
+              {address.slice(0, 6)}...{address.slice(-4)}
+            </div>
+          ) : (
+            <button
+              onClick={handleConnect}
+              className="btn-primary"
+              style={{
+                padding: '10px 24px',
+                borderRadius: '8px',
+                fontWeight: '600',
+                color: 'white',
+                border: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              Connect Wallet
+            </button>
+          )}
+        </nav>
+
+        {/* Main Content */}
+        <main style={{ maxWidth: '800px', margin: '0 auto', padding: '24px 16px 48px' }}>
+          {/* Header */}
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <div className="glass-card" style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 16px',
+              borderRadius: '12px',
+              marginBottom: '16px'
+            }}>
+              <span style={{ fontSize: '20px' }}>👤</span>
+              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+                Payer Account
+              </span>
             </div>
 
-            <div className="flex items-center gap-3">
-              {address ? (
-                <div className="flex items-center gap-3">
-                  <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-50 border border-green-200 rounded-lg">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-xs font-medium text-green-700">{NETWORK_NAME}</span>
+            <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
+              Register as a Payer
+            </h1>
+            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+              Set up your account to authorize recurring crypto payments
+            </p>
+          </div>
+
+          {/* Success Message */}
+          {registrationSuccess && (
+            <div className="glass-card slide-in" style={{
+              padding: '32px',
+              borderRadius: '16px',
+              marginBottom: '24px',
+              border: '1px solid rgba(0, 255, 136, 0.3)',
+              background: 'rgba(0, 255, 136, 0.05)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'start', gap: '16px' }}>
+                <div style={{ fontSize: '48px' }}>✅</div>
+                <div style={{ flex: 1 }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#00ff88' }}>
+                    Registration Submitted!
+                  </h3>
+                  <p style={{ color: '#9ca3af', marginBottom: '16px', fontSize: '14px' }}>
+                    Your payer registration has been submitted to the blockchain and is now pending admin verification.
+                    You'll be notified once your account is approved.
+                  </p>
+                  <Link
+                    href="/payer/dashboard"
+                    className="btn-primary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '12px 24px',
+                      borderRadius: '8px',
+                      fontWeight: '600',
+                      textDecoration: 'none',
+                      border: 'none',
+                      color: 'white'
+                    }}
+                  >
+                    Go to Dashboard →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Registration Form */}
+          {!registrationSuccess && (
+            <form onSubmit={handleRegister} className="glass-card" style={{
+              padding: '32px',
+              borderRadius: '16px'
+            }}>
+              {/* Wallet Connection Required */}
+              {!address && (
+                <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+                  <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
+                  <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>
+                    Connect Your Wallet
+                  </h3>
+                  <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+                    Connect your Web3 wallet to begin registration
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleConnect}
+                    className="btn-primary"
+                    style={{
+                      padding: '12px 32px',
+                      borderRadius: '12px',
+                      fontWeight: '600',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'white'
+                    }}
+                  >
+                    Connect Wallet
+                  </button>
+                </div>
+              )}
+
+              {/* Form Fields */}
+              {address && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                  {/* Personal Information */}
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="token-icon" style={{ width: '28px', height: '28px', fontSize: '14px' }}>1</span>
+                      Personal Information
+                    </h3>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                          Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          className="input-field"
+                          style={{
+                            width: '100%',
+                            padding: '12px 16px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            background: 'rgba(10, 14, 26, 0.8)',
+                            color: 'white'
+                          }}
+                          placeholder="John Doe"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="input-field"
+                          style={{
+                            width: '100%',
+                            padding: '12px 16px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            background: 'rgba(10, 14, 26, 0.8)',
+                            color: 'white'
+                          }}
+                          placeholder="john@example.com"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          className="input-field"
+                          style={{
+                            width: '100%',
+                            padding: '12px 16px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            background: 'rgba(10, 14, 26, 0.8)',
+                            color: 'white'
+                          }}
+                          placeholder="+1 (555) 000-0000"
+                          required
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div className="px-3 py-2 bg-gray-100 rounded-lg text-sm font-mono text-gray-900 border border-gray-200">
-                    {address.slice(0, 6)}...{address.slice(-4)}
+
+                  {/* Payment Preferences */}
+                  <div style={{ paddingTop: '24px', borderTop: '1px solid rgba(156, 163, 175, 0.2)' }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="token-icon" style={{ width: '28px', height: '28px', fontSize: '14px' }}>2</span>
+                      Payment Preferences
+                    </h3>
+
+                    <div style={{ marginBottom: '20px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
+                        Preferred Currencies *
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                        {SUPPORTED_CURRENCIES.map((currency) => (
+                          <button
+                            key={currency.address}
+                            type="button"
+                            onClick={() => toggleCurrency(currency.address)}
+                            className="glass-card"
+                            style={{
+                              padding: '16px',
+                              borderRadius: '12px',
+                              border: preferredCurrencies.includes(currency.address)
+                                ? '2px solid #00d4ff'
+                                : '1px solid rgba(0, 212, 255, 0.1)',
+                              background: preferredCurrencies.includes(currency.address)
+                                ? 'rgba(0, 212, 255, 0.1)'
+                                : 'rgba(19, 24, 35, 0.6)',
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease',
+                              textAlign: 'center'
+                            }}
+                          >
+                            <div style={{
+                              fontSize: '20px',
+                              fontWeight: 'bold',
+                              marginBottom: '4px',
+                              color: preferredCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
+                            }}>
+                              {currency.symbol}
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#9ca3af' }}>{currency.name}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        Maximum Spending Limit (USD)
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <span style={{
+                          position: 'absolute',
+                          left: '16px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: '#9ca3af',
+                          fontWeight: '600'
+                        }}>
+                          $
+                        </span>
+                        <input
+                          type="number"
+                          value={maxSpendingLimit}
+                          onChange={(e) => setMaxSpendingLimit(e.target.value)}
+                          className="input-field"
+                          style={{
+                            width: '100%',
+                            paddingLeft: '36px',
+                            paddingRight: '16px',
+                            paddingTop: '12px',
+                            paddingBottom: '12px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            background: 'rgba(10, 14, 26, 0.8)',
+                            color: 'white'
+                          }}
+                          placeholder="10000"
+                          min="0"
+                        />
+                      </div>
+                      <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '6px' }}>
+                        Maximum amount you can authorize for recurring payments
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Submit Button */}
+                  <div style={{ paddingTop: '24px', borderTop: '1px solid rgba(156, 163, 175, 0.2)' }}>
+                    <button
+                      type="submit"
+                      disabled={isLoading || preferredCurrencies.length === 0}
+                      className="btn-primary"
+                      style={{
+                        width: '100%',
+                        padding: '16px',
+                        borderRadius: '12px',
+                        fontWeight: 'bold',
+                        fontSize: '16px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        opacity: (isLoading || preferredCurrencies.length === 0) ? 0.5 : 1,
+                        color: 'white'
+                      }}
+                    >
+                      {isLoading ? (
+                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+                          <span className="animate-pulse-slow">⏳</span>
+                          Processing Registration...
+                        </span>
+                      ) : (
+                        'Register as Payer'
+                      )}
+                    </button>
                   </div>
                 </div>
-              ) : (
+              )}
+            </form>
+          )}
+
+          {/* Status Message */}
+          {status && !registrationSuccess && (
+            <div className="glass-card slide-in" style={{
+              marginTop: '16px',
+              padding: '16px',
+              borderRadius: '12px',
+              border: status.includes('✅') || status.includes('successful')
+                ? '1px solid rgba(0, 255, 136, 0.3)'
+                : status.includes('❌') || status.includes('failed')
+                ? '1px solid rgba(255, 68, 68, 0.3)'
+                : '1px solid rgba(6, 182, 212, 0.3)',
+              background: status.includes('✅') || status.includes('successful')
+                ? 'rgba(0, 255, 136, 0.05)'
+                : status.includes('❌') || status.includes('failed')
+                ? 'rgba(255, 68, 68, 0.05)'
+                : 'rgba(6, 182, 212, 0.05)'
+            }}>
+              <p style={{
+                fontSize: '14px',
+                color: status.includes('✅') || status.includes('successful')
+                  ? '#00ff88'
+                  : status.includes('❌') || status.includes('failed')
+                  ? '#ff4444'
+                  : '#00d4ff'
+              }}>
+                {status}
+              </p>
+              {showNetworkError && walletError?.includes('Wrong Network') && (
                 <button
-                  onClick={handleConnect}
-                  className="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition-all shadow-sm hover:shadow-md"
+                  onClick={handleSwitchNetwork}
+                  className="btn-primary"
+                  style={{
+                    marginTop: '12px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: 'white'
+                  }}
                 >
-                  Connect Wallet
+                  Switch to {NETWORK_NAME}
                 </button>
               )}
             </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main content */}
-      <div className="max-w-4xl mx-auto px-6 py-16">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 rounded-full mb-4">
-            <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" />
-            </svg>
-            <span className="text-sm font-semibold text-blue-700">Payer</span>
-          </div>
-          <h1 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-4">
-            Register as a Payer
-          </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Set up your account to authorize recurring crypto payments
-          </p>
-        </div>
-
-        {/* Success message */}
-        {registrationSuccess && (
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-8 mb-8 shadow-lg">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-green-900 mb-2">Registration Submitted!</h3>
-                <p className="text-green-700 mb-4">
-                  Your payer registration has been submitted to the blockchain and is now pending admin verification.
-                  You'll be notified once your account is approved.
-                </p>
-                <Link
-                  href="/payer/dashboard"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-all"
-                >
-                  Go to Dashboard
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                  </svg>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Registration form */}
-        {!registrationSuccess && (
-          <form onSubmit={handleRegister} className="bg-white rounded-2xl border border-gray-200 p-8 shadow-lg">
-            {/* Wallet connection required */}
-            {!address && (
-              <div className="text-center py-16">
-                <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Connect Your Wallet</h3>
-                <p className="text-gray-600 mb-8 max-w-md mx-auto">Connect your Web3 wallet to begin registration</p>
-                <button
-                  type="button"
-                  onClick={handleConnect}
-                  className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl"
-                >
-                  Connect Wallet
-                </button>
-              </div>
-            )}
-
-            {/* Form fields */}
-            {address && (
-              <div className="space-y-8">
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">1</div>
-                    Personal Information
-                  </h3>
-
-                  <div className="space-y-5">
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                        placeholder="John Doe"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                        placeholder="john@example.com"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                        placeholder="+1 (555) 000-0000"
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-8 border-t border-gray-200">
-                  <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-                    <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">2</div>
-                    Payment Preferences
-                  </h3>
-
-                  <div className="mb-6">
-                    <label className="block text-sm font-semibold text-gray-700 mb-3">
-                      Preferred Currencies *
-                    </label>
-                    <div className="grid grid-cols-3 gap-4">
-                      {SUPPORTED_CURRENCIES.map((currency) => (
-                        <button
-                          key={currency.address}
-                          type="button"
-                          onClick={() => toggleCurrency(currency.address)}
-                          className={`p-4 rounded-xl border-2 transition-all ${
-                            preferredCurrencies.includes(currency.address)
-                              ? 'border-blue-500 bg-blue-50 shadow-lg'
-                              : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                          }`}
-                        >
-                          <div className="text-center">
-                            <div className={`text-2xl font-bold mb-1 ${
-                              preferredCurrencies.includes(currency.address) ? 'text-blue-600' : 'text-gray-900'
-                            }`}>
-                              {currency.symbol}
-                            </div>
-                            <div className="text-xs text-gray-500">{currency.name}</div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Maximum Spending Limit (USD)
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">$</span>
-                      <input
-                        type="number"
-                        value={maxSpendingLimit}
-                        onChange={(e) => setMaxSpendingLimit(e.target.value)}
-                        className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                        placeholder="10000"
-                        min="0"
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 mt-2">
-                      Maximum amount you can authorize for recurring payments
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-8 border-t border-gray-200">
-                  <button
-                    type="submit"
-                    disabled={isLoading || preferredCurrencies.length === 0}
-                    className="w-full px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isLoading ? (
-                      <span className="flex items-center justify-center gap-3">
-                        <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Processing Registration...
-                      </span>
-                    ) : (
-                      'Register as Payer'
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </form>
-        )}
-
-        {/* Status message */}
-        {status && !registrationSuccess && (
-          <div className={`mt-6 p-4 rounded-xl border shadow-sm ${
-            status.includes('✅') || status.includes('successful')
-              ? 'bg-green-50 border-green-200'
-              : status.includes('❌') || status.includes('failed')
-              ? 'bg-red-50 border-red-200'
-              : status.includes('⚠️')
-              ? 'bg-yellow-50 border-yellow-200'
-              : 'bg-blue-50 border-blue-200'
-          }`}>
-            <div className="flex items-start gap-3">
-              <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <p className={`text-sm font-medium ${
-                  status.includes('✅') || status.includes('successful')
-                    ? 'text-green-700'
-                    : status.includes('❌') || status.includes('failed')
-                    ? 'text-red-700'
-                    : status.includes('⚠️')
-                    ? 'text-yellow-700'
-                    : 'text-blue-700'
-                }`}>
-                  {status}
-                </p>
-                {showNetworkError && walletError?.includes('Wrong Network') && (
-                  <button
-                    onClick={handleSwitchNetwork}
-                    className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                  >
-                    Switch to {NETWORK_NAME}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+        </main>
       </div>
     </div>
   );
