@@ -10,7 +10,6 @@ import {
 import {
   getPayeeDetails,
   isVerifiedPayee,
-  PayerStatus,
 } from '@/lib/web3-directdebit';
 
 export default function PayeeDashboard() {
@@ -68,15 +67,14 @@ export default function PayeeDashboard() {
     }
   };
 
-  const getStatusBadge = (stat: PayerStatus) => {
-    const badges: Record<PayerStatus, { text: string; color: string }> = {
-      [PayerStatus.UNVERIFIED]: { text: 'Unverified', color: '#6b7280' },
-      [PayerStatus.PENDING]: { text: 'Pending', color: '#ffaa00' },
-      [PayerStatus.VERIFIED]: { text: 'Verified', color: '#00ff88' },
-      [PayerStatus.REJECTED]: { text: 'Rejected', color: '#ff4444' },
-      [PayerStatus.SUSPENDED]: { text: 'Suspended', color: '#ff8800' },
-    };
-    const badge = badges[stat];
+  const getStatusBadge = (isVerified: boolean, isActive: boolean) => {
+    let badge = { text: 'Unverified', color: '#6b7280' };
+
+    if (!isActive) {
+      badge = { text: 'Inactive', color: '#ff8800' };
+    } else if (isVerified) {
+      badge = { text: 'Verified', color: '#00ff88' };
+    }
 
     return (
       <span style={{
@@ -150,7 +148,7 @@ export default function PayeeDashboard() {
     );
   }
 
-  if (!payeeDetails || payeeDetails.status === PayerStatus.UNVERIFIED) {
+  if (!payeeDetails || !payeeDetails.legalName) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
@@ -273,12 +271,12 @@ export default function PayeeDashboard() {
                   fontSize: '20px',
                   fontWeight: 'bold'
                 }}>
-                  {payeeDetails.businessName.charAt(0).toUpperCase()}
+                  {payeeDetails.legalName.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>{payeeDetails.businessName}</h2>
-                  <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>{payeeDetails.email}</p>
-                  {getStatusBadge(payeeDetails.status)}
+                  <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>{payeeDetails.legalName}</h2>
+                  <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>{payeeDetails.contactEmail}</p>
+                  {getStatusBadge(payeeDetails.isVerified, payeeDetails.isActive)}
                 </div>
               </div>
               <Link
