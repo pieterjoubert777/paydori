@@ -144,7 +144,12 @@ export default function PayerDashboard() {
             Please connect your wallet to view your payer dashboard
           </p>
           <button
-            onClick={connect}
+            onClick={() => {
+              console.log('[PayerDashboard] Connect button clicked');
+              console.log('[PayerDashboard] showWalletSelector before:', showWalletSelector);
+              connect();
+              console.log('[PayerDashboard] connect() called');
+            }}
             className="btn-primary"
             style={{
               width: '100%',

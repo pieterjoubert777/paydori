@@ -1,19 +1,18 @@
 import { BrowserProvider, Contract, parseUnits, formatUnits } from 'ethers';
 
-// Direct Debit Contract Addresses (Awakening Testnet deployment)
+// Direct Debit Contract Addresses (Base Sepolia deployment)
 export const DIRECT_DEBIT_CONTRACTS = {
-  // V2 Contracts (with PayerRegistry integration)
-  PayerRegistry: "0xC5bc2eD4F1Fe5bc054aF02B680617092aa87C95a",
-  DirectDebitRegistryV2: "0xf8908ef3feC09E4314310076EE4807892DF47132",
-  PaymentRequestQueueV2: "0x971A1D47Ee396ABEdDb90347F57bE06ADebAd73A",
+  // Core Contracts
+  PayeeRegistry: "0x7ff9813dD346c18674ff2CEa421C5Eb14798824e",
+  PayerRegistry: "0x4CE92397a4B17A48cd6626012195f5fB10f51836",
+  PriceOracle: "0xCF8A642629311B4a262F803bf13089B4Faa341f9",
+  DirectDebitRegistry: "0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc",
+  AutoSwapPaymentQueue: "0xe8017456FE3e4E9be33B5b6cC4FaA4148Eaf60Ba",
 
-  // Supporting Contracts
-  PayeeRegistry: "0x9275220c3c03F9F23152E18Bdf800B59229c7216",
-  PriceOracle: "0x5aFFdaBB422AaaE1041d395825007494F7766F42",
-
-  // V1 Contracts (deprecated - use V2)
-  DirectDebitRegistry: "0x3d62515B28073c374A9fFa6998F84777905Fdd73",
-  PaymentRequestQueue: "0x9e82611bB8AF4A89f75dAe28D8a9273e88C16124",
+  // Test Tokens
+  USDC: "0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE",
+  DAI: "0x4BBe9439A8Bb3D2E4762e4163885e2506113A407",
+  USDbC: "0xfDd62342b004AfA5456e8f08CB704238ecaa8d69",
 };
 
 // ABIs
@@ -264,7 +263,6 @@ export async function registerPayee(
   signer: any,
   legalName: string,
   businessNumber: string,
-  creditorSchemeId: string,
   contactEmail: string,
   acceptedCurrencies: string[]
 ) {
@@ -278,7 +276,7 @@ export async function registerPayee(
     const tx = await registry.registerPayee(
       legalName,
       businessNumber,
-      creditorSchemeId,
+      '',  // creditorSchemeId - empty string for compatibility with contract
       contactEmail,
       acceptedCurrencies
     );
@@ -593,9 +591,9 @@ export async function createMandate(
   }
 ) {
   try {
-    // Use V2 registry (with payer verification)
+    // Use DirectDebitRegistry (with payer verification)
     const registry = new Contract(
-      DIRECT_DEBIT_CONTRACTS.DirectDebitRegistryV2,
+      DIRECT_DEBIT_CONTRACTS.DirectDebitRegistry,
       DIRECT_DEBIT_REGISTRY_ABI,
       signer
     );
@@ -833,7 +831,7 @@ export async function submitPaymentRequest(
 ) {
   try {
     const queue = new Contract(
-      DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+      DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
       PAYMENT_REQUEST_QUEUE_ABI,
       signer
     );
@@ -883,7 +881,7 @@ export async function submitPaymentRequest(
 export async function executeDuePayments(signer: any) {
   try {
     const queue = new Contract(
-      DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+      DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
       PAYMENT_REQUEST_QUEUE_ABI,
       signer
     );
@@ -907,7 +905,7 @@ export async function getPaymentDetails(
   paymentId: number
 ): Promise<PaymentRequestDetails> {
   const queue = new Contract(
-    DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+    DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
     PAYMENT_REQUEST_QUEUE_ABI,
     provider
   );
@@ -940,7 +938,7 @@ export async function getPaymentDetails(
  */
 export async function getDuePayments(provider: BrowserProvider): Promise<bigint[]> {
   const queue = new Contract(
-    DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+    DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
     PAYMENT_REQUEST_QUEUE_ABI,
     provider
   );
@@ -956,7 +954,7 @@ export async function getPaymentsForPayer(
   payerAddress: string
 ): Promise<bigint[]> {
   const queue = new Contract(
-    DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+    DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
     PAYMENT_REQUEST_QUEUE_ABI,
     provider
   );
@@ -972,7 +970,7 @@ export async function getPaymentsForPayee(
   payeeAddress: string
 ): Promise<bigint[]> {
   const queue = new Contract(
-    DIRECT_DEBIT_CONTRACTS.PaymentRequestQueueV2,
+    DIRECT_DEBIT_CONTRACTS.AutoSwapPaymentQueue,
     PAYMENT_REQUEST_QUEUE_ABI,
     provider
   );

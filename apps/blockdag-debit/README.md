@@ -1,12 +1,12 @@
-# BlockDAG Direct Debit
+# Crypto Direct Debit
 
-Professional recurring payment and direct debit solution for BlockDAG Network.
+Professional recurring payment and direct debit solution for blockchain networks.
 
 ---
 
 ## Overview
 
-BlockDAG Direct Debit enables automated crypto payments between payers (individuals) and payees (businesses) with:
+Crypto Direct Debit enables automated crypto payments between payers (individuals) and payees (businesses) with:
 - ✅ Payer registration with KYC verification
 - ✅ Payee (business) registration
 - ✅ Mandate creation (recurring & one-time)
@@ -21,7 +21,7 @@ BlockDAG Direct Debit enables automated crypto payments between payers (individu
 ### Prerequisites
 - Node.js 20+
 - MetaMask or compatible Web3 wallet
-- Access to Awakening Testnet
+- Access to supported blockchain network
 
 ### Installation
 ```bash
@@ -63,7 +63,7 @@ npm start
 
 ## Smart Contracts (V2)
 
-### Awakening Testnet (Chain ID: 1043)
+### Deployed Contracts
 
 | Contract | Address | Purpose |
 |----------|---------|---------|
@@ -96,21 +96,21 @@ npm start
 - **UI:** React 19, TailwindCSS 4
 - **Web3:** ethers.js 6, wagmi 3
 - **Language:** TypeScript 5
-- **Network:** BlockDAG Awakening Testnet
+- **Network:** Base Sepolia Testnet (configurable)
 
 ---
 
 ## Design Philosophy
 
-### Commercial Banking Aesthetic
+### Professional Banking Aesthetic
 
-- Light backgrounds (white, #F9FAFB)
+- Dark glass morphism theme
 - Professional blue/gray color palette
 - Clean typography and generous whitespace
 - Trust indicators (verification badges)
-- Traditional banking layouts
+- Modern banking layouts
 
-**NOT** crypto-themed - designed to feel like professional banking software.
+Designed to feel like professional financial software, not typical crypto UI.
 
 ---
 
@@ -173,15 +173,12 @@ apps/blockdag-debit/
 ## Environment
 
 ### Network Configuration
-- **Name:** Awakening Testnet
-- **Chain ID:** 1043
-- **RPC:** https://rpc.awakening.bdagscan.com
-- **Explorer:** https://awakening.bdagscan.com
+Network configuration is handled in `lib/web3-universal.ts`. Currently configured for Base Sepolia Testnet.
+
+To change networks, update the network constants in the config file.
 
 ### Supported Currencies
-- **USDT:** 0xFc0836ed63e7Fd7418EE622B172B62B827953e57
-- **USDC:** 0x3F6c2b02Dc848EB4E19a7eb24b8e43F6c3d9246D
-- **DAI:** 0x3c8A02ffbB9eF23c5D1b41e553E9E773834b9E4d
+Stablecoin addresses are configured per network in the contracts.
 
 ---
 
@@ -193,12 +190,12 @@ apps/blockdag-debit/
    ```
    Visit http://localhost:3002
    Click "Connect Wallet"
-   Switch to Awakening Testnet if prompted
+   Select your wallet (MetaMask, Trust Wallet, etc.)
    ```
 
 2. **Register as Payer**
    ```
-   Click "I'm a Payer" card
+   Click "Register as Payer"
    Fill registration form
    Submit transaction
    View dashboard
@@ -206,22 +203,12 @@ apps/blockdag-debit/
 
 3. **Register as Payee**
    ```
-   Click "I'm a Business" card
+   Click "Register as Business"
    Fill business details
    Select accepted currencies
    Submit transaction
    View dashboard
    ```
-
----
-
-## Known Issues
-
-### Oracle Rate on Testnet
-- **Issue:** PriceOracle rates become stale
-- **Impact:** Payment execution may fail
-- **Workaround:** Core V2 functionality (payer verification) works
-- **Resolution:** Will be fixed on mainnet deployment
 
 ---
 
@@ -231,7 +218,8 @@ apps/blockdag-debit/
 - `../../docs/V2_ARCHITECTURE_UPDATE_2025-12-31.md` - Architecture plan
 - `../../docs/DASHBOARDS_COMPLETE.md` - Dashboard implementation
 - `../../docs/V2_FINAL_STATUS.md` - V2 deployment status
-- `../../docs/OPTION_C_IMPLEMENTATION_START.md` - App split plan
+- `../../docs/WALLET_SELECTOR_FINAL_STATE.md` - Wallet integration
+- `../../docs/PROGRAMMATIC_REVOKE_IMPLEMENTATION.md` - Wallet permissions
 
 ---
 
@@ -243,6 +231,7 @@ apps/blockdag-debit/
 - [x] Payee registration
 - [x] Dashboards created
 - [x] Professional UI
+- [x] Multi-wallet support
 
 ### Phase 2: Enhanced Features ⏳
 - [ ] Mandate creation UI
@@ -260,26 +249,18 @@ apps/blockdag-debit/
 
 ## Contributing
 
-This is a focused application for BlockDAG Direct Debit. For swap functionality, see `../blockdag-swap/`.
+This is a focused application for crypto direct debit payments.
 
 ---
 
 ## License
 
-Proprietary - BlockDAG Network
-
----
-
-## Contact
-
-- **Website:** https://blockdag.network/
-- **Explorer:** https://awakening.bdagscan.com/
-- **Documentation:** See `/docs` directory
+Proprietary
 
 ---
 
 **Version:** 1.0.0
 **Port:** 3002
-**Network:** Awakening Testnet (Chain ID: 1043)
+**Network:** Base Sepolia Testnet (configurable)
 **Status:** Active Development
-**Last Updated:** December 31, 2025
+**Last Updated:** January 8, 2026

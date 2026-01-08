@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wallet Detection Debug</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .result {
+            background: #2a2a2a;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+        button {
+            background: #06b6d4;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0891b2;
+        }
+        pre {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Wallet Detection Debugger</h1>
+    <p>This page helps debug which wallets are installed and how they're exposing themselves.</p>
+
+    <button onclick="checkWallets()">Check All Wallets</button>
+    <button onclick="checkProviders()">Check Providers Array</button>
+    <button onclick="testMetaMask()">Test MetaMask Connection</button>
+    <button onclick="testTrust()">Test Trust Wallet Connection</button>
+
+    <div id="output"></div>
+
+    <script>
+        function log(html) {
+            const output = document.getElementById('output');
+            output.innerHTML += '<div class="result">' + html + '</div>';
+        }
+
+        function clear() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        async function checkWallets() {
+            clear();
+            log('<h2>Window.ethereum Detection</h2>');
+
+            if (!window.ethereum) {
+                log('❌ <strong>window.ethereum not found!</strong><br>No wallet extensions detected.');
+                return;
+            }
+
+            log('✅ <strong>window.ethereum exists</strong>');
+
+            // Check flags
+            log('<h3>Wallet Flags:</h3>');
+            log('isMetaMask: ' + (window.ethereum.isMetaMask ? '✅ true' : '❌ false'));
+            log('isTrust: ' + (window.ethereum.isTrust ? '✅ true' : '❌ false'));
+            log('isCoinbaseWallet: ' + (window.ethereum.isCoinbaseWallet ? '✅ true' : '❌ false'));
+            log('isBraveWallet: ' + (window.ethereum.isBraveWallet ? '✅ true' : '❌ false'));
+
+            // Check which wallet is currently "default"
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) {
+                    log('<h3>Currently Connected:</h3>');
+                    log('Address: ' + accounts[0]);
+                }
+            } catch (err) {
+                log('Not currently connected to any wallet');
+            }
+        }
+
+        async function checkProviders() {
+            clear();
+            log('<h2>Providers Array Detection</h2>');
+
+            if (!window.ethereum) {
+                log('❌ window.ethereum not found');
+                return;
+            }
+
+            if (!window.ethereum.providers) {
+                log('❌ <strong>window.ethereum.providers not found</strong><br>Only one wallet is injecting, or wallets are not using the providers array.');
+                log('<br>The default window.ethereum is:');
+                log('isMetaMask: ' + window.ethereum.isMetaMask);
+                log('isTrust: ' + window.ethereum.isTrust);
+                log('isCoinbaseWallet: ' + window.ethereum.isCoinbaseWallet);
+                return;
+            }
+
+            log('✅ <strong>window.ethereum.providers found!</strong><br>Count: ' + window.ethereum.providers.length);
+
+            window.ethereum.providers.forEach((provider, index) => {
+                log('<h3>Provider #' + (index + 1) + '</h3>');
+                log('isMetaMask: ' + (provider.isMetaMask ? '✅ true' : '❌ false'));
+                log('isTrust: ' + (provider.isTrust ? '✅ true' : '❌ false'));
+                log('isCoinbaseWallet: ' + (provider.isCoinbaseWallet ? '✅ true' : '❌ false'));
+                log('isBraveWallet: ' + (provider.isBraveWallet ? '✅ true' : '❌ false'));
+
+                // Try to identify
+                let walletName = 'Unknown';
+                if (provider.isMetaMask && !provider.isBraveWallet) walletName = 'MetaMask';
+                if (provider.isTrust) walletName = 'Trust Wallet';
+                if (provider.isCoinbaseWallet) walletName = 'Coinbase Wallet';
+                if (provider.isBraveWallet) walletName = 'Brave Wallet';
+
+                log('<strong>Likely Wallet: ' + walletName + '</strong>');
+            });
+        }
+
+        async function testMetaMask() {
+            clear();
+            log('<h2>Testing MetaMask Connection</h2>');
+
+            let provider = null;
+
+            // Try to find MetaMask
+            if (window.ethereum?.providers) {
+                log('Searching in providers array...');
+                provider = window.ethereum.providers.find(p => p.isMetaMask && !p.isBraveWallet);
+                if (provider) {
+                    log('✅ Found MetaMask in providers array!');
+                }
+            }
+
+            if (!provider && window.ethereum?.isMetaMask) {
+                log('Using window.ethereum (claims to be MetaMask)...');
+                provider = window.ethereum;
+            }
+
+            if (!provider) {
+                log('❌ MetaMask not found!');
+                return;
+            }
+
+            try {
+                log('Requesting accounts from MetaMask...');
+                const accounts = await provider.request({ method: 'eth_requestAccounts' });
+                log('✅ <strong>Connected successfully!</strong>');
+                log('Address: ' + accounts[0]);
+
+                // Double check which wallet actually responded
+                log('<br>Verifying which wallet responded:');
+                log('isMetaMask: ' + provider.isMetaMask);
+                log('isTrust: ' + provider.isTrust);
+                log('isCoinbaseWallet: ' + provider.isCoinbaseWallet);
+
+            } catch (err) {
+                log('❌ Connection failed: ' + err.message);
+            }
+        }
+
+        async function testTrust() {
+            clear();
+            log('<h2>Testing Trust Wallet Connection</h2>');
+
+            let provider = null;
+
+            // Try to find Trust Wallet
+            if (window.ethereum?.providers) {
+                log('Searching in providers array...');
+                provider = window.ethereum.providers.find(p => p.isTrust);
+                if (provider) {
+                    log('✅ Found Trust Wallet in providers array!');
+                }
+            }
+
+            if (!provider && window.ethereum?.isTrust) {
+                log('Using window.ethereum (claims to be Trust)...');
+                provider = window.ethereum;
+            }
+
+            if (!provider) {
+                log('❌ Trust Wallet not found!');
+                return;
+            }
+
+            try {
+                log('Requesting accounts from Trust Wallet...');
+                const accounts = await provider.request({ method: 'eth_requestAccounts' });
+                log('✅ <strong>Connected successfully!</strong>');
+                log('Address: ' + accounts[0]);
+
+                // Double check which wallet actually responded
+                log('<br>Verifying which wallet responded:');
+                log('isMetaMask: ' + provider.isMetaMask);
+                log('isTrust: ' + provider.isTrust);
+                log('isCoinbaseWallet: ' + provider.isCoinbaseWallet);
+
+            } catch (err) {
+                log('❌ Connection failed: ' + err.message);
+            }
+        }
+
+        // Auto-run on page load
+        window.addEventListener('load', checkWallets);
+    </script>
+</body>
+</html>

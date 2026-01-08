@@ -1,43 +1,39 @@
-09:21:34.681 Running build in Washington, D.C., USA (East) – iad1
-09:21:34.681 Build machine configuration: 2 cores, 8 GB
-09:21:34.810 Cloning github.com/pieterjoubert777/bdagxchange (Branch: master, Commit: f966fb4)
-09:21:34.811 Previous build caches not available.
-09:21:35.083 Cloning completed: 273.000ms
-09:21:35.433 Running "vercel build"
-09:21:35.841 Vercel CLI 50.1.3
-09:21:36.165 Installing dependencies...
-09:21:49.974 
-09:21:49.975 added 400 packages in 14s
-09:21:49.975 
-09:21:49.975 167 packages are looking for funding
-09:21:49.975   run `npm fund` for details
-09:21:50.032 Detected Next.js version: 16.1.0
-09:21:50.037 Running "npm run build"
-09:21:50.207 
-09:21:50.208 > blockdag-debit@1.0.0 build
-09:21:50.208 > next build
-09:21:50.208 
-09:21:50.933 Attention: Next.js now collects completely anonymous telemetry regarding usage.
-09:21:50.934 This information is used to shape Next.js' roadmap and prioritize features.
-09:21:50.934 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
-09:21:50.934 https://nextjs.org/telemetry
-09:21:50.934 
-09:21:50.945 ▲ Next.js 16.1.0 (Turbopack)
-09:21:50.945 
-09:21:50.976   Creating an optimized production build ...
-09:21:59.524 ✓ Compiled successfully in 8.1s
-09:21:59.527   Running TypeScript ...
-09:22:03.887 Failed to compile.
-09:22:03.887 
-09:22:03.888 ./lib/web3-legacy.ts:57:48
-09:22:03.888 Type error: Property 'ethereum' does not exist on type 'Window & typeof globalThis'.
-09:22:03.888 
-09:22:03.888 [0m [90m 55 |[39m
-09:22:03.888  [90m 56 |[39m [36mexport[39m [36masync[39m [36mfunction[39m connectWallet() {
-09:22:03.889 [31m[1m>[22m[39m[90m 57 |[39m   [36mif[39m ([36mtypeof[39m window [33m===[39m [32m'undefined'[39m [33m||[39m [33m![39mwindow[33m.[39methereum) {
-09:22:03.889  [90m    |[39m                                                [31m[1m^[22m[39m
-09:22:03.889  [90m 58 |[39m     [36mthrow[39m [36mnew[39m [33mError[39m([32m'MetaMask not found. Please install MetaMask extension.'[39m)[33m;[39m
-09:22:03.889  [90m 59 |[39m   }
-09:22:03.889  [90m 60 |[39m[0m
-09:22:03.921 Next.js build worker exited with code: 1 and signal: null
-09:22:03.953 Error: Command "npm run build" exited with 1
+18:35:19.665 Running build in Washington, D.C., USA (East) – iad1
+18:35:19.666 Build machine configuration: 2 cores, 8 GB
+18:35:19.954 Cloning github.com/pieterjoubert777/bdagxchange (Branch: master, Commit: 14e7291)
+18:35:21.130 Cloning completed: 1.175s
+18:35:22.078 Restored build cache from previous deployment (9ZBLqwvL9Ri6ZDGj4JEdxZyy39M6)
+18:35:22.954 Running "vercel build"
+18:35:23.367 Vercel CLI 50.1.3
+18:35:23.667 Installing dependencies...
+18:35:24.699 
+18:35:24.700 up to date in 834ms
+18:35:24.700 
+18:35:24.700 167 packages are looking for funding
+18:35:24.700   run `npm fund` for details
+18:35:24.728 Detected Next.js version: 16.1.0
+18:35:24.733 Running "npm run build"
+18:35:24.829 
+18:35:24.829 > blockdag-debit@1.0.0 build
+18:35:24.829 > next build
+18:35:24.830 
+18:35:25.834 ▲ Next.js 16.1.0 (Turbopack)
+18:35:25.835 
+18:35:25.871   Creating an optimized production build ...
+18:35:34.509 ✓ Compiled successfully in 8.1s
+18:35:34.511   Running TypeScript ...
+18:35:39.238 Failed to compile.
+18:35:39.238 
+18:35:39.240 ./app/payee/dashboard/page.tsx:78:19
+18:35:39.240 Type error: Element implicitly has an 'any' type because expression of type 'PayerStatus' can't be used to index type '{ 2: { text: string; color: string; }; 1: { text: string; color: string; }; 3: { text: string; color: string; }; 4: { text: string; color: string; }; }'.
+18:35:39.241   Property '[PayerStatus.UNVERIFIED]' does not exist on type '{ 2: { text: string; color: string; }; 1: { text: string; color: string; }; 3: { text: string; color: string; }; 4: { text: string; color: string; }; }'.
+18:35:39.241 
+18:35:39.241 [0m [90m 76 |[39m       [[33mPayerStatus[39m[33m.[39m[33mSUSPENDED[39m][33m:[39m { text[33m:[39m [32m'Suspended'[39m[33m,[39m color[33m:[39m [32m'#ff8800'[39m }[33m,[39m
+18:35:39.241  [90m 77 |[39m     }[33m;[39m
+18:35:39.241 [31m[1m>[22m[39m[90m 78 |[39m     [36mconst[39m badge [33m=[39m badges[stat] [33m||[39m { text[33m:[39m [32m'Unverified'[39m[33m,[39m color[33m:[39m [32m'#6b7280'[39m }[33m;[39m
+18:35:39.241  [90m    |[39m                   [31m[1m^[22m[39m
+18:35:39.241  [90m 79 |[39m
+18:35:39.241  [90m 80 |[39m     [36mreturn[39m (
+18:35:39.241  [90m 81 |[39m       [33m<[39m[33mspan[39m style[33m=[39m{{[0m
+18:35:39.270 Next.js build worker exited with code: 1 and signal: null
+18:35:39.301 Error: Command "npm run build" exited with 1

@@ -1,8 +1,8 @@
 {
-  "name": "blockdag-debit",
+  "name": "crypto-debit",
   "version": "1.0.0",
   "private": true,
-  "description": "BlockDAG Direct Debit - Professional recurring payment solution",
+  "description": "Crypto Direct Debit - Professional recurring payment solution",
   "scripts": {
     "dev": "SET TURBOPACK=0 && next dev -p 3002",
     "dev:turbo": "next dev -p 3002",
