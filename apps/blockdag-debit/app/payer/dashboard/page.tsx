@@ -2,12 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ethers } from 'ethers';
-import {
-  connectWallet,
-  switchToAwakeningNetwork,
-  NETWORK_NAME,
-} from '@/lib/web3-universal';
+import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getPayerDetails,
   isVerifiedPayer,
@@ -16,46 +13,50 @@ import {
   PayerType,
   DIRECT_DEBIT_CONTRACTS,
 } from '@/lib/web3-directdebit';
+import { getPayerByAddress } from '@/lib/id-system';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 export default function PayerDashboard() {
-  const [address, setAddress] = useState<string | null>(null);
-  const [provider, setProvider] = useState<any>(null);
+  const router = useRouter();
+  const { address, provider, connect, connectSpecific, showWalletSelector, setShowWalletSelector } = useWallet();
   const [signer, setSigner] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [payerDetails, setPayerDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [spendingLimits, setSpendingLimits] = useState<any[]>([]);
+  const [payerId, setPayerId] = useState<string | null>(null);
 
   useEffect(() => {
-    handleConnect();
-  }, []);
-
-  const handleConnect = async () => {
-    setIsLoading(true);
-    setStatus('');
-
-    try {
-      const { provider, signer, address } = await connectWallet();
-      setProvider(provider);
-      setSigner(signer);
-      setAddress(address);
-      await loadPayerData(provider, address);
-    } catch (err: any) {
-      console.error('Connection error:', err);
-      setStatus(err.message);
-    } finally {
+    if (address && provider) {
+      loadPayerData();
+    } else if (!address) {
       setIsLoading(false);
     }
-  };
+  }, [address, provider]);
 
-  const loadPayerData = async (provider: any, address: string) => {
+  useEffect(() => {
+    if (provider && address) {
+      provider.getSigner().then(setSigner);
+    }
+  }, [provider, address]);
+
+  const loadPayerData = async () => {
+    if (!provider || !address) return;
+
     try {
+      // Load blockchain data
       const details = await getPayerDetails(provider, address);
       setPayerDetails(details);
 
       const verified = await isVerifiedPayer(provider, address);
       setIsVerified(verified);
+
+      // Load ID system data
+      const payerIdData = getPayerByAddress(address);
+      if (payerIdData) {
+        setPayerId(payerIdData.payerId);
+      }
 
       const currencies = [
         { address: '0xFc0836ed63e7Fd7418EE622B172B62B827953e57', symbol: 'USDT', decimals: 6 },
@@ -75,21 +76,18 @@ export default function PayerDashboard() {
       );
 
       setSpendingLimits(limits);
+      setIsLoading(false);
     } catch (err) {
       console.error('Error loading payer data:', err);
+      setIsLoading(false);
     }
   };
 
-  const handleSwitchNetwork = async () => {
-    try {
-      setStatus('Switching network...');
-      await switchToAwakeningNetwork();
-      setStatus('Network switched! Reconnecting...');
-      setTimeout(() => handleConnect(), 1000);
-    } catch (err: any) {
-      console.error('Network switch error:', err);
-      setStatus(err.message);
-    }
+  const handleDisconnect = () => {
+    setPayerDetails(null);
+    setPayerId(null);
+    setSigner(null);
+    router.push('/');
   };
 
   const getStatusBadge = (stat: PayerStatus) => {
@@ -146,7 +144,7 @@ export default function PayerDashboard() {
             Please connect your wallet to view your payer dashboard
           </p>
           <button
-            onClick={handleConnect}
+            onClick={connect}
             className="btn-primary"
             style={{
               width: '100%',
@@ -248,40 +246,90 @@ export default function PayerDashboard() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
-            }}>
-              DD
-            </div>
-            <h1 style={{
-              fontSize: '24px',
-              fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text'
-            }}>
-              Payer Dashboard
-            </h1>
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                fontSize: '18px',
+                color: 'white'
+              }}>
+                DD
+              </div>
+              <h1 style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text'
+              }}>
+                Payer Dashboard
+              </h1>
+            </Link>
 
-          <div className="glass-card" style={{
-            padding: '8px 16px',
-            borderRadius: '8px',
-            fontFamily: 'monospace',
-            fontSize: '14px'
-          }}>
-            {address.slice(0, 6)}...{address.slice(-4)}
+            <Link
+              href="/"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                color: '#9ca3af',
+                textDecoration: 'none',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#00d4ff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = '#9ca3af';
+              }}
+            >
+              ← Back to Home
+            </Link>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="glass-card" style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontFamily: 'monospace',
+              fontSize: '14px'
+            }}>
+              {address.slice(0, 6)}...{address.slice(-4)}
+            </div>
+            <button
+              onClick={handleDisconnect}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: '500',
+                background: 'rgba(255, 68, 68, 0.1)',
+                border: '1px solid rgba(255, 68, 68, 0.3)',
+                color: '#ff4444',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+              }}
+            >
+              Disconnect
+            </button>
           </div>
         </nav>
 
@@ -293,7 +341,7 @@ export default function PayerDashboard() {
             borderRadius: '16px',
             marginBottom: '24px'
           }}>
-            <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <div className="token-icon" style={{
                   width: '48px',
@@ -316,6 +364,100 @@ export default function PayerDashboard() {
                 Edit Profile
               </Link>
             </div>
+
+            {/* Payer ID Display */}
+            {payerId && (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(6, 182, 212, 0.1)',
+                border: '1px solid rgba(6, 182, 212, 0.3)'
+              }}>
+                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                  YOUR PAYER ID
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{
+                    fontFamily: 'monospace',
+                    fontSize: '20px',
+                    fontWeight: 'bold',
+                    color: '#00d4ff',
+                    letterSpacing: '2px'
+                  }}>
+                    {payerId}
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(payerId);
+                      setStatus('✅ Payer ID copied to clipboard!');
+                      setTimeout(() => setStatus(''), 3000);
+                    }}
+                    className="glass-card"
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      border: '1px solid rgba(6, 182, 212, 0.3)',
+                      color: '#00d4ff',
+                      cursor: 'pointer',
+                      background: 'rgba(6, 182, 212, 0.05)',
+                      transition: 'all 0.2s ease',
+                      whiteSpace: 'nowrap'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(6, 182, 212, 0.15)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(6, 182, 212, 0.05)';
+                    }}
+                  >
+                    📋 Copy ID
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Suggest migration if no ID */}
+            {!payerId && (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid rgba(255, 152, 0, 0.3)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
+                  <span style={{ fontSize: '20px' }}>💡</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#ffb74d', marginBottom: '4px' }}>
+                      Generate Your Payer ID
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '12px' }}>
+                      Get a human-readable ID (PAY-XXXXXX) for easier tracking and support
+                    </div>
+                    <Link
+                      href="/migrate-ids"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 16px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                        background: 'rgba(255, 152, 0, 0.2)',
+                        border: '1px solid rgba(255, 152, 0, 0.4)',
+                        color: '#ffb74d',
+                        textDecoration: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔄 Generate ID Now
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Stats Grid */}
@@ -487,6 +629,13 @@ export default function PayerDashboard() {
           </div>
         </main>
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }

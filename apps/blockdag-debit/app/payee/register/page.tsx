@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
@@ -8,30 +8,47 @@ import {
   getPayeeDetails,
   isVerifiedPayee,
 } from '@/lib/web3-directdebit';
+import { registerPayeeID, getPayeeByAddress, getPayeeByBusinessNumber } from '@/lib/id-system';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
 
+// Base Sepolia - Supported Currencies
 const SUPPORTED_CURRENCIES = [
   {
-    name: 'USDT',
-    symbol: 'USDT',
-    address: '0xFc0836ed63e7Fd7418EE622B172B62B827953e57',
-    decimals: 6,
-  },
-  {
-    name: 'USDC',
+    name: 'USD Coin',
     symbol: 'USDC',
-    address: '0x5eD2289f28B19220Da80c586eD2E8604c7838118',
+    address: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
     decimals: 6,
+    icon: '💵',
+    description: 'Recommended for stable recurring payments',
   },
   {
-    name: 'DAI',
-    symbol: 'DAI',
-    address: '0xA62a9E188892ED835EFC60344Eefe90ef9c50823',
+    name: 'Tether',
+    symbol: 'USDT',
+    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18', // Checksummed
+    decimals: 6,
+    icon: '💵',
+    description: 'Widely used stablecoin',
+  },
+  {
+    name: 'Ethereum',
+    symbol: 'ETH',
+    address: '0x4200000000000000000000000000000000000006',
     decimals: 18,
+    icon: '⟠',
+    description: 'Native ETH (auto-wrapped for payments)',
+  },
+  {
+    name: 'Dai',
+    symbol: 'DAI',
+    address: '0x7683022d84F726a96c4A6611cD31DBf5409c0Ac9', // Checksummed
+    decimals: 18,
+    icon: '💵',
+    description: 'Decentralized stablecoin',
   },
 ];
 
 export default function RegisterPayee() {
-  const { address, provider, connect, switchNetwork, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, error: walletError, showWalletSelector, setShowWalletSelector } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
@@ -39,7 +56,6 @@ export default function RegisterPayee() {
 
   const [legalName, setLegalName] = useState('');
   const [businessNumber, setBusinessNumber] = useState('');
-  const [creditorSchemeId, setCreditorSchemeId] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [acceptedCurrencies, setAcceptedCurrencies] = useState<string[]>([]);
 
@@ -47,9 +63,43 @@ export default function RegisterPayee() {
   const [isVerified, setIsVerified] = useState(false);
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
 
+  // ID System
+  const [generatedBusinessId, setGeneratedBusinessId] = useState<string | null>(null);
+
+  // Dropdown menu state
+  const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDisconnectMenu(false);
+      }
+    };
+
+    if (showDisconnectMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showDisconnectMenu]);
+
+  // Check for existing registration (blockchain + ID system)
   useEffect(() => {
     const checkRegistration = async () => {
       if (!address || !provider) return;
+
+      // Check ID system first
+      const existingPayee = getPayeeByAddress(address);
+      if (existingPayee) {
+        setGeneratedBusinessId(existingPayee.payeeId);
+        setLegalName(existingPayee.legalName);
+        setBusinessNumber(existingPayee.businessNumber);
+        setIsRegistered(true);
+        setRegistrationSuccess(true);
+        setStatus(`✅ Already registered as ${existingPayee.payeeId}`);
+        return;
+      }
 
       setStatus('Checking registration status...');
 
@@ -123,21 +173,41 @@ export default function RegisterPayee() {
       return;
     }
 
+    // Validate business number uniqueness
+    const existingBusiness = getPayeeByBusinessNumber(businessNumber.trim());
+    if (existingBusiness) {
+      setStatus(`❌ Business number ${businessNumber} is already registered to ${existingBusiness.legalName}`);
+      return;
+    }
+
     setIsLoading(true);
-    setStatus('Submitting registration...');
+    setStatus('Submitting registration to blockchain...');
 
     try {
       const signer = await provider.getSigner();
       await registerPayee(
         signer,
-        legalName,
-        businessNumber,
-        creditorSchemeId || '',
-        contactEmail,
+        legalName.trim(),
+        businessNumber.trim(),
+        contactEmail.trim(),
         acceptedCurrencies
       );
 
-      setStatus('✅ Registration successful! Your account is now pending admin verification.');
+      setStatus('✅ Blockchain registration successful! Generating business ID...');
+
+      // Generate creditor scheme ID (format: XX12ZZZ12345678901)
+      const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
+
+      // Register in ID system
+      const payeeID = registerPayeeID({
+        address: address,
+        legalName: legalName.trim(),
+        businessNumber: businessNumber.trim(),
+        creditorSchemeId: creditorSchemeId,
+      });
+
+      setGeneratedBusinessId(payeeID.payeeId);
+      setStatus('✅ Registration complete! Your business ID has been generated.');
       setRegistrationSuccess(true);
       setIsRegistered(true);
 
@@ -145,12 +215,6 @@ export default function RegisterPayee() {
         const details = await getPayeeDetails(provider, address);
         setPayeeDetails(details);
       }
-
-      setLegalName('');
-      setBusinessNumber('');
-      setCreditorSchemeId('');
-      setContactEmail('');
-      setAcceptedCurrencies([]);
     } catch (err: any) {
       console.error('Registration error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
@@ -244,13 +308,87 @@ export default function RegisterPayee() {
           </Link>
 
           {address ? (
-            <div className="glass-card" style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '14px'
-            }}>
-              {address.slice(0, 6)}...{address.slice(-4)}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {/* Network Status Badge */}
+              <div className="glass-card" style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '13px',
+                fontWeight: '500'
+              }}>
+                <span className="status-dot status-connected"></span>
+                <span>{NETWORK_NAME}</span>
+              </div>
+
+              {/* Dropdown Menu */}
+              <div ref={dropdownRef} style={{ position: 'relative' }}>
+                <button
+                  onClick={() => setShowDisconnectMenu(!showDisconnectMenu)}
+                  className="glass-card"
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    border: '1px solid rgba(0, 212, 255, 0.3)',
+                    background: 'rgba(19, 24, 35, 0.6)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  {address.slice(0, 6)}...{address.slice(-4)}
+                  <span style={{ fontSize: '10px', opacity: 0.7 }}>▼</span>
+                </button>
+
+                {showDisconnectMenu && (
+                  <div className="glass-card" style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    right: 0,
+                    minWidth: '200px',
+                    padding: '8px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(0, 212, 255, 0.3)',
+                    background: 'rgba(10, 14, 26, 0.95)',
+                    backdropFilter: 'blur(12px)',
+                    zIndex: 1000
+                  }}>
+                    <button
+                      onClick={() => {
+                        disconnect();
+                        setShowDisconnectMenu(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        background: 'rgba(255, 68, 68, 0.1)',
+                        border: '1px solid rgba(255, 68, 68, 0.3)',
+                        color: '#ff4444',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        textAlign: 'left'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                      }}
+                    >
+                      🔌 Disconnect Wallet
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <button
@@ -309,29 +447,89 @@ export default function RegisterPayee() {
                 <div style={{ fontSize: '48px' }}>✅</div>
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#00ff88' }}>
-                    Registration Submitted!
+                    Registration Complete!
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '16px', fontSize: '14px' }}>
-                    Your business registration has been submitted to the blockchain and is now pending admin verification.
-                    You'll be notified once your account is approved.
+                  <p style={{ color: '#9ca3af', marginBottom: '20px', fontSize: '14px' }}>
+                    Your business has been registered on the blockchain and your unique ID has been generated.
                   </p>
-                  <Link
-                    href="/payee/dashboard"
-                    className="btn-primary"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '12px 24px',
-                      borderRadius: '8px',
-                      fontWeight: '600',
-                      textDecoration: 'none',
-                      border: 'none',
-                      color: 'white'
-                    }}
-                  >
-                    Go to Dashboard →
-                  </Link>
+
+                  {/* Business ID Badge */}
+                  {generatedBusinessId && (
+                    <div style={{ marginBottom: '20px' }}>
+                      <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '8px' }}>
+                        Your Business ID:
+                      </div>
+                      <div style={{
+                        display: 'inline-flex',
+                        padding: '12px 20px',
+                        background: 'rgba(6, 182, 212, 0.15)',
+                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        borderRadius: '8px'
+                      }}>
+                        <span style={{
+                          fontFamily: 'monospace',
+                          fontSize: '24px',
+                          fontWeight: 'bold',
+                          color: '#00d4ff',
+                          letterSpacing: '2px'
+                        }}>
+                          {generatedBusinessId}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '20px' }}>
+                    💡 Save this ID - you'll use it for all business operations
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => {
+                        const data = `Business ID: ${generatedBusinessId}\nBusiness Name: ${legalName}\nBusiness Number: ${businessNumber}\nWallet: ${address}\nEmail: ${contactEmail}`;
+                        navigator.clipboard.writeText(data);
+                        alert('Business details copied to clipboard!');
+                      }}
+                      className="glass-card"
+                      style={{
+                        padding: '10px 20px',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        color: '#00d4ff',
+                        cursor: 'pointer',
+                        background: 'rgba(6, 182, 212, 0.1)',
+                        transition: 'all 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(6, 182, 212, 0.2)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(6, 182, 212, 0.1)';
+                      }}
+                    >
+                      📋 Copy Details
+                    </button>
+
+                    <Link
+                      href="/payee/dashboard"
+                      className="btn-primary"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '12px 24px',
+                        borderRadius: '8px',
+                        fontWeight: '600',
+                        textDecoration: 'none',
+                        border: 'none',
+                        color: 'white'
+                      }}
+                    >
+                      Go to Dashboard →
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -367,6 +565,52 @@ export default function RegisterPayee() {
                     }}
                   >
                     Connect Wallet
+                  </button>
+                </div>
+              )}
+
+              {/* Wallet Info Bar */}
+              {address && (
+                <div style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  background: 'rgba(0, 212, 255, 0.1)',
+                  border: '1px solid rgba(0, 212, 255, 0.3)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '24px'
+                }}>
+                  <div>
+                    <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>
+                      Connected Wallet
+                    </div>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', fontFamily: 'monospace' }}>
+                      {address.slice(0, 6)}...{address.slice(-4)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={disconnect}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      background: 'rgba(255, 68, 68, 0.1)',
+                      border: '1px solid rgba(255, 68, 68, 0.3)',
+                      color: '#ff4444',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                    }}
+                  >
+                    Disconnect
                   </button>
                 </div>
               )}
@@ -428,27 +672,6 @@ export default function RegisterPayee() {
 
                       <div>
                         <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                          Creditor Scheme ID (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={creditorSchemeId}
-                          onChange={(e) => setCreditorSchemeId(e.target.value)}
-                          className="input-field"
-                          style={{
-                            width: '100%',
-                            padding: '12px 16px',
-                            borderRadius: '8px',
-                            fontSize: '14px',
-                            background: 'rgba(10, 14, 26, 0.8)',
-                            color: 'white'
-                          }}
-                          placeholder="SEPA Creditor ID (optional)"
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
                           Business Email *
                         </label>
                         <input
@@ -503,15 +726,20 @@ export default function RegisterPayee() {
                               textAlign: 'center'
                             }}
                           >
+                            <div style={{ fontSize: '32px', marginBottom: '8px' }}>
+                              {currency.icon}
+                            </div>
                             <div style={{
-                              fontSize: '20px',
+                              fontSize: '14px',
                               fontWeight: 'bold',
-                              marginBottom: '4px',
-                              color: acceptedCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
+                              color: acceptedCurrencies.includes(currency.address) ? '#00d4ff' : 'white',
+                              marginBottom: '4px'
                             }}>
                               {currency.symbol}
                             </div>
-                            <div style={{ fontSize: '11px', color: '#9ca3af' }}>{currency.name}</div>
+                            <div style={{ fontSize: '11px', color: '#6b7280', lineHeight: '1.3' }}>
+                              {currency.description}
+                            </div>
                           </button>
                         ))}
                       </div>
@@ -553,40 +781,88 @@ export default function RegisterPayee() {
 
           {/* Already Registered */}
           {isRegistered && !registrationSuccess && payeeDetails && (
-            <div className="glass-card" style={{
-              padding: '32px',
-              borderRadius: '16px'
-            }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '64px', marginBottom: '16px' }}>
-                  {isVerified ? '✅' : '⏳'}
+            <>
+              {/* Wallet Info Bar for Registered Users */}
+              {address && (
+                <div style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  background: 'rgba(0, 212, 255, 0.1)',
+                  border: '1px solid rgba(0, 212, 255, 0.3)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '16px'
+                }}>
+                  <div>
+                    <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>
+                      Connected Wallet
+                    </div>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', fontFamily: 'monospace' }}>
+                      {address.slice(0, 6)}...{address.slice(-4)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={disconnect}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      background: 'rgba(255, 68, 68, 0.1)',
+                      border: '1px solid rgba(255, 68, 68, 0.3)',
+                      color: '#ff4444',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                    }}
+                  >
+                    Disconnect
+                  </button>
                 </div>
-                <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
-                  {isVerified ? 'Business Verified' : 'Awaiting Verification'}
-                </h3>
-                <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
-                  {isVerified
-                    ? 'Your business account is verified and ready to accept payments.'
-                    : 'Your registration is pending admin verification. You will be notified once approved.'
-                  }
-                </p>
-                <Link
-                  href="/payee/dashboard"
-                  className="btn-primary"
-                  style={{
-                    display: 'inline-block',
-                    padding: '12px 24px',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    textDecoration: 'none',
-                    border: 'none',
-                    color: 'white'
-                  }}
-                >
-                  Go to Dashboard
-                </Link>
+              )}
+
+              <div className="glass-card" style={{
+                padding: '32px',
+                borderRadius: '16px'
+              }}>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '64px', marginBottom: '16px' }}>
+                    {isVerified ? '✅' : '⏳'}
+                  </div>
+                  <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
+                    {isVerified ? 'Business Verified' : 'Awaiting Verification'}
+                  </h3>
+                  <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+                    {isVerified
+                      ? 'Your business account is verified and ready to accept payments.'
+                      : 'Your registration is pending admin verification. You will be notified once approved.'
+                    }
+                  </p>
+                  <Link
+                    href="/payee/dashboard"
+                    className="btn-primary"
+                    style={{
+                      display: 'inline-block',
+                      padding: '12px 24px',
+                      borderRadius: '8px',
+                      fontWeight: '600',
+                      textDecoration: 'none',
+                      border: 'none',
+                      color: 'white'
+                    }}
+                  >
+                    Go to Dashboard
+                  </Link>
+                </div>
               </div>
-            </div>
+            </>
           )}
 
           {/* Status Message */}
@@ -638,6 +914,13 @@ export default function RegisterPayee() {
           )}
         </main>
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }

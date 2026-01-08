@@ -2,16 +2,20 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { BrowserProvider } from 'ethers';
-import { connectWallet, switchToAwakeningNetwork, NETWORK_NAME } from '@/lib/web3-universal';
+import { connectWallet, connectWalletSpecific, switchToTargetNetwork, NETWORK_NAME, WalletType } from '@/lib/web3-universal';
 
 interface WalletContextType {
   address: string | null;
   provider: BrowserProvider | null;
+  connectedWalletType: WalletType | null;
   isConnecting: boolean;
   error: string | null;
-  connect: () => Promise<void>;
+  showWalletSelector: boolean;
+  connect: () => void;
+  connectSpecific: (walletType: WalletType) => Promise<void>;
   disconnect: () => void;
   switchNetwork: () => Promise<void>;
+  setShowWalletSelector: (show: boolean) => void;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -19,8 +23,10 @@ const WalletContext = createContext<WalletContextType | undefined>(undefined);
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
+  const [connectedWalletType, setConnectedWalletType] = useState<WalletType | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showWalletSelector, setShowWalletSelector] = useState(false);
 
   // Listen for account changes and network changes only
   useEffect(() => {
@@ -39,8 +45,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       };
 
-      const handleChainChanged = () => {
+      const handleChainChanged = (chainId: string) => {
         // Reload the page when chain changes
+        console.log('[WalletContext] ⚠️ CHAIN CHANGED EVENT - About to reload page!', { chainId });
+        console.log('[WalletContext] This will clear all console logs!');
         window.location.reload();
       };
 
@@ -56,24 +64,47 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const connect = async () => {
+  const connect = () => {
+    // Show wallet selector modal instead of directly connecting
+    setShowWalletSelector(true);
+  };
+
+  const connectSpecific = async (walletType: WalletType) => {
+    console.log('[WalletContext] Attempting to connect to:', walletType);
     setIsConnecting(true);
     setError(null);
+    setShowWalletSelector(false); // Close modal
+
     try {
-      const { address: addr, provider: prov } = await connectWallet();
+      console.log('[WalletContext] Calling connectWalletSpecific...');
+      const { address: addr, provider: prov } = await connectWalletSpecific(walletType);
+      console.log('[WalletContext] Connection successful:', addr);
       setAddress(addr);
       setProvider(prov);
+      setConnectedWalletType(walletType); // Store which wallet was used
     } catch (err: any) {
-      console.error('Connection error:', err);
+      console.log('[WalletContext] Connection error caught:', err);
+
+      // Handle user rejection gracefully (they closed the popup)
+      if (err.code === 4001 || err.code === 'ACTION_REJECTED' || err.message?.includes('user rejected') || err.message?.includes('User rejected')) {
+        console.log('[WalletContext] User cancelled wallet connection');
+        // Don't show error, don't throw - just exit gracefully
+        return;
+      }
+
+      // Handle other errors
+      console.error('[WalletContext] Connection error:', err);
       if (err.message.includes('Wrong Network') || err.message.includes('Chain ID')) {
         setError(err.message);
-      } else if (err.message.includes('MetaMask not found')) {
-        setError('MetaMask not detected. Please install MetaMask extension.');
+      } else if (err.message.includes('not detected')) {
+        setError(err.message);
       } else {
         setError(err.message);
       }
+      // Only throw non-user-rejection errors
       throw err;
     } finally {
+      console.log('[WalletContext] Connection attempt finished, isConnecting = false');
       setIsConnecting(false);
     }
   };
@@ -81,13 +112,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const disconnect = () => {
     setAddress(null);
     setProvider(null);
+    setConnectedWalletType(null);
     setError(null);
   };
 
   const switchNetwork = async () => {
     try {
       setError('Switching network...');
-      await switchToAwakeningNetwork();
+      await switchToTargetNetwork();
       setError('Network switched! Reconnecting...');
       setTimeout(() => connect(), 1000);
     } catch (err: any) {
@@ -102,11 +134,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       value={{
         address,
         provider,
+        connectedWalletType,
         isConnecting,
         error,
+        showWalletSelector,
         connect,
+        connectSpecific,
         disconnect,
         switchNetwork,
+        setShowWalletSelector,
       }}
     >
       {children}

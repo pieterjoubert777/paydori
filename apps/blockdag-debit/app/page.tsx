@@ -1,17 +1,74 @@
 'use client';
 
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
+import { getPayerByAddress, getPayeeByAddress } from '@/lib/id-system';
 
 export default function Home() {
-  const { address, error, connect, switchNetwork } = useWallet();
+  const { address, error, connect, connectSpecific, disconnect, connectedWalletType, showWalletSelector, setShowWalletSelector, switchNetwork, provider } = useWallet();
+  const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
+  const [showRevokeModal, setShowRevokeModal] = useState(false);
+  const [revokeSuccess, setRevokeSuccess] = useState(false);
+  const [revokeWalletType, setRevokeWalletType] = useState<string | null>(null); // Store wallet type for revoke modal
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const handleConnect = async () => {
-    try {
-      await connect();
-    } catch (err) {
-      // Error is handled in context
+  // Registration status
+  const [isRegisteredPayer, setIsRegisteredPayer] = useState(false);
+  const [isRegisteredPayee, setIsRegisteredPayee] = useState(false);
+  const [payerId, setPayerId] = useState<string | null>(null);
+  const [payeeId, setPayeeId] = useState<string | null>(null);
+
+  // Check registration status when wallet connects
+  useEffect(() => {
+    if (address) {
+      const payerData = getPayerByAddress(address);
+      const payeeData = getPayeeByAddress(address);
+
+      if (payerData) {
+        setIsRegisteredPayer(true);
+        setPayerId(payerData.payerId);
+      } else {
+        setIsRegisteredPayer(false);
+        setPayerId(null);
+      }
+
+      if (payeeData) {
+        setIsRegisteredPayee(true);
+        setPayeeId(payeeData.payeeId);
+      } else {
+        setIsRegisteredPayee(false);
+        setPayeeId(null);
+      }
+    } else {
+      setIsRegisteredPayer(false);
+      setIsRegisteredPayee(false);
+      setPayerId(null);
+      setPayeeId(null);
     }
+  }, [address]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDisconnectMenu(false);
+      }
+    };
+
+    if (showDisconnectMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDisconnectMenu]);
+
+  const handleConnect = () => {
+    // This now shows the wallet selector modal
+    connect();
   };
 
   const handleSwitchNetwork = async () => {
@@ -19,6 +76,104 @@ export default function Home() {
       await switchNetwork();
     } catch (err) {
       // Error is handled in context
+    }
+  };
+
+  const handleRevokeAccess = async () => {
+    if (!connectedWalletType) {
+      console.error('No wallet type available for revoke');
+      setRevokeWalletType(null);
+      setShowRevokeModal(true);
+      setShowDisconnectMenu(false);
+      return;
+    }
+
+    // Store wallet type before disconnecting (so modal can show correct instructions)
+    const walletType = connectedWalletType;
+    setRevokeWalletType(walletType);
+
+    // Trust Wallet doesn't properly support wallet_revokePermissions
+    // It accepts the call but doesn't actually revoke - always show manual instructions
+    if (walletType === 'trust') {
+      console.log('Trust Wallet requires manual revoke - showing instructions');
+      disconnect(); // Disconnect from app immediately
+      setShowRevokeModal(true);
+      setShowDisconnectMenu(false);
+      return;
+    }
+
+    try {
+      // Get the raw wallet provider using the same method we used to connect
+      let ethereum: any = null;
+
+      if (typeof window !== 'undefined' && window.ethereum) {
+        const ethereumProvider = window.ethereum as any;
+
+        // Use walletType to get the specific wallet provider
+        if (walletType === 'metamask') {
+          if (ethereumProvider.providers) {
+            ethereum = ethereumProvider.providers.find((p: any) => p.isMetaMask && !p.isTrust);
+          } else if (ethereumProvider.isMetaMask && !ethereumProvider.isTrust) {
+            ethereum = ethereumProvider;
+          }
+        } else if (walletType === 'coinbase') {
+          if (ethereumProvider.providers) {
+            ethereum = ethereumProvider.providers.find((p: any) => p.isCoinbaseWallet);
+          } else if (ethereumProvider.isCoinbaseWallet) {
+            ethereum = ethereumProvider;
+          }
+        } else {
+          // Fallback for other wallets
+          ethereum = ethereumProvider;
+        }
+      }
+
+      console.log('Revoke attempt:', {
+        walletType: walletType,
+        hasEthereum: !!ethereum,
+        hasRequest: ethereum?.request !== undefined
+      });
+
+      if (!ethereum || typeof ethereum.request !== 'function') {
+        throw new Error('Invalid ethereum provider - no request method');
+      }
+
+      console.log('Attempting wallet_revokePermissions...');
+
+      // Try to revoke permissions
+      const result = await ethereum.request({
+        method: 'wallet_revokePermissions',
+        params: [{
+          eth_accounts: {}
+        }]
+      });
+
+      // Success! Programmatic revoke worked
+      console.log('✅ Wallet permissions revoked programmatically', result);
+
+      // Disconnect from app
+      disconnect();
+      setShowDisconnectMenu(false);
+
+      // Show success message
+      setRevokeSuccess(true);
+      setTimeout(() => setRevokeSuccess(false), 5000);
+
+    } catch (err: any) {
+      console.error('Programmatic revoke failed:', {
+        error: err,
+        message: err?.message || 'Unknown error',
+        code: err?.code || 'No code',
+        name: err?.name || 'No name',
+        stack: err?.stack
+      });
+
+      // Fallback: Show manual instructions modal
+      // This happens for wallets that don't support wallet_revokePermissions
+      // Disconnect from app immediately so user doesn't need to click button
+      disconnect();
+      setShowRevokeModal(true);
+      setShowDisconnectMenu(false);
     }
   };
 
@@ -85,7 +240,7 @@ export default function Home() {
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text'
             }}>
-              BlockDAG Direct Debit
+              Crypto Direct Debit
             </h1>
           </div>
 
@@ -102,13 +257,113 @@ export default function Home() {
                 <span className="status-dot status-connected"></span>
                 <span style={{ color: '#9ca3af' }}>{NETWORK_NAME}</span>
               </div>
-              <div className="glass-card" style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontFamily: 'monospace',
-                fontSize: '14px'
-              }}>
-                {address.slice(0, 6)}...{address.slice(-4)}
+
+              {/* Dropdown Disconnect Menu */}
+              <div ref={dropdownRef} style={{ position: 'relative' }}>
+                <button
+                  onClick={() => setShowDisconnectMenu(!showDisconnectMenu)}
+                  className="glass-card"
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  {address.slice(0, 6)}...{address.slice(-4)}
+                  <span style={{ fontSize: '10px', opacity: 0.7 }}>▼</span>
+                </button>
+
+                {/* Dropdown Menu */}
+                {showDisconnectMenu && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      right: 0,
+                      minWidth: '200px',
+                      background: 'rgba(10, 14, 26, 0.98)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '12px',
+                      padding: '8px',
+                      zIndex: 1000,
+                      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)'
+                    }}
+                  >
+                    {/* Disconnect Option */}
+                    <button
+                      onClick={() => {
+                        disconnect();
+                        setShowDisconnectMenu(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: 'white',
+                        fontSize: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <div style={{ fontWeight: '500' }}>Disconnect</div>
+                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                        Disconnect from app only
+                      </div>
+                    </button>
+
+                    {/* Revoke Access Option */}
+                    <button
+                      onClick={handleRevokeAccess}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: '#ff4444',
+                        fontSize: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                        marginTop: '4px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <div style={{ fontWeight: '500' }}>Revoke Access</div>
+                      <div style={{ fontSize: '12px', color: '#fca5a5' }}>
+                        Remove authorization from wallet
+                      </div>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -172,45 +427,189 @@ export default function Home() {
               lineHeight: '1.6'
             }}>
               Automate recurring crypto payments with secure, on-chain mandates.
-              Built on BlockDAG for enterprise-grade payment infrastructure.
+              Enterprise-grade payment infrastructure on the blockchain.
             </p>
 
-            <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link
-                href="/payer/register"
-                className="btn-primary"
-                style={{
-                  padding: '14px 32px',
-                  borderRadius: '12px',
-                  fontWeight: '600',
-                  fontSize: '16px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  textDecoration: 'none',
-                  display: 'inline-block',
-                  color: 'white'
-                }}
-              >
-                Register as Payer
-              </Link>
-              <Link
-                href="/payee/register"
-                className="glass-card"
-                style={{
-                  padding: '14px 32px',
-                  borderRadius: '12px',
-                  fontWeight: '600',
-                  fontSize: '16px',
-                  cursor: 'pointer',
-                  textDecoration: 'none',
-                  display: 'inline-block',
-                  color: 'white',
-                  border: '1px solid rgba(6, 182, 212, 0.3)'
-                }}
-              >
-                Register as Business
-              </Link>
-            </div>
+            {/* Show dashboard links if wallet is registered, otherwise show registration buttons */}
+            {address && (isRegisteredPayer || isRegisteredPayee) ? (
+              <div style={{ marginBottom: '32px' }}>
+                <div className="glass-card" style={{
+                  padding: '24px',
+                  borderRadius: '16px',
+                  maxWidth: '600px',
+                  margin: '0 auto 24px',
+                  border: '1px solid rgba(0, 255, 136, 0.3)',
+                  background: 'rgba(0, 255, 136, 0.05)'
+                }}>
+                  <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                    <span style={{ fontSize: '32px', display: 'block', marginBottom: '8px' }}>✅</span>
+                    <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#00ff88', marginBottom: '8px' }}>
+                      Wallet Registered
+                    </h3>
+                    <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+                      Your wallet is registered. Access your dashboard{(isRegisteredPayer && isRegisteredPayee) ? 's' : ''} below.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    {isRegisteredPayer && (
+                      <Link
+                        href="/payer/dashboard"
+                        className="glass-card"
+                        style={{
+                          padding: '12px 24px',
+                          borderRadius: '12px',
+                          fontWeight: '600',
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          color: 'white',
+                          border: '1px solid rgba(6, 182, 212, 0.3)',
+                          background: 'rgba(6, 182, 212, 0.1)'
+                        }}
+                      >
+                        <span>👤 Payer Dashboard</span>
+                        {payerId && (
+                          <span style={{
+                            fontFamily: 'monospace',
+                            fontSize: '12px',
+                            color: '#00d4ff',
+                            background: 'rgba(0, 0, 0, 0.2)',
+                            padding: '2px 8px',
+                            borderRadius: '4px'
+                          }}>
+                            {payerId}
+                          </span>
+                        )}
+                      </Link>
+                    )}
+
+                    {isRegisteredPayee && (
+                      <Link
+                        href="/payee/dashboard"
+                        className="btn-primary"
+                        style={{
+                          padding: '12px 24px',
+                          borderRadius: '12px',
+                          fontWeight: '600',
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          border: 'none',
+                          color: 'white'
+                        }}
+                      >
+                        <span>🏢 Business Dashboard</span>
+                        {payeeId && (
+                          <span style={{
+                            fontFamily: 'monospace',
+                            fontSize: '12px',
+                            color: 'rgba(255, 255, 255, 0.8)',
+                            background: 'rgba(0, 0, 0, 0.2)',
+                            padding: '2px 8px',
+                            borderRadius: '4px'
+                          }}>
+                            {payeeId}
+                          </span>
+                        )}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+
+                {/* Still show registration options for the other role if only registered as one */}
+                {(isRegisteredPayer && !isRegisteredPayee) || (isRegisteredPayee && !isRegisteredPayer) ? (
+                  <div style={{ textAlign: 'center' }}>
+                    <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+                      Want to register for the other role?
+                    </p>
+                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                      {!isRegisteredPayer && (
+                        <Link
+                          href="/payer/register"
+                          className="glass-card"
+                          style={{
+                            padding: '10px 24px',
+                            borderRadius: '12px',
+                            fontWeight: '600',
+                            fontSize: '14px',
+                            cursor: 'pointer',
+                            textDecoration: 'none',
+                            display: 'inline-block',
+                            color: 'white',
+                            border: '1px solid rgba(6, 182, 212, 0.3)'
+                          }}
+                        >
+                          Register as Payer
+                        </Link>
+                      )}
+                      {!isRegisteredPayee && (
+                        <Link
+                          href="/payee/register"
+                          className="glass-card"
+                          style={{
+                            padding: '10px 24px',
+                            borderRadius: '12px',
+                            fontWeight: '600',
+                            fontSize: '14px',
+                            cursor: 'pointer',
+                            textDecoration: 'none',
+                            display: 'inline-block',
+                            color: 'white',
+                            border: '1px solid rgba(6, 182, 212, 0.3)'
+                          }}
+                        >
+                          Register as Business
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <Link
+                  href="/payer/register"
+                  className="btn-primary"
+                  style={{
+                    padding: '14px 32px',
+                    borderRadius: '12px',
+                    fontWeight: '600',
+                    fontSize: '16px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    textDecoration: 'none',
+                    display: 'inline-block',
+                    color: 'white'
+                  }}
+                >
+                  Register as Payer
+                </Link>
+                <Link
+                  href="/payee/register"
+                  className="glass-card"
+                  style={{
+                    padding: '14px 32px',
+                    borderRadius: '12px',
+                    fontWeight: '600',
+                    fontSize: '16px',
+                    cursor: 'pointer',
+                    textDecoration: 'none',
+                    display: 'inline-block',
+                    color: 'white',
+                    border: '1px solid rgba(6, 182, 212, 0.3)'
+                  }}
+                >
+                  Register as Business
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Features Grid */}
@@ -329,24 +728,6 @@ export default function Home() {
               marginBottom: '16px',
               flexWrap: 'wrap'
             }}>
-              <a
-                href="https://blockdag.network/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
-              >
-                BlockDAG.network
-              </a>
-              <span>|</span>
-              <a
-                href="https://awakening.bdagscan.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
-              >
-                Explorer
-              </a>
-              <span>|</span>
               <Link
                 href="/payer/dashboard"
                 style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
@@ -360,12 +741,19 @@ export default function Home() {
               >
                 Payee Dashboard
               </Link>
+              <span>|</span>
+              <Link
+                href="/mandates"
+                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
+              >
+                Mandates
+              </Link>
             </div>
             <div style={{
               fontSize: '12px',
               color: '#6b7280'
             }}>
-              <p>&copy; 2026 BlockDAG Direct Debit. Enterprise payment automation for the blockchain era.</p>
+              <p>&copy; 2026 Crypto Direct Debit. Enterprise payment automation for the blockchain era.</p>
             </div>
           </div>
         </main>
@@ -405,7 +793,255 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        {/* Success Notification for Revoke */}
+        {revokeSuccess && (
+          <div className="slide-in" style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            maxWidth: '400px',
+            zIndex: 50
+          }}>
+            <div className="glass-card" style={{
+              padding: '16px',
+              borderRadius: '12px',
+              background: 'rgba(34, 197, 94, 0.1)',
+              border: '1px solid rgba(34, 197, 94, 0.3)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ fontSize: '24px' }}>✅</div>
+                <div>
+                  <p style={{ fontSize: '14px', fontWeight: '600', color: '#22c55e', margin: 0, marginBottom: '4px' }}>
+                    Access Revoked Successfully!
+                  </p>
+                  <p style={{ fontSize: '13px', color: '#86efac', margin: 0 }}>
+                    You'll be prompted to approve on your next connection.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
+
+      {/* Revoke Access Modal */}
+      {showRevokeModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={() => {
+            setShowRevokeModal(false);
+            setRevokeWalletType(null);
+          }}
+        >
+          {/* Backdrop */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.7)',
+              backdropFilter: 'blur(8px)'
+            }}
+          />
+
+          {/* Modal */}
+          <div
+            className="glass-card"
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: '500px',
+              padding: '32px',
+              borderRadius: '16px',
+              background: 'rgba(10, 14, 26, 0.95)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div style={{ marginBottom: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <h2 style={{
+                  fontSize: '24px',
+                  fontWeight: 'bold',
+                  color: '#ff4444'
+                }}>
+                  Revoke Wallet Access
+                </h2>
+                <button
+                  onClick={() => {
+                    setShowRevokeModal(false);
+                    setRevokeWalletType(null);
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#9ca3af',
+                    fontSize: '24px',
+                    cursor: 'pointer',
+                    padding: '0',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '8px',
+                    transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
+                    e.currentTarget.style.color = '#ffffff';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = '#9ca3af';
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              <p style={{
+                fontSize: '14px',
+                color: '#9ca3af'
+              }}>
+                App disconnected. Follow these steps to fully revoke wallet permissions:
+              </p>
+            </div>
+
+            {/* Instructions - Show only for connected wallet */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* MetaMask Instructions - Only show if connected via MetaMask */}
+              {revokeWalletType === 'metamask' && (
+                <div
+                  style={{
+                    padding: '16px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    borderRadius: '12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '24px' }}>🦊</div>
+                    <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>MetaMask</div>
+                  </div>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                    <li>Click the MetaMask extension icon</li>
+                    <li>Click the three dots (⋮) menu</li>
+                    <li>Select "Connected sites"</li>
+                    <li>Find "localhost:3002"</li>
+                    <li>Click "Disconnect"</li>
+                  </ol>
+                </div>
+              )}
+
+              {/* Trust Wallet Instructions - Only show if connected via Trust Wallet */}
+              {revokeWalletType === 'trust' && (
+                <div
+                  style={{
+                    padding: '16px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    borderRadius: '12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '24px' }}>🛡️</div>
+                    <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>Trust Wallet</div>
+                  </div>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                    <li>Click the Trust Wallet extension icon</li>
+                    <li>Click Settings (gear icon in top right)</li>
+                    <li>Click "Connected dApps"</li>
+                    <li>Find and select "localhost:3002"</li>
+                    <li>Click "Revoke access" button</li>
+                  </ol>
+                </div>
+              )}
+
+              {/* Coinbase Wallet Instructions - Only show if connected via Coinbase */}
+              {revokeWalletType === 'coinbase' && (
+                <div
+                  style={{
+                    padding: '16px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    borderRadius: '12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '24px' }}>🔵</div>
+                    <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>Coinbase Wallet</div>
+                  </div>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                    <li>Click the Coinbase Wallet extension icon</li>
+                    <li>Click Settings (gear icon)</li>
+                    <li>Select "Connected sites"</li>
+                    <li>Find "localhost:3002"</li>
+                    <li>Click "Disconnect"</li>
+                  </ol>
+                </div>
+              )}
+            </div>
+
+            {/* Info Note */}
+            <div
+              style={{
+                marginTop: '24px',
+                padding: '16px',
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid rgba(255, 152, 0, 0.2)',
+                borderRadius: '8px'
+              }}
+            >
+              <p style={{
+                fontSize: '13px',
+                color: '#ffb74d',
+                margin: 0,
+                lineHeight: '1.6'
+              }}>
+                ⚠️ <strong>Important:</strong> The app has been disconnected. To ensure the wallet prompts for approval on your next connection, you must manually follow the steps above in your wallet extension to fully revoke permissions.
+              </p>
+            </div>
+
+            {/* Actions */}
+            <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => {
+                  setShowRevokeModal(false);
+                  setRevokeWalletType(null); // Clear stored wallet type
+                }}
+                className="btn-primary"
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

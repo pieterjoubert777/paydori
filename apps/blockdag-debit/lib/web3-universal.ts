@@ -3,16 +3,16 @@ import { BrowserProvider, Contract, formatUnits, parseUnits, JsonRpcProvider } f
 
 // ✅ Only these addresses are hardcoded (deployed once, never change)
 export const CONTRACTS = {
-  Factory: "0x3b1Da3d83C8a2a428dc2bC6768D984c25f0777c8",
-  UniversalRouter: "0x8fA6f812316aA87683f22e884bc5ABE2D9b23E59",
-  // For backward compatibility (these are the test tokens)
-  TokenA: "0x7ff9813dD346c18674ff2CEa421C5Eb14798824e",
-  TokenB: "0x4CE92397a4B17A48cd6626012195f5fB10f51836",
+  Factory: "0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6", // Uniswap V2 Factory on Base
+  UniversalRouter: "0x4752ba5dbc23f44d87826276bf6fd6b1c372ad24", // Uniswap V2 Router on Base
+  // Test tokens (Mock ERC20s)
+  TokenA: "0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE", // Mock USDC
+  TokenB: "0x4BBe9439A8Bb3D2E4762e4163885e2506113A407", // Mock DAI
 };
 
-export const REQUIRED_CHAIN_ID = 1043;
-export const NETWORK_NAME = "Awakening Network";
-export const RPC_URL = "https://rpc.awakening.bdagscan.com";
+export const REQUIRED_CHAIN_ID = 84532;
+export const NETWORK_NAME = "Base Sepolia";
+export const RPC_URL = "https://sepolia.base.org";
 
 export const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
@@ -50,9 +50,270 @@ export interface TokenInfo {
   decimals: number;
 }
 
+export type WalletType = 'metamask' | 'trust' | 'coinbase' | 'walletconnect';
+
+// Detect specific wallet providers
+export function getWalletProvider(walletType: WalletType): any {
+  if (typeof window === 'undefined') return null;
+
+  const ethereum = window.ethereum as any;
+
+  console.log(`[getWalletProvider] Looking for ${walletType}`);
+  console.log('[getWalletProvider] window.ethereum exists:', !!ethereum);
+  console.log('[getWalletProvider] ethereum.providers exists:', !!ethereum?.providers);
+
+  if (ethereum?.providers) {
+    console.log(`[getWalletProvider] Found ${ethereum.providers.length} providers:`,
+      ethereum.providers.map((p: any) => ({
+        isTrust: p.isTrust,
+        isMetaMask: p.isMetaMask,
+        isCoinbaseWallet: p.isCoinbaseWallet
+      }))
+    );
+  }
+
+  switch (walletType) {
+    case 'metamask':
+      // IMPORTANT: Check providers array FIRST (most reliable with multiple wallets)
+      if (ethereum?.providers) {
+        // Find MetaMask but EXCLUDE Trust Wallet (Trust sets isMetaMask=true for compatibility)
+        const metamask = ethereum.providers.find((p: any) => p.isMetaMask && !p.isTrust);
+        if (metamask) {
+          console.log('[getWalletProvider] Found MetaMask in providers array');
+          return metamask;
+        }
+      }
+      // Fallback: Use window.ethereum if it's MetaMask AND NOT Trust Wallet
+      if (ethereum?.isMetaMask && !ethereum?.isTrust) {
+        console.log('[getWalletProvider] Using window.ethereum as MetaMask');
+        return ethereum;
+      }
+      console.log('[getWalletProvider] MetaMask not found');
+      return null;
+
+    case 'trust':
+      // IMPORTANT: Check providers array FIRST (most reliable with multiple wallets)
+      if (ethereum?.providers) {
+        // Find Trust Wallet (it sets both isMetaMask=true AND isTrust=true)
+        const trust = ethereum.providers.find((p: any) => p.isTrust);
+        if (trust) {
+          console.log('[getWalletProvider] Found Trust Wallet in providers array');
+          return trust;
+        }
+      }
+      // Fallback: Use window.ethereum if it has isTrust flag
+      if (ethereum?.isTrust) {
+        console.log('[getWalletProvider] Using window.ethereum as Trust Wallet');
+        return ethereum;
+      }
+      console.log('[getWalletProvider] Trust Wallet not found');
+      return null;
+
+    case 'coinbase':
+      // Coinbase Wallet injects as window.ethereum with isCoinbaseWallet flag
+      if (ethereum?.isCoinbaseWallet) {
+        console.log('[getWalletProvider] Using window.ethereum as Coinbase Wallet');
+        return ethereum;
+      }
+      // If multiple wallets, Coinbase might be in providers array
+      if (ethereum?.providers) {
+        const coinbase = ethereum.providers.find((p: any) => p.isCoinbaseWallet);
+        if (coinbase) {
+          console.log('[getWalletProvider] Found Coinbase Wallet in providers array');
+          return coinbase;
+        }
+      }
+      console.log('[getWalletProvider] Coinbase Wallet not found');
+      return null;
+
+    case 'walletconnect':
+      // WalletConnect requires separate implementation
+      // For now, fall back to default provider
+      console.log('[getWalletProvider] WalletConnect requested (not fully implemented)');
+      return ethereum;
+
+    default:
+      console.log('[getWalletProvider] Unknown wallet type, returning default ethereum');
+      return ethereum;
+  }
+}
+
+// Connect to specific wallet
+export async function connectWalletSpecific(walletType: WalletType) {
+  if (typeof window === 'undefined') {
+    throw new Error('Wallet connection only available in browser.');
+  }
+
+  console.log(`[web3-universal] Attempting to connect to ${walletType}...`);
+
+  const walletProvider = getWalletProvider(walletType);
+
+  if (!walletProvider) {
+    const walletNames = {
+      metamask: 'MetaMask',
+      trust: 'Trust Wallet',
+      coinbase: 'Coinbase Wallet',
+      walletconnect: 'WalletConnect'
+    };
+    console.error(`[web3-universal] ${walletNames[walletType]} provider not found`);
+    throw new Error(
+      `${walletNames[walletType]} not detected. Please install ${walletNames[walletType]} extension or try a different wallet.`
+    );
+  }
+
+  console.log('[web3-universal] Wallet provider found:', walletProvider);
+  console.log('[web3-universal] Provider flags:', {
+    isTrust: walletProvider.isTrust,
+    isMetaMask: walletProvider.isMetaMask,
+    isCoinbaseWallet: walletProvider.isCoinbaseWallet
+  });
+  console.log('[web3-universal] Provider chainId:', walletProvider.chainId);
+  console.log('[web3-universal] Provider selectedAddress:', walletProvider.selectedAddress);
+
+  // For Trust Wallet, get chainId via request method and auto-switch if needed
+  if (walletType === 'trust') {
+    try {
+      console.log('[web3-universal] Getting Trust Wallet chainId...');
+      const chainIdHex = await walletProvider.request({ method: 'eth_chainId' });
+      const currentChainId = parseInt(chainIdHex, 16);
+      console.log('[web3-universal] Trust Wallet current chain:', currentChainId);
+
+      if (currentChainId !== REQUIRED_CHAIN_ID) {
+        console.log(`[web3-universal] Trust Wallet on wrong network (${currentChainId}), switching to ${REQUIRED_CHAIN_ID}...`);
+
+        try {
+          // Try to switch network
+          await walletProvider.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}` }],
+          });
+          console.log('[web3-universal] ✅ Successfully switched Trust Wallet to Base Sepolia');
+
+          // Give Trust Wallet a moment to update after network switch
+          console.log('[web3-universal] Waiting for Trust Wallet to stabilize after network switch...');
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        } catch (switchError: any) {
+          console.error('[web3-universal] Failed to switch network:', switchError);
+
+          // If network not found (error 4902), try to add it
+          if (switchError.code === 4902) {
+            console.log('[web3-universal] Network not found, adding Base Sepolia...');
+            try {
+              await walletProvider.request({
+                method: 'wallet_addEthereumChain',
+                params: [{
+                  chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}`,
+                  chainName: NETWORK_NAME,
+                  nativeCurrency: {
+                    name: 'Ethereum',
+                    symbol: 'ETH',
+                    decimals: 18,
+                  },
+                  rpcUrls: [RPC_URL],
+                  blockExplorerUrls: ['https://sepolia.basescan.org/'],
+                }],
+              });
+              console.log('[web3-universal] ✅ Successfully added and switched to Base Sepolia');
+
+              // Give Trust Wallet a moment to update after adding network
+              console.log('[web3-universal] Waiting for Trust Wallet to stabilize after adding network...');
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            } catch (addError) {
+              console.error('[web3-universal] Failed to add network:', addError);
+              throw new Error(`Failed to add ${NETWORK_NAME} to Trust Wallet.`);
+            }
+          } else if (switchError.code === 4001) {
+            // User rejected the switch
+            console.log('[web3-universal] User rejected network switch');
+            throw new Error('Please switch to Base Sepolia network in Trust Wallet to continue.');
+          } else {
+            throw switchError;
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error('[web3-universal] Failed to get Trust Wallet chainId:', error);
+      throw new Error(
+        'Trust Wallet is not initialized. Please:\n' +
+        '1. Open Trust Wallet extension\n' +
+        '2. Unlock your wallet\n' +
+        '3. Make sure you\'re connected to a network\n' +
+        '4. Try connecting again'
+      );
+    }
+  }
+
+  try {
+    console.log('[web3-universal] Creating BrowserProvider...');
+    console.log('[web3-universal] Wallet provider has request method:', typeof walletProvider.request === 'function');
+    console.log('[web3-universal] Wallet provider has send method:', typeof walletProvider.send === 'function');
+
+    const provider = new BrowserProvider(walletProvider);
+    console.log('[web3-universal] BrowserProvider created successfully');
+
+    console.log('[web3-universal] Requesting accounts (this opens wallet popup)...');
+
+    // Add timeout for Trust Wallet which sometimes hangs
+    const accountsPromise = provider.send("eth_requestAccounts", []);
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => {
+        const errorMsg = walletType === 'trust'
+          ? 'Trust Wallet did not respond. Please try:\n1. Close and reopen Trust Wallet extension\n2. Click "Connect Wallet" again\n3. If issue persists, refresh the page'
+          : 'Connection timeout - wallet did not respond';
+        reject(new Error(errorMsg));
+      }, 15000) // Increased to 15 seconds for Trust Wallet
+    );
+
+    const accounts = await Promise.race([accountsPromise, timeoutPromise]);
+    console.log('[web3-universal] Accounts requested successfully:', accounts);
+
+    console.log('[web3-universal] Getting network info...');
+    const network = await provider.getNetwork();
+    const currentChainId = Number(network.chainId);
+
+    console.log('[web3-universal] Connected to network:', {
+      chainId: currentChainId,
+      name: network.name,
+      wallet: walletType
+    });
+
+    if (currentChainId !== REQUIRED_CHAIN_ID) {
+      console.error('[web3-universal] Wrong network detected');
+      throw new Error(
+        `Wrong Network! Please switch to ${NETWORK_NAME} (Chain ID: ${REQUIRED_CHAIN_ID}).\n` +
+        `Currently on Chain ID: ${currentChainId}`
+      );
+    }
+
+    console.log('[web3-universal] Getting signer...');
+    const signer = await provider.getSigner();
+    const address = await signer.getAddress();
+
+    console.log('[web3-universal] Wallet connected successfully:', address, `(${walletType})`);
+
+    return { provider, signer, address };
+  } catch (error: any) {
+    // Handle user rejection silently (they closed the popup)
+    if (error.code === 4001 || error.code === 'ACTION_REJECTED' || error.message?.includes('user rejected')) {
+      console.log(`[web3-universal] User cancelled ${walletType} connection`);
+      throw error; // Re-throw but don't log as error
+    }
+
+    // Log other errors
+    console.error(`[web3-universal] Failed to connect to ${walletType}:`, error);
+    console.error('[web3-universal] Error details:', {
+      code: error.code,
+      message: error.message,
+      stack: error.stack
+    });
+    throw error;
+  }
+}
+
+// Legacy function - connects to default provider (backward compatibility)
 export async function connectWallet() {
   if (typeof window === 'undefined' || !window.ethereum) {
-    throw new Error('MetaMask not found. Please install MetaMask extension.');
+    throw new Error('No wallet detected. Please install MetaMask, Trust Wallet, or Coinbase Wallet.');
   }
 
   const provider = new BrowserProvider(window.ethereum);
@@ -233,7 +494,7 @@ export async function executeSwap(
   }
 }
 
-export async function switchToAwakeningNetwork() {
+export async function switchToTargetNetwork() {
   if (typeof window === 'undefined' || !window.ethereum) {
     throw new Error('MetaMask not found');
   }
@@ -253,23 +514,26 @@ export async function switchToAwakeningNetwork() {
               chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}`,
               chainName: NETWORK_NAME,
               nativeCurrency: {
-                name: 'BDAG',
-                symbol: 'BDAG',
+                name: 'Ethereum',
+                symbol: 'ETH',
                 decimals: 18,
               },
               rpcUrls: [RPC_URL],
-              blockExplorerUrls: ['https://awakening.bdagscan.com/'],
+              blockExplorerUrls: ['https://sepolia.basescan.org/'],
             },
           ],
         });
       } catch (addError) {
-        throw new Error('Failed to add Awakening Network to MetaMask.');
+        throw new Error(`Failed to add ${NETWORK_NAME} to MetaMask.`);
       }
     } else {
       throw switchError;
     }
   }
 }
+
+// Legacy alias for backwards compatibility
+export const switchToAwakeningNetwork = switchToTargetNetwork;
 
 // Backend-only: Discover all pools and tokens
 export async function discoverAllTokens() {

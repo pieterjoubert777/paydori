@@ -1,44 +1,95 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { parseUnits } from 'ethers';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import { registerPayer } from '@/lib/web3-directdebit';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
+import { registerPayerID, getPayerByAddress } from '@/lib/id-system';
 
 const SUPPORTED_CURRENCIES = [
   {
-    name: 'USDT',
-    symbol: 'USDT',
-    address: '0xFc0836ed63e7Fd7418EE622B172B62B827953e57',
-    decimals: 6,
-  },
-  {
-    name: 'USDC',
+    name: 'USD Coin',
     symbol: 'USDC',
-    address: '0x5eD2289f28B19220Da80c586eD2E8604c7838118',
+    address: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', // Official USDC on Base Sepolia
     decimals: 6,
+    icon: '💵',
+    description: 'Recommended for stable recurring payments',
+    recommended: true,
   },
   {
-    name: 'DAI',
-    symbol: 'DAI',
-    address: '0xA62a9E188892ED835EFC60344Eefe90ef9c50823',
+    name: 'Tether',
+    symbol: 'USDT',
+    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18', // Mock USDT on Base Sepolia (checksummed)
+    decimals: 6,
+    icon: '💵',
+    description: 'Widely used stablecoin',
+  },
+  {
+    name: 'Ethereum',
+    symbol: 'ETH',
+    address: '0x4200000000000000000000000000000000000006', // WETH on Base (abstracted)
     decimals: 18,
+    icon: '⟠',
+    description: 'Native ETH (auto-wrapped for payments)',
+    isNative: true,
+  },
+  {
+    name: 'Dai',
+    symbol: 'DAI',
+    address: '0x7683022d84F726a96c4A6611cD31DBf5409c0Ac9', // Mock DAI on Base Sepolia (checksummed)
+    decimals: 18,
+    icon: '💵',
+    description: 'Decentralized stablecoin',
   },
 ];
 
 export default function RegisterPayer() {
-  const { address, provider, connect, switchNetwork, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [preferredCurrencies, setPreferredCurrencies] = useState<string[]>([]);
-  const [maxSpendingLimit, setMaxSpendingLimit] = useState('10000');
+  const [generatedPayerId, setGeneratedPayerId] = useState<string | null>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDisconnectMenu(false);
+      }
+    };
+
+    if (showDisconnectMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDisconnectMenu]);
+
+  // Check if wallet is already registered
+  useEffect(() => {
+    if (address) {
+      const existingPayer = getPayerByAddress(address);
+      if (existingPayer) {
+        setName(existingPayer.name);
+        setEmail(existingPayer.email);
+        setRegistrationSuccess(true);
+        setGeneratedPayerId(existingPayer.payerId);
+        setStatus(`✅ Already registered as ${existingPayer.payerId}`);
+      }
+    }
+  }, [address]);
 
   const handleConnect = async () => {
     setStatus('');
@@ -82,7 +133,8 @@ export default function RegisterPayer() {
 
     try {
       const signer = await provider.getSigner();
-      const maxLimit = parseUnits(maxSpendingLimit, 8);
+      // Set a high default limit - actual limits are enforced at mandate level
+      const maxLimit = parseUnits('1000000', 8); // $1M default cap
 
       await registerPayer(signer, {
         name: name.trim(),
@@ -92,14 +144,22 @@ export default function RegisterPayer() {
         maxSpendingLimit: maxLimit,
       });
 
-      setStatus('✅ Registration successful! Your account is now pending admin verification.');
+      // Register in ID system
+      const payerID = registerPayerID({
+        address: address,
+        name: name.trim(),
+        email: email.trim(),
+      });
+
+      setGeneratedPayerId(payerID.payerId);
+      setStatus(`✅ Registration successful! Your Payer ID: ${payerID.payerId}`);
       setRegistrationSuccess(true);
 
-      setName('');
-      setEmail('');
-      setPhone('');
-      setPreferredCurrencies([]);
-      setMaxSpendingLimit('10000');
+      // Don't clear form - keep for reference
+      // setName('');
+      // setEmail('');
+      // setPhone('');
+      // setPreferredCurrencies([]);
     } catch (err: any) {
       console.error('Registration error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
@@ -193,13 +253,94 @@ export default function RegisterPayer() {
           </Link>
 
           {address ? (
-            <div className="glass-card" style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '14px'
-            }}>
-              {address.slice(0, 6)}...{address.slice(-4)}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="glass-card" style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <span className="status-dot status-connected"></span>
+                <span style={{ color: '#9ca3af' }}>{NETWORK_NAME}</span>
+              </div>
+
+              {/* Dropdown Disconnect Menu */}
+              <div ref={dropdownRef} style={{ position: 'relative' }}>
+                <button
+                  onClick={() => setShowDisconnectMenu(!showDisconnectMenu)}
+                  className="glass-card"
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  {address.slice(0, 6)}...{address.slice(-4)}
+                  <span style={{ fontSize: '10px', opacity: 0.7 }}>▼</span>
+                </button>
+
+                {/* Dropdown Menu */}
+                {showDisconnectMenu && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      right: 0,
+                      minWidth: '200px',
+                      background: 'rgba(10, 14, 26, 0.98)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '12px',
+                      padding: '8px',
+                      zIndex: 1000,
+                      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)'
+                    }}
+                  >
+                    {/* Disconnect Option */}
+                    <button
+                      onClick={() => {
+                        disconnect();
+                        setShowDisconnectMenu(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: 'white',
+                        fontSize: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <div style={{ fontWeight: '500' }}>Disconnect</div>
+                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                        Disconnect from app only
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <button
@@ -257,30 +398,80 @@ export default function RegisterPayer() {
               <div style={{ display: 'flex', alignItems: 'start', gap: '16px' }}>
                 <div style={{ fontSize: '48px' }}>✅</div>
                 <div style={{ flex: 1 }}>
-                  <h3 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#00ff88' }}>
-                    Registration Submitted!
+                  <h3 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '12px', color: '#00ff88' }}>
+                    Registration Successful!
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '16px', fontSize: '14px' }}>
-                    Your payer registration has been submitted to the blockchain and is now pending admin verification.
-                    You'll be notified once your account is approved.
-                  </p>
-                  <Link
-                    href="/payer/dashboard"
-                    className="btn-primary"
-                    style={{
+
+                  {/* Payer ID Badge */}
+                  {generatedPayerId && (
+                    <div style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '8px',
-                      padding: '12px 24px',
+                      padding: '12px 20px',
+                      background: 'rgba(6, 182, 212, 0.15)',
+                      border: '1px solid rgba(6, 182, 212, 0.3)',
                       borderRadius: '8px',
-                      fontWeight: '600',
-                      textDecoration: 'none',
-                      border: 'none',
-                      color: 'white'
-                    }}
-                  >
-                    Go to Dashboard →
-                  </Link>
+                      marginBottom: '16px'
+                    }}>
+                      <span style={{ fontSize: '14px', color: '#9ca3af' }}>Your Payer ID:</span>
+                      <span style={{
+                        fontFamily: 'monospace',
+                        fontSize: '18px',
+                        fontWeight: 'bold',
+                        color: '#00d4ff',
+                        letterSpacing: '1px'
+                      }}>
+                        {generatedPayerId}
+                      </span>
+                    </div>
+                  )}
+
+                  <p style={{ color: '#9ca3af', marginBottom: '8px', fontSize: '14px' }}>
+                    Your registration has been submitted to the blockchain and is pending admin verification.
+                  </p>
+                  <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '13px' }}>
+                    💡 Save your Payer ID for reference when creating mandates or contacting support.
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    <Link
+                      href="/payer/dashboard"
+                      className="btn-primary"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '12px 24px',
+                        borderRadius: '8px',
+                        fontWeight: '600',
+                        textDecoration: 'none',
+                        border: 'none',
+                        color: 'white'
+                      }}
+                    >
+                      Go to Dashboard →
+                    </Link>
+                    <button
+                      onClick={() => {
+                        const data = `Payer ID: ${generatedPayerId}\nWallet: ${address}\nName: ${name}\nEmail: ${email}`;
+                        navigator.clipboard.writeText(data);
+                        alert('Registration details copied to clipboard!');
+                      }}
+                      className="glass-card"
+                      style={{
+                        padding: '12px 24px',
+                        borderRadius: '8px',
+                        fontWeight: '600',
+                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        color: '#00d4ff',
+                        cursor: 'pointer',
+                        background: 'transparent'
+                      }}
+                    >
+                      📋 Copy Details
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -431,8 +622,11 @@ export default function RegisterPayer() {
                               textAlign: 'center'
                             }}
                           >
+                            <div style={{ fontSize: '28px', marginBottom: '8px' }}>
+                              {currency.icon}
+                            </div>
                             <div style={{
-                              fontSize: '20px',
+                              fontSize: '18px',
                               fontWeight: 'bold',
                               marginBottom: '4px',
                               color: preferredCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
@@ -443,45 +637,8 @@ export default function RegisterPayer() {
                           </button>
                         ))}
                       </div>
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                        Maximum Spending Limit (USD)
-                      </label>
-                      <div style={{ position: 'relative' }}>
-                        <span style={{
-                          position: 'absolute',
-                          left: '16px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          color: '#9ca3af',
-                          fontWeight: '600'
-                        }}>
-                          $
-                        </span>
-                        <input
-                          type="number"
-                          value={maxSpendingLimit}
-                          onChange={(e) => setMaxSpendingLimit(e.target.value)}
-                          className="input-field"
-                          style={{
-                            width: '100%',
-                            paddingLeft: '36px',
-                            paddingRight: '16px',
-                            paddingTop: '12px',
-                            paddingBottom: '12px',
-                            borderRadius: '8px',
-                            fontSize: '14px',
-                            background: 'rgba(10, 14, 26, 0.8)',
-                            color: 'white'
-                          }}
-                          placeholder="10000"
-                          min="0"
-                        />
-                      </div>
-                      <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '6px' }}>
-                        Maximum amount you can authorize for recurring payments
+                      <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>
+                        💡 Select the cryptocurrencies you're willing to use for payments. Spending limits will be set per mandate.
                       </p>
                     </div>
                   </div>
@@ -568,6 +725,13 @@ export default function RegisterPayer() {
           )}
         </main>
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }

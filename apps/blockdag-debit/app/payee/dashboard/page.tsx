@@ -2,68 +2,71 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  connectWallet,
-  switchToAwakeningNetwork,
-  NETWORK_NAME,
-} from '@/lib/web3-universal';
+import { useRouter } from 'next/navigation';
+import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getPayeeDetails,
   isVerifiedPayee,
 } from '@/lib/web3-directdebit';
+import { getPayeeByAddress } from '@/lib/id-system';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 export default function PayeeDashboard() {
-  const [address, setAddress] = useState<string | null>(null);
-  const [provider, setProvider] = useState<any>(null);
-  const [signer, setSigner] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
+  const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
+  const [businessId, setBusinessId] = useState<string | null>(null);
 
   useEffect(() => {
-    handleConnect();
-  }, []);
-
-  const handleConnect = async () => {
-    setIsLoading(true);
-    setStatus('');
-
-    try {
-      const { provider, signer, address } = await connectWallet();
-      setProvider(provider);
-      setSigner(signer);
-      setAddress(address);
-      await loadPayeeData(provider, address);
-    } catch (err: any) {
-      console.error('Connection error:', err);
-      setStatus(err.message);
-    } finally {
-      setIsLoading(false);
+    if (address && provider) {
+      loadPayeeData();
     }
-  };
+  }, [address, provider]);
 
-  const loadPayeeData = async (provider: any, address: string) => {
+  const loadPayeeData = async () => {
+    if (!address || !provider) return;
+
+    setIsLoading(true);
     try {
+      // Load blockchain data
       const details = await getPayeeDetails(provider, address);
       setPayeeDetails(details);
 
       const verified = await isVerifiedPayee(provider, address);
       setIsVerified(verified);
+
+      // Load ID system data
+      const payeeIdData = getPayeeByAddress(address);
+      if (payeeIdData) {
+        setBusinessId(payeeIdData.payeeId);
+      }
     } catch (err) {
       console.error('Error loading payee data:', err);
+      setStatus('Error loading payee data');
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const handleConnect = () => {
+    // Shows wallet selector modal
+    connect();
+  };
+
+  const handleDisconnect = () => {
+    disconnect();
+    router.push('/');
   };
 
   const handleSwitchNetwork = async () => {
     try {
-      setStatus('Switching network...');
-      await switchToAwakeningNetwork();
-      setStatus('Network switched! Reconnecting...');
-      setTimeout(() => handleConnect(), 1000);
-    } catch (err: any) {
-      console.error('Network switch error:', err);
-      setStatus(err.message);
+      await switchNetwork();
+      // Data will reload automatically via useEffect
+    } catch (err) {
+      // Error handled by context
     }
   };
 
@@ -218,52 +221,142 @@ export default function PayeeDashboard() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
-            }}>
-              DD
-            </div>
-            <h1 style={{
-              fontSize: '24px',
-              fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text'
-            }}>
-              Business Dashboard
-            </h1>
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                fontSize: '18px',
+                color: 'white'
+              }}>
+                DD
+              </div>
+              <h1 style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text'
+              }}>
+                Business Dashboard
+              </h1>
+            </Link>
 
-          <div className="glass-card" style={{
-            padding: '8px 16px',
-            borderRadius: '8px',
-            fontFamily: 'monospace',
-            fontSize: '14px'
-          }}>
-            {address.slice(0, 6)}...{address.slice(-4)}
+            <Link
+              href="/"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                color: '#9ca3af',
+                textDecoration: 'none',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#00d4ff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = '#9ca3af';
+              }}
+            >
+              ← Back to Home
+            </Link>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="glass-card" style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontFamily: 'monospace',
+              fontSize: '14px'
+            }}>
+              {address.slice(0, 6)}...{address.slice(-4)}
+            </div>
+            <button
+              onClick={handleDisconnect}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: '500',
+                background: 'rgba(255, 68, 68, 0.1)',
+                border: '1px solid rgba(255, 68, 68, 0.3)',
+                color: '#ff4444',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+              }}
+            >
+              Disconnect
+            </button>
           </div>
         </nav>
 
         {/* Main Content */}
         <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
+          {/* Error/Status Messages */}
+          {(walletError || status) && (
+            <div className="glass-card slide-in" style={{
+              marginBottom: '24px',
+              padding: '16px',
+              borderRadius: '12px',
+              border: (walletError || status.includes('Error'))
+                ? '1px solid rgba(255, 68, 68, 0.3)'
+                : '1px solid rgba(6, 182, 212, 0.3)',
+              background: (walletError || status.includes('Error'))
+                ? 'rgba(255, 68, 68, 0.05)'
+                : 'rgba(6, 182, 212, 0.05)'
+            }}>
+              <p style={{
+                fontSize: '14px',
+                color: (walletError || status.includes('Error')) ? '#ff4444' : '#00d4ff'
+              }}>
+                {walletError || status}
+              </p>
+              {walletError?.includes('Wrong Network') && (
+                <button
+                  onClick={handleSwitchNetwork}
+                  className="btn-primary"
+                  style={{
+                    marginTop: '12px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: 'white'
+                  }}
+                >
+                  Switch to {NETWORK_NAME}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Profile Card */}
           <div className="glass-card" style={{
             padding: '24px',
             borderRadius: '16px',
             marginBottom: '24px'
           }}>
-            <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <div className="token-icon" style={{
                   width: '48px',
@@ -286,6 +379,100 @@ export default function PayeeDashboard() {
                 Edit Profile
               </Link>
             </div>
+
+            {/* Business ID Display */}
+            {businessId && (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(6, 182, 212, 0.1)',
+                border: '1px solid rgba(6, 182, 212, 0.3)'
+              }}>
+                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                  YOUR BUSINESS ID
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{
+                    fontFamily: 'monospace',
+                    fontSize: '20px',
+                    fontWeight: 'bold',
+                    color: '#00d4ff',
+                    letterSpacing: '2px'
+                  }}>
+                    {businessId}
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(businessId);
+                      setStatus('✅ Business ID copied to clipboard!');
+                      setTimeout(() => setStatus(''), 3000);
+                    }}
+                    className="glass-card"
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      border: '1px solid rgba(6, 182, 212, 0.3)',
+                      color: '#00d4ff',
+                      cursor: 'pointer',
+                      background: 'rgba(6, 182, 212, 0.05)',
+                      transition: 'all 0.2s ease',
+                      whiteSpace: 'nowrap'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(6, 182, 212, 0.15)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(6, 182, 212, 0.05)';
+                    }}
+                  >
+                    📋 Copy ID
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Suggest migration if no ID */}
+            {!businessId && (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid rgba(255, 152, 0, 0.3)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
+                  <span style={{ fontSize: '20px' }}>💡</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color: '#ffb74d', marginBottom: '4px' }}>
+                      Generate Your Business ID
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '12px' }}>
+                      Get a human-readable ID (BUS-XXXXXX) for easier tracking and customer service
+                    </div>
+                    <Link
+                      href="/migrate-ids"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 16px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                        background: 'rgba(255, 152, 0, 0.2)',
+                        border: '1px solid rgba(255, 152, 0, 0.4)',
+                        color: '#ffb74d',
+                        textDecoration: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔄 Generate ID Now
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Stats Grid */}
@@ -383,22 +570,23 @@ export default function PayeeDashboard() {
               >
                 View All Mandates
               </Link>
-              <Link
-                href="/payments"
+              <div
                 className="glass-card"
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  textDecoration: 'none',
                   display: 'block',
                   textAlign: 'center',
-                  color: 'white',
+                  color: '#6b7280',
                   fontWeight: '500',
-                  fontSize: '14px'
+                  fontSize: '14px',
+                  cursor: 'not-allowed',
+                  opacity: 0.6
                 }}
+                title="Coming soon - Create a mandate first"
               >
-                Payment History
-              </Link>
+                Payment History (Coming Soon)
+              </div>
               <Link
                 href="/payee/register"
                 className="glass-card"
@@ -419,6 +607,13 @@ export default function PayeeDashboard() {
           </div>
         </main>
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }
