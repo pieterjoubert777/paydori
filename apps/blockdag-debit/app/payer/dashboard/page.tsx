@@ -29,6 +29,7 @@ export default function PayerDashboard() {
 
   useEffect(() => {
     if (address && provider) {
+      setIsLoading(true); // Start loading when wallet connects
       loadPayerData();
     } else if (!address) {
       setIsLoading(false);
@@ -47,6 +48,8 @@ export default function PayerDashboard() {
     try {
       // Load blockchain data
       const details = await getPayerDetails(provider, address);
+      console.log('[PayerDashboard] Loaded payer details:', details);
+      console.log('[PayerDashboard] Status value:', details.status, 'Type:', typeof details.status);
       setPayerDetails(details);
 
       const verified = await isVerifiedPayer(provider, address);
@@ -98,7 +101,7 @@ export default function PayerDashboard() {
       [PayerStatus.REJECTED]: { text: 'Rejected', color: '#ff4444' },
       [PayerStatus.SUSPENDED]: { text: 'Suspended', color: '#ff8800' },
     };
-    const badge = badges[stat];
+    const badge = badges[stat] || { text: 'Unknown', color: '#6b7280' }; // Default for unexpected status
 
     return (
       <span style={{
@@ -177,11 +180,19 @@ export default function PayerDashboard() {
             </div>
           )}
         </div>
+
+        {/* Wallet Selector Modal */}
+        <WalletSelectorModal
+          isOpen={showWalletSelector}
+          onClose={() => setShowWalletSelector(false)}
+          onSelectWallet={connectSpecific}
+        />
       </div>
     );
   }
 
-  if (!payerDetails || payerDetails.status === PayerStatus.UNVERIFIED) {
+  // Only show "not registered" if we're done loading and truly not registered
+  if (!isLoading && (!payerDetails || payerDetails.status === PayerStatus.UNVERIFIED)) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
@@ -515,24 +526,11 @@ export default function PayerDashboard() {
               <div style={{ textAlign: 'center', padding: '32px 16px' }}>
                 <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
                 <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
-                  No active mandates yet
+                  No mandates to approve yet
                 </p>
-                <Link
-                  href="/mandates/create"
-                  className="btn-primary"
-                  style={{
-                    display: 'inline-block',
-                    padding: '10px 24px',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    textDecoration: 'none',
-                    border: 'none',
-                    color: 'white'
-                  }}
-                >
-                  Create Mandate
-                </Link>
+                <p style={{ color: '#6b7280', fontSize: '12px', fontStyle: 'italic' }}>
+                  Businesses create mandates which you can approve here
+                </p>
               </div>
             </div>
 
@@ -582,7 +580,7 @@ export default function PayerDashboard() {
             <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Quick Actions</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               <Link
-                href="/mandates/create"
+                href="/mandates"
                 className="glass-card"
                 style={{
                   padding: '16px',
@@ -596,10 +594,10 @@ export default function PayerDashboard() {
                   fontSize: '14px'
                 }}
               >
-                Create New Mandate
+                📋 View Approved Mandates
               </Link>
               <Link
-                href="/mandates"
+                href="/payer/register"
                 className="glass-card"
                 style={{
                   padding: '16px',
@@ -612,7 +610,7 @@ export default function PayerDashboard() {
                   fontSize: '14px'
                 }}
               >
-                View All Mandates
+                ⚙️ Manage Spending Limits
               </Link>
               <Link
                 href="/payments"
@@ -628,19 +626,12 @@ export default function PayerDashboard() {
                   fontSize: '14px'
                 }}
               >
-                Payment History
+                💰 Payment History
               </Link>
             </div>
           </div>
         </main>
       </div>
-
-      {/* Wallet Selector Modal */}
-      <WalletSelectorModal
-        isOpen={showWalletSelector}
-        onClose={() => setShowWalletSelector(false)}
-        onSelectWallet={connectSpecific}
-      />
     </div>
   );
 }

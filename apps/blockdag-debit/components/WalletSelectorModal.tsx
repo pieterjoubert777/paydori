@@ -91,7 +91,14 @@ const WALLET_OPTIONS: WalletOption[] = [
 export default function WalletSelectorModal({ isOpen, onClose, onSelectWallet }: WalletSelectorModalProps) {
   const [selectedWallet, setSelectedWallet] = useState<WalletType | null>(null);
 
-  if (!isOpen) return null;
+  console.log('[WalletSelectorModal] Render called - isOpen:', isOpen);
+
+  if (!isOpen) {
+    console.log('[WalletSelectorModal] Returning null because isOpen is false');
+    return null;
+  }
+
+  console.log('[WalletSelectorModal] Rendering modal...');
 
   const handleWalletClick = (walletType: WalletType) => {
     console.log('[WalletSelectorModal] Wallet clicked:', walletType);

@@ -28,6 +28,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [showWalletSelector, setShowWalletSelector] = useState(false);
 
+  // Debug: Log when showWalletSelector changes
+  useEffect(() => {
+    console.log('[WalletContext] showWalletSelector changed to:', showWalletSelector);
+  }, [showWalletSelector]);
+
   // Listen for account changes and network changes only
   useEffect(() => {
     // DO NOT auto-connect on page load - user must explicitly click connect button
@@ -66,7 +71,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connect = () => {
     // Show wallet selector modal instead of directly connecting
+    console.log('[WalletContext] connect() called');
+    console.log('[WalletContext] showWalletSelector before:', showWalletSelector);
     setShowWalletSelector(true);
+    console.log('[WalletContext] setShowWalletSelector(true) called');
   };
 
   const connectSpecific = async (walletType: WalletType) => {
