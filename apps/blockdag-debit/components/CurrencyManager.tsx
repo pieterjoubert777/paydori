@@ -69,6 +69,7 @@ export default function CurrencyManager({
 
       console.log(`[CurrencyManager] Adding currency for ${userType}:`, currencyAddress);
       console.log('[CurrencyManager] Registry address:', registryAddress);
+      console.log('[CurrencyManager] Current currencies before add:', currentCurrencies);
 
       let tx;
 
@@ -79,22 +80,35 @@ export default function CurrencyManager({
         // Payer: Use updatePreferredCurrencies (no individual add function)
         // Add the new currency to the existing array
         const newCurrencies = [...currentCurrencies, currencyAddress];
+        console.log('[CurrencyManager] New currencies array:', newCurrencies);
+        console.log('[CurrencyManager] Calling updatePreferredCurrencies with:', newCurrencies);
         tx = await registry.updatePreferredCurrencies(newCurrencies);
       }
+
+      console.log('[CurrencyManager] Transaction sent:', tx.hash);
 
       setStatus(`⏳ Waiting for confirmation...`);
       const receipt = await tx.wait();
 
-      console.log('[CurrencyManager] Transaction confirmed:', receipt.hash);
+      console.log('[CurrencyManager] Transaction receipt:', receipt);
+      console.log('[CurrencyManager] Transaction status:', receipt.status);
+      console.log('[CurrencyManager] Transaction hash:', receipt.hash);
+
+      // Check if transaction actually succeeded
+      if (receipt.status === 0) {
+        throw new Error('Transaction failed on-chain (status = 0)');
+      }
+
       setStatus(`✅ ${currencyName} added successfully! Refreshing...`);
 
       // Wait a moment for blockchain state to update, then refresh
       setIsRefreshing(true);
       setTimeout(async () => {
-        console.log('[CurrencyManager] Refreshing data...');
+        console.log('[CurrencyManager] Refreshing data after ADD (1.5s delay)...');
         await onUpdate();
         setIsRefreshing(false);
-        console.log('[CurrencyManager] Data refreshed');
+        console.log('[CurrencyManager] Data refresh complete after ADD');
+        console.log('[CurrencyManager] Currencies after refresh:', currentCurrencies);
       }, 1500);
 
       setTimeout(() => setStatus(''), 5000);
