@@ -554,6 +554,28 @@ export default function PayeeDashboard() {
             <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Quick Actions</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               <Link
+                href="/mandates/create"
+                className="btn-primary"
+                style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  textAlign: 'center',
+                  border: 'none',
+                  color: 'white',
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <span style={{ fontSize: '18px' }}>➕</span>
+                Create New Mandate
+              </Link>
+              <Link
                 href="/mandates"
                 className="glass-card"
                 style={{
@@ -568,7 +590,7 @@ export default function PayeeDashboard() {
                   fontSize: '14px'
                 }}
               >
-                View All Mandates
+                📋 View All Mandates
               </Link>
               <div
                 className="glass-card"
@@ -585,7 +607,7 @@ export default function PayeeDashboard() {
                 }}
                 title="Coming soon - Create a mandate first"
               >
-                Payment History (Coming Soon)
+                💳 Payment History (Coming Soon)
               </div>
               <Link
                 href="/payee/register"
@@ -601,7 +623,7 @@ export default function PayeeDashboard() {
                   fontSize: '14px'
                 }}
               >
-                Settings
+                ⚙️ Business Settings
               </Link>
             </div>
           </div>
