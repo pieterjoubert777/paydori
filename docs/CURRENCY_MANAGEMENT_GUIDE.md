@@ -133,16 +133,24 @@ function getPayeeDetails(address payee) returns (..., address[] acceptedCurrenci
 
 **Smart Contract Functions:**
 ```solidity
-function addPreferredCurrency(address currency)
-function removePreferredCurrency(address currency)
+function updatePreferredCurrencies(address[] memory currencies)
 function getPayerDetails(address payer) returns (..., address[] preferredCurrencies, ...)
 ```
 
+**IMPORTANT:** The PayerRegistry contract does NOT have individual `addPreferredCurrency` or `removePreferredCurrency` functions. Instead, it uses `updatePreferredCurrencies` which replaces the entire array.
+
 **Process:**
 1. User clicks "Add Currency"
-2. Frontend calls `PayerRegistry.addPreferredCurrency(tokenAddress)`
-3. Blockchain transaction executes
-4. Dashboard refreshes to show updated list
+2. Frontend creates new array: `[...existingCurrencies, newCurrency]`
+3. Frontend calls `PayerRegistry.updatePreferredCurrencies(newArray)`
+4. Blockchain transaction executes
+5. Dashboard refreshes to show updated list
+
+**Why Different?**
+- **PayeeRegistry**: Individual add/remove functions for granular control (businesses need fine-grained management)
+- **PayerRegistry**: Array replacement for simpler contract design (customers typically set preferences once)
+
+The CurrencyManager component handles both cases transparently, so users don't notice the difference.
 
 ---
 
@@ -205,6 +213,25 @@ function getPayerDetails(address payer) returns (..., address[] preferredCurrenc
 ---
 
 ## Troubleshooting
+
+### "Missing revert data" or CALL_EXCEPTION
+
+**Problem:** Getting "missing revert data" error when adding currency
+
+**Cause:** You are not registered as a payer/payee yet
+
+**Solution:**
+1. Navigate to the registration page (`/payer/register` or `/payee/register`)
+2. Complete the registration process first
+3. Then try adding currencies again
+
+### "Not active" Error
+
+**Problem:** Account exists but is deactivated
+
+**Solution:**
+- Contact support to reactivate your account
+- Admin may have suspended your account for review
 
 ### "Transaction Failed"
 
