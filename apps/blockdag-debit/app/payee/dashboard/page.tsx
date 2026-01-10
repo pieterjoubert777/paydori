@@ -7,9 +7,12 @@ import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getPayeeDetails,
   isVerifiedPayee,
+  DIRECT_DEBIT_CONTRACTS,
+  PAYEE_REGISTRY_ABI,
 } from '@/lib/web3-directdebit';
 import { getPayeeByAddress } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import CurrencyManager from '@/components/CurrencyManager';
 
 export default function PayeeDashboard() {
   const router = useRouter();
@@ -670,6 +673,18 @@ export default function PayeeDashboard() {
               </Link>
             </div>
           </div>
+
+          {/* Currency Management */}
+          {payeeDetails && (
+            <CurrencyManager
+              userType="payee"
+              currentCurrencies={payeeDetails.acceptedCurrencies || []}
+              registryAddress={DIRECT_DEBIT_CONTRACTS.PayeeRegistry}
+              registryABI={PAYEE_REGISTRY_ABI}
+              provider={provider}
+              onUpdate={loadPayeeData}
+            />
+          )}
         </main>
       </div>
 

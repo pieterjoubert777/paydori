@@ -12,9 +12,11 @@ import {
   PayerStatus,
   PayerType,
   DIRECT_DEBIT_CONTRACTS,
+  PAYER_REGISTRY_ABI,
 } from '@/lib/web3-directdebit';
 import { getPayerByAddress } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import CurrencyManager from '@/components/CurrencyManager';
 
 export default function PayerDashboard() {
   const router = useRouter();
@@ -596,22 +598,23 @@ export default function PayerDashboard() {
               >
                 📋 View Approved Mandates
               </Link>
-              <Link
-                href="/payer/register"
+              <div
                 className="glass-card"
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  textDecoration: 'none',
                   display: 'block',
                   textAlign: 'center',
-                  color: 'white',
+                  color: '#6b7280',
                   fontWeight: '500',
-                  fontSize: '14px'
+                  fontSize: '14px',
+                  cursor: 'not-allowed',
+                  opacity: 0.6
                 }}
+                title="Coming soon - Approve pending mandates"
               >
-                ⚙️ Manage Spending Limits
-              </Link>
+                ✅ Pending Approvals (Coming Soon)
+              </div>
               <Link
                 href="/payments"
                 className="glass-card"
@@ -630,8 +633,27 @@ export default function PayerDashboard() {
               </Link>
             </div>
           </div>
+
+          {/* Currency Management */}
+          {payerDetails && (
+            <CurrencyManager
+              userType="payer"
+              currentCurrencies={payerDetails.preferredCurrencies || []}
+              registryAddress={DIRECT_DEBIT_CONTRACTS.PayerRegistry}
+              registryABI={PAYER_REGISTRY_ABI}
+              provider={provider}
+              onUpdate={loadPayerData}
+            />
+          )}
         </main>
       </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }
