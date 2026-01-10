@@ -433,13 +433,56 @@ export default function PayeeDashboard() {
               </div>
             )}
 
+            {/* Verification Warning */}
+            {!isVerified && (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(255, 68, 68, 0.1)',
+                border: '1px solid rgba(255, 68, 68, 0.3)',
+                marginTop: '16px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
+                  <span style={{ fontSize: '20px' }}>⚠️</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#ff4444', marginBottom: '6px' }}>
+                      Account Not Verified
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#fca5a5', marginBottom: '12px', lineHeight: '1.6' }}>
+                      Your account must be verified before you can create mandates. Please contact the platform administrator or use the verification tool if you have admin access.
+                    </div>
+                    <Link
+                      href="/admin/verify-payee"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 16px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                        background: 'rgba(255, 68, 68, 0.2)',
+                        border: '1px solid rgba(255, 68, 68, 0.4)',
+                        color: '#ff4444',
+                        textDecoration: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🔐 Admin Verification Tool
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Suggest migration if no ID */}
             {!businessId && (
               <div style={{
                 padding: '16px',
                 borderRadius: '12px',
                 background: 'rgba(255, 152, 0, 0.1)',
-                border: '1px solid rgba(255, 152, 0, 0.3)'
+                border: '1px solid rgba(255, 152, 0, 0.3)',
+                marginTop: '16px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
                   <span style={{ fontSize: '20px' }}>💡</span>
