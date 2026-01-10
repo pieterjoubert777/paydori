@@ -49,8 +49,9 @@ export const PAYER_REGISTRY_ABI = [
   "function setSpendingLimit(address currency, uint256 dailyLimit, uint256 monthlyLimit, uint256 totalLimit)",
   "function getSpendingLimit(address payer, address currency) view returns (tuple(uint256 dailyLimit, uint256 monthlyLimit, uint256 totalLimit, uint256 dailySpent, uint256 monthlySpent, uint256 totalSpent, uint256 lastDailyReset, uint256 lastMonthlyReset))",
   "function recordPayment(address payer, address currency, uint256 amount)",
-  "function addPreferredCurrency(address currency)",
-  "function removePreferredCurrency(address currency)",
+  "function updatePreferredCurrencies(address[] currencies)",
+  "function updateEmail(string email)",
+  "function updatePhoneNumber(string phoneNumber)",
   "event PayerRegistered(address indexed payer, string name, uint8 payerType, uint256 timestamp)",
   "event PayerVerified(address indexed payer, address indexed verifier, bytes32 kycDataHash, uint256 timestamp)",
   "event PayerRevoked(address indexed payer, address indexed revoker, uint256 timestamp)",
@@ -58,6 +59,7 @@ export const PAYER_REGISTRY_ABI = [
   "event PayerReactivated(address indexed payer, address indexed reactivator, uint256 timestamp)",
   "event SpendingLimitSet(address indexed payer, address indexed currency, uint256 dailyLimit, uint256 monthlyLimit, uint256 totalLimit, uint256 timestamp)",
   "event PaymentRecorded(address indexed payer, address indexed currency, uint256 amount, uint256 dailySpent, uint256 monthlySpent, uint256 totalSpent, uint256 timestamp)",
+  "event PreferredCurrenciesUpdated(address indexed payer, address[] currencies, uint256 timestamp)",
 ];
 
 export const DIRECT_DEBIT_REGISTRY_ABI = [
@@ -531,31 +533,16 @@ export async function getSpendingLimit(
 }
 
 /**
- * Add a preferred currency
+ * Update preferred currencies (replaces entire array)
  */
-export async function addPreferredCurrency(signer: any, currency: string) {
+export async function updatePreferredCurrencies(signer: any, currencies: string[]) {
   const registry = new Contract(
     DIRECT_DEBIT_CONTRACTS.PayerRegistry,
     PAYER_REGISTRY_ABI,
     signer
   );
 
-  const tx = await registry.addPreferredCurrency(currency);
-  const receipt = await tx.wait();
-  return { tx, receipt };
-}
-
-/**
- * Remove a preferred currency
- */
-export async function removePreferredCurrency(signer: any, currency: string) {
-  const registry = new Contract(
-    DIRECT_DEBIT_CONTRACTS.PayerRegistry,
-    PAYER_REGISTRY_ABI,
-    signer
-  );
-
-  const tx = await registry.removePreferredCurrency(currency);
+  const tx = await registry.updatePreferredCurrencies(currencies);
   const receipt = await tx.wait();
   return { tx, receipt };
 }
