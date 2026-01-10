@@ -2,7 +2,7 @@
 
 ## 📊 Current Status
 
-### ✅ **COMPLETED** (January 9, 2026)
+### ✅ **COMPLETED** (January 10, 2026)
 1. Trust Wallet connection with auto-network-switching
 2. Address checksum fixes (USDT, DAI)
 3. Hydration error fix
@@ -11,99 +11,33 @@
 6. Smart wallet detection on landing page
 7. ID system fully implemented (PAY-XXXXXX, BUS-XXXXXX)
 8. Wallet diagnostics tool created
-
-### ⚠️ **NEEDS FIXING**
-1. **Payer Dashboard Connect Button** - Not showing wallet selector modal
+9. Payer dashboard Connect Wallet button fixed ✅
+10. Loading state flash fixed ✅
+11. Payer dashboard UX improvements ✅
+12. Customer reference IDs added to mandate creation ✅
 
 ### 🎯 **TODO NEXT**
-1. Debug and fix payer dashboard connect button
-2. Add customer reference (IDs) to mandate creation
-3. Test complete end-to-end flow
-4. Deploy to production
+1. Test complete end-to-end flow (see ID_SYSTEM_TEST_GUIDE.md)
+2. Build mandate approval UI for payers
+3. Deploy to production
 
 ---
 
-## 🐛 Issue to Debug: Payer Dashboard Connect Button
+## 🎯 Latest Features (January 10, 2026)
 
-### Problem:
-When clicking "Connect Wallet" on `/payer/dashboard`, nothing happens - the wallet selector modal doesn't appear.
+### Customer Reference IDs in Mandate Creation
 
-### Testing Steps:
+The mandate creation form now displays and tracks customer reference IDs:
 
-1. **Start dev server:**
-   ```bash
-   cd C:\Users\piete\bdagxchange\apps\blockdag-debit
-   npm run dev
-   ```
+**Features:**
+- ✅ Business ID (BUS-XXXXXX) displayed for logged-in payee
+- ✅ Customer ID (PAY-XXXXXX) auto-lookup when entering payer address
+- ✅ Warning message if customer not registered yet
+- ✅ Mandate registered with both IDs after creation
+- ✅ Visual ID badges with color coding
 
-2. **Open browser and go to:**
-   ```
-   http://localhost:3002/payer/dashboard
-   ```
-
-3. **Open browser console** (F12)
-
-4. **Click "Connect Wallet" button**
-
-5. **Check console output for these logs:**
-   ```
-   [PayerDashboard] Connect button clicked
-   [PayerDashboard] showWalletSelector before: false
-   [PayerDashboard] connect() called
-   ```
-
-6. **Expected behavior:**
-   - Wallet selector modal should appear with MetaMask, Trust Wallet, Coinbase options
-
-7. **Actual behavior:**
-   - Nothing happens (modal doesn't appear)
-
-### Debugging Checklist:
-
-- [ ] Are the console logs appearing when clicking the button?
-  - **YES** → Button click is working, issue is with modal state
-  - **NO** → JavaScript error or event handler issue
-
-- [ ] Check if `showWalletSelector` state changes to `true`
-  - Add: `console.log('showWalletSelector:', showWalletSelector)` inside component
-
-- [ ] Check if `WalletContext` connect function is being called
-  - Look for `[WalletContext]` logs in console
-
-- [ ] Check if modal component is rendering
-  - Add: `console.log('[Modal] isOpen:', isOpen)` in WalletSelectorModal.tsx
-
-### Possible Solutions:
-
-1. **If button click isn't firing:**
-   - Check CSS `pointer-events` or `z-index` blocking clicks
-   - Check if button is inside a form that's preventing click
-
-2. **If `connect()` is called but modal doesn't show:**
-   - Verify `setShowWalletSelector(true)` is being called in WalletContext
-   - Check if modal component is properly imported
-   - Check if modal CSS is hiding it (display: none, opacity: 0)
-
-3. **If modal state updates but doesn't render:**
-   - Check WalletSelectorModal props are correct
-   - Verify modal is inside the component tree (not conditionally removed)
-
-### Quick Fix to Test:
-
-Try adding a direct state setter in the button:
-
-```typescript
-<button
-  onClick={() => {
-    console.log('Button clicked - setting modal state directly');
-    setShowWalletSelector(true);
-  }}
->
-  Connect Wallet
-</button>
-```
-
-If this works, the issue is in the `connect()` function in WalletContext.
+**Testing:**
+See `docs/ID_SYSTEM_TEST_GUIDE.md` for complete testing instructions.
 
 ---
 
