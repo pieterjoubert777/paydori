@@ -220,7 +220,7 @@ export default function CreateMandate() {
       }
 
       const mandateData = {
-        payee: payer, // Payee address (the business receiving payments)
+        payee: address, // PAYEE = Your business wallet (verified payee)
         mandateType: mandateType,
         baseCurrency: baseCurrency,
         allowedCurrencies: allowedCurrencies,
