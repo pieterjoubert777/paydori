@@ -8,13 +8,19 @@
 
 ## Problem
 
-When payers (customers) tried to add or remove currencies from their dashboard, they received:
+When payers (customers) tried to add or remove currencies from their dashboard, they received TWO errors:
 
+### Error 1: "Missing revert data"
 ```
 Error: missing revert data (action="estimateGas", data=null, reason=null, ...)
 ```
-
 The transaction failed during gas estimation, indicating the called function didn't exist on the contract.
+
+### Error 2: "updatePreferredCurrencies is not a function"
+```
+TypeError: registry.updatePreferredCurrencies is not a function
+```
+After fixing the component logic, a second error revealed the ABI was incorrect.
 
 ---
 
@@ -43,7 +49,7 @@ The contracts were designed with different approaches:
 - **PayeeRegistry**: Granular control for businesses (add/remove individual currencies)
 - **PayerRegistry**: Simpler design for customers (set entire array at once)
 
-### Frontend Issue
+### Frontend Issue #1: Component Logic
 
 The `CurrencyManager.tsx` component assumed BOTH contracts had individual functions:
 
@@ -55,11 +61,30 @@ const removeFunction = userType === 'payee' ? 'removeAcceptedCurrency' : 'remove
 const tx = await registry[addFunction](currencyAddress); // ❌ addPreferredCurrency doesn't exist!
 ```
 
+### Frontend Issue #2: Incorrect ABI
+
+The `PAYER_REGISTRY_ABI` in `web3-directdebit.ts` was out of sync with the deployed contract:
+
+**Incorrect ABI (lines 52-53):**
+```typescript
+"function addPreferredCurrency(address currency)",    // ❌ Doesn't exist
+"function removePreferredCurrency(address currency)", // ❌ Doesn't exist
+```
+
+**Actual Contract Function (PayerRegistry.sol line 445):**
+```solidity
+function updatePreferredCurrencies(address[] memory currencies) external { ... }
+```
+
+This meant even after fixing the component logic to call `updatePreferredCurrencies`, the function wasn't available in the ABI, causing the second error.
+
 ---
 
 ## Solution
 
-Updated `CurrencyManager.tsx` to handle both contracts differently:
+### Part 1: Fix Component Logic (CurrencyManager.tsx)
+
+Updated to handle both contracts differently:
 
 ### For Adding Currency
 
@@ -89,11 +114,42 @@ if (userType === 'payee') {
 }
 ```
 
+### Part 2: Fix ABI (web3-directdebit.ts)
+
+Updated `PAYER_REGISTRY_ABI` to match the actual deployed contract:
+
+**Removed (non-existent functions):**
+```typescript
+"function addPreferredCurrency(address currency)",
+"function removePreferredCurrency(address currency)",
+```
+
+**Added (actual contract functions):**
+```typescript
+"function updatePreferredCurrencies(address[] currencies)",
+"function updateEmail(string email)",
+"function updatePhoneNumber(string phoneNumber)",
+"event PreferredCurrenciesUpdated(address indexed payer, address[] currencies, uint256 timestamp)",
+```
+
+**Updated Helper Function:**
+```typescript
+// BEFORE (incorrect):
+export async function addPreferredCurrency(signer: any, currency: string) {
+  const tx = await registry.addPreferredCurrency(currency); // ❌ Function doesn't exist
+}
+
+// AFTER (correct):
+export async function updatePreferredCurrencies(signer: any, currencies: string[]) {
+  const tx = await registry.updatePreferredCurrencies(currencies); // ✅ Correct function
+}
+```
+
 ---
 
 ## Changes Made
 
-### File: `apps/blockdag-debit/components/CurrencyManager.tsx`
+### File 1: `apps/blockdag-debit/components/CurrencyManager.tsx`
 
 **Changes:**
 1. Updated `handleAddCurrency` to use conditional logic based on userType
@@ -104,13 +160,38 @@ if (userType === 'payee') {
 
 **Lines changed:** 54-160
 
-### File: `docs/CURRENCY_MANAGEMENT_GUIDE.md`
+### File 2: `apps/blockdag-debit/lib/web3-directdebit.ts`
+
+**Changes:**
+1. Removed incorrect functions from `PAYER_REGISTRY_ABI`:
+   - `addPreferredCurrency(address)`
+   - `removePreferredCurrency(address)`
+2. Added correct functions to `PAYER_REGISTRY_ABI`:
+   - `updatePreferredCurrencies(address[])`
+   - `updateEmail(string)`
+   - `updatePhoneNumber(string)`
+   - `PreferredCurrenciesUpdated` event
+3. Replaced helper functions:
+   - Removed: `addPreferredCurrency()` and `removePreferredCurrency()`
+   - Added: `updatePreferredCurrencies()`
+
+**Lines changed:** 39-63, 535-548
+
+### File 3: `docs/CURRENCY_MANAGEMENT_GUIDE.md`
 
 **Changes:**
 1. Added technical explanation of contract differences
 2. Updated "How It Works" section with accurate function names
 3. Added troubleshooting for "missing revert data" error
 4. Explained why the contracts differ in design
+
+### File 4: `docs/BUGFIX_CURRENCY_PAYER.md`
+
+**Changes:**
+1. Created comprehensive bug fix documentation
+2. Documented both errors (missing revert data + ABI issue)
+3. Explained root causes and solutions
+4. Included testing steps and future considerations
 
 ---
 
@@ -172,19 +253,23 @@ if (userType === 'payee') {
 
 ## Commits
 
-1. **d4b7100** - Fix currency management for payers - use correct contract functions
+1. **d4b7100** - Fix currency management for payers - use correct contract functions (CurrencyManager.tsx)
 2. **b7467d2** - Update currency management docs with contract function differences
+3. **9f4a7ce** - Add technical documentation for currency management bug fix
+4. **5e555c0** - Fix PayerRegistry ABI - replace non-existent functions with correct ones
 
 ---
 
 ## Related Files
 
-- `apps/blockdag-debit/components/CurrencyManager.tsx` - Fixed component
+- `apps/blockdag-debit/components/CurrencyManager.tsx` - Fixed component logic
+- `apps/blockdag-debit/lib/web3-directdebit.ts` - Fixed ABI and helper functions
 - `apps/blockdag-debit/app/payer/dashboard/page.tsx` - Uses CurrencyManager
 - `apps/blockdag-debit/app/payee/dashboard/page.tsx` - Uses CurrencyManager
 - `bdagswap/contracts/directdebit/PayerRegistry.sol` - Contract source
 - `bdagswap/contracts/directdebit/PayeeRegistry.sol` - Contract source
 - `docs/CURRENCY_MANAGEMENT_GUIDE.md` - Updated documentation
+- `docs/BUGFIX_CURRENCY_PAYER.md` - This document
 
 ---
 
