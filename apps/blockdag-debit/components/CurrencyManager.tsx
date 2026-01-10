@@ -265,6 +265,27 @@ export default function CurrencyManager({
         </div>
       )}
 
+      {/* Empty State - Show First if No Currencies */}
+      {currentCurrencies.length === 0 && (
+        <div style={{
+          textAlign: 'center',
+          padding: '24px 16px',
+          marginBottom: '24px',
+          borderRadius: '12px',
+          background: 'rgba(255, 136, 0, 0.05)',
+          border: '1px dashed rgba(255, 136, 0, 0.3)'
+        }}>
+          <div style={{ fontSize: '48px', marginBottom: '12px' }}>⚠️</div>
+          <p style={{ color: '#ff8800', fontWeight: '600', marginBottom: '8px', fontSize: '15px' }}>
+            No currencies selected
+          </p>
+          <p style={{ fontSize: '13px', color: '#9ca3af', lineHeight: '1.5' }}>
+            You must have at least one currency active.<br />
+            Choose from the available currencies below.
+          </p>
+        </div>
+      )}
+
       {/* Active Currencies Section */}
       {activeCurrencies.length > 0 && (
         <div style={{ marginBottom: '24px' }}>
@@ -457,26 +478,6 @@ export default function CurrencyManager({
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* Empty State */}
-      {currentCurrencies.length === 0 && (
-        <div style={{
-          textAlign: 'center',
-          padding: '32px 16px',
-          marginTop: '8px',
-          borderRadius: '12px',
-          background: 'rgba(255, 136, 0, 0.05)',
-          border: '1px dashed rgba(255, 136, 0, 0.3)'
-        }}>
-          <div style={{ fontSize: '48px', marginBottom: '12px' }}>⚠️</div>
-          <p style={{ color: '#ff8800', fontWeight: '600', marginBottom: '8px' }}>
-            No currencies selected
-          </p>
-          <p style={{ fontSize: '12px', color: '#9ca3af' }}>
-            You must have at least one currency active. Add one from the list below.
-          </p>
         </div>
       )}
     </div>
