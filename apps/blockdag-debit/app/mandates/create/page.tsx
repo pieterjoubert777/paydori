@@ -11,6 +11,7 @@ import {
   isVerifiedPayee,
   getPayeeDetails,
 } from '@/lib/web3-directdebit';
+import { getPayeeByAddress, getPayerByAddress, registerMandateID } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 // Base Sepolia test tokens
@@ -62,6 +63,11 @@ export default function CreateMandate() {
   const [isPayeeVerified, setIsPayeeVerified] = useState(false);
   const [payeeInfo, setPayeeInfo] = useState<any>(null);
 
+  // IDs
+  const [payeeId, setPayeeId] = useState<string | null>(null);
+  const [payerId, setPayerId] = useState<string | null>(null);
+  const [payerLookupError, setPayerLookupError] = useState<string>('');
+
   // Success state
   const [createdMandateAddress, setCreatedMandateAddress] = useState<string | null>(null);
 
@@ -84,8 +90,37 @@ export default function CreateMandate() {
   useEffect(() => {
     if (address && provider) {
       checkPayeeStatus();
+      // Fetch payee ID (the logged-in business)
+      const payee = getPayeeByAddress(address);
+      setPayeeId(payee?.payeeId || null);
     }
   }, [address, provider]);
+
+  // Fetch payer ID when payer address changes
+  useEffect(() => {
+    if (!payer) {
+      setPayerId(null);
+      setPayerLookupError('');
+      return;
+    }
+
+    // Validate ethereum address format
+    if (!payer.match(/^0x[a-fA-F0-9]{40}$/)) {
+      setPayerId(null);
+      setPayerLookupError('');
+      return;
+    }
+
+    // Look up payer ID
+    const payerData = getPayerByAddress(payer);
+    if (payerData) {
+      setPayerId(payerData.payerId);
+      setPayerLookupError('');
+    } else {
+      setPayerId(null);
+      setPayerLookupError('⚠️ Customer not registered yet. They can still use this mandate after registering.');
+    }
+  }, [payer]);
 
   useEffect(() => {
     if (walletError) {
@@ -187,6 +222,22 @@ export default function CreateMandate() {
       };
 
       const { receipt, mandateAddress } = await createMandate(signer, mandateData);
+
+      // Register mandate with ID system
+      if (mandateAddress) {
+        try {
+          registerMandateID({
+            mandateAddress,
+            mandateReference,
+            payerAddress: payer,
+            payeeAddress: address,
+          });
+          console.log('✅ Mandate registered in ID system');
+        } catch (err) {
+          console.error('Failed to register mandate in ID system:', err);
+          // Non-critical error, continue
+        }
+      }
 
       setStatus('✅ Mandate created successfully!');
       setCreatedMandateAddress(mandateAddress || 'Check transaction receipt');
@@ -628,6 +679,29 @@ export default function CreateMandate() {
                     fontFamily: 'monospace'
                   }}
                 />
+                {payeeId && (
+                  <div style={{
+                    marginTop: '8px',
+                    padding: '8px 12px',
+                    background: 'rgba(0, 212, 255, 0.1)',
+                    border: '1px solid rgba(0, 212, 255, 0.3)',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Business ID:</span>
+                    <span style={{
+                      fontFamily: 'monospace',
+                      fontSize: '14px',
+                      fontWeight: 'bold',
+                      color: '#00d4ff',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {payeeId}
+                    </span>
+                  </div>
+                )}
                 <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
                   Your wallet address (auto-filled)
                 </div>
@@ -654,6 +728,42 @@ export default function CreateMandate() {
                   placeholder="0x..."
                   required
                 />
+                {payerId && (
+                  <div style={{
+                    marginTop: '8px',
+                    padding: '8px 12px',
+                    background: 'rgba(0, 255, 136, 0.1)',
+                    border: '1px solid rgba(0, 255, 136, 0.3)',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Customer ID:</span>
+                    <span style={{
+                      fontFamily: 'monospace',
+                      fontSize: '14px',
+                      fontWeight: 'bold',
+                      color: '#00ff88',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {payerId}
+                    </span>
+                  </div>
+                )}
+                {payerLookupError && (
+                  <div style={{
+                    marginTop: '8px',
+                    padding: '8px 12px',
+                    background: 'rgba(255, 152, 0, 0.1)',
+                    border: '1px solid rgba(255, 152, 0, 0.3)',
+                    borderRadius: '8px',
+                    fontSize: '11px',
+                    color: '#ffb74d'
+                  }}>
+                    {payerLookupError}
+                  </div>
+                )}
                 <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
                   Customer's wallet address
                 </div>
