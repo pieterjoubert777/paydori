@@ -8,7 +8,6 @@ import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getPayerDetails,
   isVerifiedPayer,
-  getSpendingLimit,
   PayerStatus,
   PayerType,
   DIRECT_DEBIT_CONTRACTS,
@@ -26,7 +25,6 @@ export default function PayerDashboard() {
   const [status, setStatus] = useState('');
   const [payerDetails, setPayerDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
-  const [spendingLimits, setSpendingLimits] = useState<any[]>([]);
   const [payerId, setPayerId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,24 +61,6 @@ export default function PayerDashboard() {
         setPayerId(payerIdData.payerId);
       }
 
-      const currencies = [
-        { address: '0xFc0836ed63e7Fd7418EE622B172B62B827953e57', symbol: 'USDT', decimals: 6 },
-        { address: '0x3F6c2b02Dc848EB4E19a7eb24b8e43F6c3d9246D', symbol: 'USDC', decimals: 6 },
-        { address: '0x3c8A02ffbB9eF23c5D1b41e553E9E773834b9E4d', symbol: 'DAI', decimals: 18 },
-      ];
-
-      const limits = await Promise.all(
-        currencies.map(async (currency) => {
-          try {
-            const limit = await getSpendingLimit(provider, address, currency.address);
-            return { ...currency, ...limit };
-          } catch {
-            return { ...currency, dailyLimit: 0n, monthlyLimit: 0n, totalLimit: 0n, dailySpent: 0n, monthlySpent: 0n, totalSpent: 0n };
-          }
-        })
-      );
-
-      setSpendingLimits(limits);
       setIsLoading(false);
     } catch (err) {
       console.error('Error loading payer data:', err);
@@ -536,41 +516,6 @@ export default function PayerDashboard() {
               </div>
             </div>
 
-            {/* Spending Limits */}
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px'
-            }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Spending Limits</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {spendingLimits.map((limit) => (
-                  <div key={limit.address}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <span style={{ fontWeight: '600' }}>{limit.symbol}</span>
-                      <span style={{ color: '#9ca3af', fontSize: '13px' }}>
-                        {formatCurrency(limit.dailySpent, limit.decimals)} / {formatCurrency(limit.dailyLimit, limit.decimals)}
-                      </span>
-                    </div>
-                    <div style={{
-                      width: '100%',
-                      height: '6px',
-                      background: 'rgba(156, 163, 175, 0.2)',
-                      borderRadius: '3px',
-                      overflow: 'hidden'
-                    }}>
-                      <div style={{
-                        height: '100%',
-                        background: 'linear-gradient(90deg, #00d4ff 0%, #0066ff 100%)',
-                        width: limit.dailyLimit > 0n
-                          ? `${Math.min((Number(limit.dailySpent) / Number(limit.dailyLimit)) * 100, 100)}%`
-                          : '0%',
-                        transition: 'width 0.3s ease'
-                      }}></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Quick Actions */}
