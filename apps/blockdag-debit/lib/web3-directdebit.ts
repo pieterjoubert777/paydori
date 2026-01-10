@@ -45,7 +45,7 @@ export const PAYER_REGISTRY_ABI = [
   "function isRegisteredPayer(address payer) view returns (bool)",
   "function isVerifiedPayer(address payer) view returns (bool)",
   "function isActivePayer(address payer) view returns (bool)",
-  "function getPayerDetails(address payer) view returns (tuple(string name, string email, string phone, uint8 payerType, address[] preferredCurrencies, uint256 maxSpendingLimit, uint8 status, bytes32 kycDataHash, uint256 registeredAt, uint256 verifiedAt, uint256 updatedAt))",
+  "function getPayerDetails(address payer) view returns (tuple(string name, string email, string phoneNumber, uint8 payerType, string businessNumber, string taxId, address[] preferredCurrencies, uint256 defaultCreditLimit, uint8 status, bool isActive, uint256 registeredAt, uint256 verifiedAt, uint256 lastUpdatedAt, bytes32 kycDataHash))",
   "function setSpendingLimit(address currency, uint256 dailyLimit, uint256 monthlyLimit, uint256 totalLimit)",
   "function getSpendingLimit(address payer, address currency) view returns (tuple(uint256 dailyLimit, uint256 monthlyLimit, uint256 totalLimit, uint256 dailySpent, uint256 monthlySpent, uint256 totalSpent, uint256 lastDailyReset, uint256 lastMonthlyReset))",
   "function recordPayment(address payer, address currency, uint256 amount)",
@@ -465,13 +465,16 @@ export async function getPayerDetails(
     email: details[1],
     phone: details[2],
     payerType: details[3],
-    preferredCurrencies: details[4],
-    maxSpendingLimit: details[5],
-    status: details[6],
-    kycDataHash: details[7],
-    registeredAt: details[8],
-    verifiedAt: details[9],
-    updatedAt: details[10],
+    // details[4] = businessNumber (skip)
+    // details[5] = taxId (skip)
+    preferredCurrencies: details[6],  // FIXED: was 4, now 6
+    maxSpendingLimit: details[7],     // FIXED: was 5, now 7
+    status: details[8],                // FIXED: was 6, now 8
+    // details[9] = isActive (skip)
+    kycDataHash: details[13],          // FIXED: was 7, now 13
+    registeredAt: details[10],         // FIXED: was 8, now 10
+    verifiedAt: details[11],           // FIXED: was 9, now 11
+    updatedAt: details[12],            // FIXED: was 10, now 12
   };
 }
 
