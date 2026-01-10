@@ -54,6 +54,8 @@ export default function CreateMandate() {
   const [paymentDay, setPaymentDay] = useState('1');
   const [periodUnit, setPeriodUnit] = useState('1');
   const [periodType, setPeriodType] = useState<PeriodType>(PeriodType.MONTH);
+  const [dayOfWeek, setDayOfWeek] = useState('1'); // 0=Sunday, 1=Monday, etc.
+  const [firstCollectionDate, setFirstCollectionDate] = useState('');
 
   // Optional fields
   const [mandateReference, setMandateReference] = useState('');
@@ -80,6 +82,7 @@ export default function CreateMandate() {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     setStartDate(tomorrow.toISOString().split('T')[0]);
+    setFirstCollectionDate(tomorrow.toISOString().split('T')[0]);
 
     // Set default end date to 1 year from now
     const nextYear = new Date();
@@ -200,6 +203,22 @@ export default function CreateMandate() {
     try {
       const signer = await provider.getSigner();
 
+      // Determine the payment day based on period type
+      let effectivePaymentDay = 1;
+      let effectiveFirstPaymentDate = undefined;
+
+      if (periodType === PeriodType.MONTH) {
+        // Monthly: use day of month
+        effectivePaymentDay = parseInt(paymentDay);
+      } else if (periodType === PeriodType.WEEK) {
+        // Weekly: use day of week (0-6)
+        effectivePaymentDay = parseInt(dayOfWeek);
+      } else if (periodType === PeriodType.DAY || periodType === PeriodType.YEAR) {
+        // Daily or Yearly: use first collection date
+        effectiveFirstPaymentDate = new Date(firstCollectionDate);
+        effectivePaymentDay = effectiveFirstPaymentDate.getDate(); // Use day for compatibility
+      }
+
       const mandateData = {
         payee: payer, // Payee address (the business receiving payments)
         mandateType: mandateType,
@@ -209,10 +228,10 @@ export default function CreateMandate() {
         maxAmount: maxAmount || collectionAmount, // Use collection amount as max if not specified
         startDate: new Date(startDate),
         endDate: endDate ? new Date(endDate) : null,
-        paymentDay: parseInt(paymentDay),
+        paymentDay: effectivePaymentDay,
         periodUnit: parseInt(periodUnit),
         periodType: periodType,
-        firstPaymentDate: undefined, // Optional
+        firstPaymentDate: effectiveFirstPaymentDate, // Optional - used for DAY and YEAR periods
         firstPaymentAmount: undefined, // Optional
         onceOffPaymentDate: undefined, // Optional
         txType: TransactionType.TT1,
@@ -957,30 +976,8 @@ export default function CreateMandate() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 2fr', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                  Day of Month *
-                </label>
-                <input
-                  type="number"
-                  value={paymentDay}
-                  onChange={(e) => setPaymentDay(e.target.value)}
-                  className="input-field"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    background: 'rgba(10, 14, 26, 0.8)',
-                    color: 'white'
-                  }}
-                  min="1"
-                  max="31"
-                  required
-                />
-              </div>
-
+            {/* Frequency Selection */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
                   Every *
@@ -1029,8 +1026,112 @@ export default function CreateMandate() {
               </div>
             </div>
 
+            {/* Dynamic schedule fields based on period type */}
+            {periodType === PeriodType.MONTH && (
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                  Day of Month *
+                </label>
+                <input
+                  type="number"
+                  value={paymentDay}
+                  onChange={(e) => setPaymentDay(e.target.value)}
+                  className="input-field"
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    background: 'rgba(10, 14, 26, 0.8)',
+                    color: 'white'
+                  }}
+                  min="1"
+                  max="31"
+                  placeholder="e.g., 1 for 1st of the month"
+                  required
+                />
+                <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
+                  Which day of the month should the payment be collected? (1-31)
+                </div>
+              </div>
+            )}
+
+            {periodType === PeriodType.WEEK && (
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                  Day of Week *
+                </label>
+                <select
+                  value={dayOfWeek}
+                  onChange={(e) => setDayOfWeek(e.target.value)}
+                  className="input-field"
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    background: 'rgba(10, 14, 26, 0.8)',
+                    color: 'white',
+                    cursor: 'pointer'
+                  }}
+                  required
+                >
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                  <option value="0">Sunday</option>
+                </select>
+                <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
+                  Which day of the week should the payment be collected?
+                </div>
+              </div>
+            )}
+
+            {(periodType === PeriodType.DAY || periodType === PeriodType.YEAR) && (
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                  First Collection Date *
+                </label>
+                <input
+                  type="date"
+                  value={firstCollectionDate}
+                  onChange={(e) => setFirstCollectionDate(e.target.value)}
+                  className="input-field"
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    background: 'rgba(10, 14, 26, 0.8)',
+                    color: 'white'
+                  }}
+                  required
+                />
+                <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
+                  {periodType === PeriodType.DAY
+                    ? 'When should the first payment be collected? Subsequent payments will be collected every ' + periodUnit + ' day(s).'
+                    : 'When should the payment be collected each year? (e.g., January 15)'}
+                </div>
+              </div>
+            )}
+
+            {/* Preview message */}
             <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '12px', padding: '12px', background: 'rgba(6, 182, 212, 0.05)', borderRadius: '8px', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
-              💡 Customer will be charged on day <strong>{paymentDay}</strong> of every <strong>{periodUnit}</strong> {periodType === PeriodType.MONTH ? 'month(s)' : periodType === PeriodType.WEEK ? 'week(s)' : periodType === PeriodType.DAY ? 'day(s)' : 'year(s)'}
+              💡 {periodType === PeriodType.MONTH && (
+                <>Customer will be charged on day <strong>{paymentDay}</strong> of every <strong>{periodUnit}</strong> month(s)</>
+              )}
+              {periodType === PeriodType.WEEK && (
+                <>Customer will be charged every <strong>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parseInt(dayOfWeek)]}</strong> (every <strong>{periodUnit}</strong> week(s))</>
+              )}
+              {periodType === PeriodType.DAY && (
+                <>Customer will be charged every <strong>{periodUnit}</strong> day(s), starting from <strong>{firstCollectionDate || 'the first collection date'}</strong></>
+              )}
+              {periodType === PeriodType.YEAR && (
+                <>Customer will be charged once every <strong>{periodUnit}</strong> year(s) on <strong>{firstCollectionDate || 'the first collection date'}</strong></>
+              )}
             </div>
           </div>
 
