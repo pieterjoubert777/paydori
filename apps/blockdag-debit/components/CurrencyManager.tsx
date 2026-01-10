@@ -54,8 +54,6 @@ export default function CurrencyManager({
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
 
-  const addFunction = userType === 'payee' ? 'addAcceptedCurrency' : 'addPreferredCurrency';
-  const removeFunction = userType === 'payee' ? 'removeAcceptedCurrency' : 'removePreferredCurrency';
   const title = userType === 'payee' ? 'Accepted Currencies' : 'Preferred Currencies';
 
   const handleAddCurrency = async (currencyAddress: string, currencyName: string) => {
@@ -66,9 +64,22 @@ export default function CurrencyManager({
       const signer = await provider.getSigner();
       const registry = new Contract(registryAddress, registryABI, signer);
 
-      const tx = await registry[addFunction](currencyAddress);
-      setStatus(`⏳ Waiting for confirmation...`);
+      console.log(`[CurrencyManager] Adding currency for ${userType}:`, currencyAddress);
+      console.log('[CurrencyManager] Registry address:', registryAddress);
 
+      let tx;
+
+      if (userType === 'payee') {
+        // Payee: Use addAcceptedCurrency (individual function exists)
+        tx = await registry.addAcceptedCurrency(currencyAddress);
+      } else {
+        // Payer: Use updatePreferredCurrencies (no individual add function)
+        // Add the new currency to the existing array
+        const newCurrencies = [...currentCurrencies, currencyAddress];
+        tx = await registry.updatePreferredCurrencies(newCurrencies);
+      }
+
+      setStatus(`⏳ Waiting for confirmation...`);
       await tx.wait();
 
       setStatus(`✅ ${currencyName} added successfully!`);
@@ -82,11 +93,15 @@ export default function CurrencyManager({
         setStatus('❌ Transaction cancelled');
       } else if (error.message?.includes('Already accepted') || error.message?.includes('Already preferred')) {
         setStatus(`ℹ️ ${currencyName} is already in your list`);
+      } else if (error.message?.includes('Not registered')) {
+        setStatus(`❌ You must be registered as a ${userType} before managing currencies.`);
+      } else if (error.message?.includes('Not active')) {
+        setStatus(`❌ Your ${userType} account is not active. Please contact support.`);
       } else {
         setStatus(`❌ Failed to add ${currencyName}: ${error.shortMessage || error.message}`);
       }
 
-      setTimeout(() => setStatus(''), 5000);
+      setTimeout(() => setStatus(''), 8000);
     } finally {
       setIsLoading(false);
     }
@@ -104,9 +119,21 @@ export default function CurrencyManager({
       const signer = await provider.getSigner();
       const registry = new Contract(registryAddress, registryABI, signer);
 
-      const tx = await registry[removeFunction](currencyAddress);
-      setStatus(`⏳ Waiting for confirmation...`);
+      let tx;
 
+      if (userType === 'payee') {
+        // Payee: Use removeAcceptedCurrency (individual function exists)
+        tx = await registry.removeAcceptedCurrency(currencyAddress);
+      } else {
+        // Payer: Use updatePreferredCurrencies (no individual remove function)
+        // Remove the currency from the existing array
+        const newCurrencies = currentCurrencies.filter(
+          curr => curr.toLowerCase() !== currencyAddress.toLowerCase()
+        );
+        tx = await registry.updatePreferredCurrencies(newCurrencies);
+      }
+
+      setStatus(`⏳ Waiting for confirmation...`);
       await tx.wait();
 
       setStatus(`✅ ${currencyName} removed successfully!`);
@@ -118,6 +145,8 @@ export default function CurrencyManager({
 
       if (error.message?.includes('user rejected') || error.code === 'ACTION_REJECTED') {
         setStatus('❌ Transaction cancelled');
+      } else if (error.message?.includes('Need at least one currency')) {
+        setStatus(`❌ Cannot remove ${currencyName}: You must have at least one currency`);
       } else {
         setStatus(`❌ Failed to remove ${currencyName}: ${error.shortMessage || error.message}`);
       }
