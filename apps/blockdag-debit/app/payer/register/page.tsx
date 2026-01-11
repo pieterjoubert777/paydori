@@ -8,40 +8,45 @@ import { registerPayer } from '@/lib/web3-directdebit';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import { registerPayerID, getPayerByAddress } from '@/lib/id-system';
 
+// Supported currencies: widely-used, widely-understood, low-fee tokens on Base
+// Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
 const SUPPORTED_CURRENCIES = [
+  {
+    name: 'Ethereum',
+    symbol: 'WETH',
+    displayName: 'ETH',  // Display as ETH for simplicity
+    address: '0x4200000000000000000000000000000000000006', // Canonical wETH on Base
+    decimals: 18,
+    icon: '⟠',
+    description: 'Native ETH (auto-wrapped for payments)',
+  },
   {
     name: 'USD Coin',
     symbol: 'USDC',
-    address: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', // Official USDC on Base Sepolia
+    displayName: 'USDC',
+    address: '0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE',
     decimals: 6,
     icon: '💵',
     description: 'Recommended for stable recurring payments',
     recommended: true,
   },
   {
+    name: 'Dai Stablecoin',
+    symbol: 'DAI',
+    displayName: 'DAI',
+    address: '0x4BBe9439A8Bb3D2E4762e4163885e2506113A407',
+    decimals: 18,
+    icon: '💰',
+    description: 'Decentralized stablecoin',
+  },
+  {
     name: 'Tether',
     symbol: 'USDT',
-    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18', // Mock USDT on Base Sepolia (checksummed)
+    displayName: 'USDT',
+    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18',
     decimals: 6,
-    icon: '💵',
+    icon: '💲',
     description: 'Widely used stablecoin',
-  },
-  {
-    name: 'Ethereum',
-    symbol: 'ETH',
-    address: '0x4200000000000000000000000000000000000006', // WETH on Base (abstracted)
-    decimals: 18,
-    icon: '⟠',
-    description: 'Native ETH (auto-wrapped for payments)',
-    isNative: true,
-  },
-  {
-    name: 'Dai',
-    symbol: 'DAI',
-    address: '0x7683022d84F726a96c4A6611cD31DBf5409c0Ac9', // Mock DAI on Base Sepolia (checksummed)
-    decimals: 18,
-    icon: '💵',
-    description: 'Decentralized stablecoin',
   },
 ];
 
@@ -631,7 +636,7 @@ export default function RegisterPayer() {
                               marginBottom: '4px',
                               color: preferredCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
                             }}>
-                              {currency.symbol}
+                              {currency.displayName}
                             </div>
                             <div style={{ fontSize: '11px', color: '#9ca3af' }}>{currency.name}</div>
                           </button>

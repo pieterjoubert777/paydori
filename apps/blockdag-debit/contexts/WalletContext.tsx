@@ -33,17 +33,56 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     console.log('[WalletContext] showWalletSelector changed to:', showWalletSelector);
   }, [showWalletSelector]);
 
-  // Listen for account changes and network changes only
+  // Auto-reconnect on page load if user was previously connected
   useEffect(() => {
-    // DO NOT auto-connect on page load - user must explicitly click connect button
+    const autoReconnect = async () => {
+      if (typeof window === 'undefined' || !window.ethereum) return;
 
+      // Check if user was previously connected
+      const savedWalletType = localStorage.getItem('connectedWalletType') as WalletType | null;
+      if (!savedWalletType) {
+        console.log('[WalletContext] No saved wallet type, skipping auto-reconnect');
+        return;
+      }
+
+      console.log('[WalletContext] Found saved wallet type:', savedWalletType);
+
+      try {
+        // Check if wallet is already connected (has permissions)
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+
+        if (accounts && accounts.length > 0) {
+          console.log('[WalletContext] Wallet already connected, auto-reconnecting...');
+          // Silently reconnect without showing modal
+          const { address: addr, provider: prov } = await connectWalletSpecific(savedWalletType);
+          setAddress(addr);
+          setProvider(prov);
+          setConnectedWalletType(savedWalletType);
+          console.log('[WalletContext] Auto-reconnect successful:', addr);
+        } else {
+          console.log('[WalletContext] No accounts available, clearing saved wallet type');
+          localStorage.removeItem('connectedWalletType');
+        }
+      } catch (err) {
+        console.log('[WalletContext] Auto-reconnect failed:', err);
+        localStorage.removeItem('connectedWalletType');
+      }
+    };
+
+    autoReconnect();
+  }, []);
+
+  // Listen for account changes and network changes
+  useEffect(() => {
     // Listen for account changes
     if (typeof window !== 'undefined' && window.ethereum) {
       const handleAccountsChanged = (accounts: string[]) => {
         if (accounts.length === 0) {
-          // User disconnected
+          // User disconnected from wallet
           setAddress(null);
           setProvider(null);
+          setConnectedWalletType(null);
+          localStorage.removeItem('connectedWalletType');
         } else {
           // User switched accounts
           setAddress(accounts[0]);
@@ -89,7 +128,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       console.log('[WalletContext] Connection successful:', addr);
       setAddress(addr);
       setProvider(prov);
-      setConnectedWalletType(walletType); // Store which wallet was used
+      setConnectedWalletType(walletType);
+      // Save wallet type to localStorage for auto-reconnect on page refresh
+      localStorage.setItem('connectedWalletType', walletType);
     } catch (err: any) {
       console.log('[WalletContext] Connection error caught:', err);
 
@@ -122,6 +163,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setProvider(null);
     setConnectedWalletType(null);
     setError(null);
+    // Clear saved wallet type so we don't auto-reconnect
+    localStorage.removeItem('connectedWalletType');
   };
 
   const switchNetwork = async () => {

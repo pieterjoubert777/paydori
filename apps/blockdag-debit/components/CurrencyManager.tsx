@@ -12,7 +12,16 @@ interface CurrencyManagerProps {
   onUpdate: () => void; // Callback to refresh parent data
 }
 
+// Supported currencies: widely-used, widely-understood, low-fee tokens on Base
+// Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
 const SUPPORTED_CURRENCIES = [
+  {
+    name: 'Ethereum',
+    symbol: 'WETH',
+    address: '0x4200000000000000000000000000000000000006', // Canonical wETH on Base
+    icon: '⟠',
+    displayName: 'ETH'  // Display as ETH for simplicity
+  },
   {
     name: 'USD Coin',
     symbol: 'USDC',
@@ -33,13 +42,6 @@ const SUPPORTED_CURRENCIES = [
     address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18',
     icon: '💲',
     displayName: 'USDT'
-  },
-  {
-    name: 'USD Base Coin',
-    symbol: 'USDbC',
-    address: '0xfDd62342b004AfA5456e8f08CB704238ecaa8d69',
-    icon: '🔵',
-    displayName: 'USDbC'
   },
 ];
 
@@ -104,12 +106,15 @@ export default function CurrencyManager({
       // Wait a moment for blockchain state to update, then refresh
       setIsRefreshing(true);
       setTimeout(async () => {
-        console.log('[CurrencyManager] Refreshing data after ADD (1.5s delay)...');
-        await onUpdate();
+        console.log('[CurrencyManager] Refreshing data after ADD (2s delay)...');
+        try {
+          await onUpdate();
+          console.log('[CurrencyManager] Data refresh complete after ADD');
+        } catch (err) {
+          console.error('[CurrencyManager] Error during refresh:', err);
+        }
         setIsRefreshing(false);
-        console.log('[CurrencyManager] Data refresh complete after ADD');
-        console.log('[CurrencyManager] Currencies after refresh:', currentCurrencies);
-      }, 1500);
+      }, 2000);
 
       setTimeout(() => setStatus(''), 5000);
     } catch (error: any) {
@@ -168,11 +173,15 @@ export default function CurrencyManager({
       // Wait a moment for blockchain state to update, then refresh
       setIsRefreshing(true);
       setTimeout(async () => {
-        console.log('[CurrencyManager] Refreshing data...');
-        await onUpdate();
+        console.log('[CurrencyManager] Refreshing data after REMOVE (2s delay)...');
+        try {
+          await onUpdate();
+          console.log('[CurrencyManager] Data refresh complete after REMOVE');
+        } catch (err) {
+          console.error('[CurrencyManager] Error during refresh:', err);
+        }
         setIsRefreshing(false);
-        console.log('[CurrencyManager] Data refreshed');
-      }, 1500);
+      }, 2000);
 
       setTimeout(() => setStatus(''), 5000);
     } catch (error: any) {

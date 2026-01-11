@@ -11,24 +11,43 @@ import {
   isVerifiedPayee,
   getPayeeDetails,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress, getPayerByAddress, registerMandateID } from '@/lib/id-system';
+import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandateID } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
-// Base Sepolia test tokens
+// Supported currencies: widely-used, widely-understood, low-fee tokens on Base
+// Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
 const SUPPORTED_CURRENCIES = [
+  {
+    displayName: 'Ethereum',
+    symbol: 'WETH',
+    address: '0x4200000000000000000000000000000000000006', // Canonical wETH on Base
+    decimals: 18,
+    icon: '⟠',
+    userDisplayName: 'ETH',  // Display as ETH for simplicity
+  },
   {
     displayName: 'USD Coin',
     symbol: 'USDC',
     address: '0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE',
     decimals: 6,
     icon: '💵',
+    userDisplayName: 'USDC',
+  },
+  {
+    displayName: 'Dai Stablecoin',
+    symbol: 'DAI',
+    address: '0x4BBe9439A8Bb3D2E4762e4163885e2506113A407',
+    decimals: 18,
+    icon: '💰',
+    userDisplayName: 'DAI',
   },
   {
     displayName: 'Tether',
     symbol: 'USDT',
-    address: '0x0000000000000000000000000000000000000001', // TODO: Deploy
+    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18',
     decimals: 6,
-    icon: '💵',
+    icon: '💲',
+    userDisplayName: 'USDT',
   },
 ];
 
@@ -64,11 +83,13 @@ export default function CreateMandate() {
   // Payee verification status
   const [isPayeeVerified, setIsPayeeVerified] = useState(false);
   const [payeeInfo, setPayeeInfo] = useState<any>(null);
+  const [payeeCurrencies, setPayeeCurrencies] = useState<typeof SUPPORTED_CURRENCIES>([]);
 
   // IDs
   const [payeeId, setPayeeId] = useState<string | null>(null);
   const [payerId, setPayerId] = useState<string | null>(null);
   const [payerLookupError, setPayerLookupError] = useState<string>('');
+  const [resolvedPayerAddress, setResolvedPayerAddress] = useState<string>('');
 
   // Success state
   const [createdMandateAddress, setCreatedMandateAddress] = useState<string | null>(null);
@@ -99,30 +120,67 @@ export default function CreateMandate() {
     }
   }, [address, provider]);
 
-  // Fetch payer ID when payer address changes
+  // Filter currencies based on payee's accepted currencies
+  useEffect(() => {
+    if (payeeInfo && payeeInfo.acceptedCurrencies && payeeInfo.acceptedCurrencies.length > 0) {
+      const filtered = SUPPORTED_CURRENCIES.filter(curr =>
+        payeeInfo.acceptedCurrencies.some(
+          (addr: string) => addr.toLowerCase() === curr.address.toLowerCase()
+        )
+      );
+      setPayeeCurrencies(filtered);
+      // Clear any previously selected currencies that are no longer valid
+      setAllowedCurrencies(prev =>
+        prev.filter(addr => filtered.some(c => c.address.toLowerCase() === addr.toLowerCase()))
+      );
+    } else {
+      setPayeeCurrencies([]);
+    }
+  }, [payeeInfo]);
+
+  // Fetch payer ID when payer input changes (handles both PAY-ID and wallet address)
   useEffect(() => {
     if (!payer) {
       setPayerId(null);
+      setResolvedPayerAddress('');
       setPayerLookupError('');
       return;
     }
 
-    // Validate ethereum address format
-    if (!payer.match(/^0x[a-fA-F0-9]{40}$/)) {
-      setPayerId(null);
-      setPayerLookupError('');
+    // Check if PAY-ID format (PAY-XXXXXX)
+    if (payer.match(/^PAY-\d{6}$/i)) {
+      const payerData = getPayerById(payer.toUpperCase());
+      if (payerData) {
+        setPayerId(payer.toUpperCase());
+        setResolvedPayerAddress(payerData.address);
+        setPayerLookupError('');
+      } else {
+        setPayerId(null);
+        setResolvedPayerAddress('');
+        setPayerLookupError('⚠️ Payer ID not found. Please check the ID and try again.');
+      }
       return;
     }
 
-    // Look up payer ID
-    const payerData = getPayerByAddress(payer);
-    if (payerData) {
-      setPayerId(payerData.payerId);
-      setPayerLookupError('');
-    } else {
-      setPayerId(null);
-      setPayerLookupError('⚠️ Customer not registered yet. They can still use this mandate after registering.');
+    // Check if wallet address format
+    if (payer.match(/^0x[a-fA-F0-9]{40}$/)) {
+      setResolvedPayerAddress(payer);
+      // Look up payer ID
+      const payerData = getPayerByAddress(payer);
+      if (payerData) {
+        setPayerId(payerData.payerId);
+        setPayerLookupError('');
+      } else {
+        setPayerId(null);
+        setPayerLookupError('⚠️ Customer not registered yet. They can still use this mandate after registering.');
+      }
+      return;
     }
+
+    // Invalid format - partial entry or typo
+    setPayerId(null);
+    setResolvedPayerAddress('');
+    setPayerLookupError('');
   }, [payer]);
 
   useEffect(() => {
@@ -197,6 +255,11 @@ export default function CreateMandate() {
       return;
     }
 
+    if (!resolvedPayerAddress) {
+      setStatus('Please enter a valid payer wallet address or Payer ID (PAY-XXXXXX)');
+      return;
+    }
+
     setIsLoading(true);
     setStatus('Creating mandate...');
 
@@ -248,7 +311,7 @@ export default function CreateMandate() {
           registerMandateID({
             mandateAddress,
             mandateReference,
-            payerAddress: payer,
+            payerAddress: resolvedPayerAddress,
             payeeAddress: address,
           });
           console.log('✅ Mandate registered in ID system');
@@ -263,6 +326,7 @@ export default function CreateMandate() {
 
       // Reset form
       setPayer('');
+      setResolvedPayerAddress('');
       setCollectionAmount('');
       setMaxAmount('');
       setAllowedCurrencies([]);
@@ -728,7 +792,7 @@ export default function CreateMandate() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                  Payer (Customer) Wallet Address *
+                  Payer (Customer) *
                 </label>
                 <input
                   type="text"
@@ -744,10 +808,33 @@ export default function CreateMandate() {
                     color: 'white',
                     fontFamily: 'monospace'
                   }}
-                  placeholder="0x..."
+                  placeholder="0x... or PAY-000001"
                   required
                 />
-                {payerId && (
+                {/* Show resolved address when PAY-ID is used */}
+                {resolvedPayerAddress && payer.match(/^PAY-\d{6}$/i) && (
+                  <div style={{
+                    marginTop: '8px',
+                    padding: '8px 12px',
+                    background: 'rgba(0, 212, 255, 0.1)',
+                    border: '1px solid rgba(0, 212, 255, 0.3)',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Resolved Address:</span>
+                    <span style={{
+                      fontFamily: 'monospace',
+                      fontSize: '12px',
+                      color: '#00d4ff'
+                    }}>
+                      {resolvedPayerAddress.slice(0, 10)}...{resolvedPayerAddress.slice(-8)}
+                    </span>
+                  </div>
+                )}
+                {/* Show Customer ID when wallet address is used */}
+                {payerId && !payer.match(/^PAY-\d{6}$/i) && (
                   <div style={{
                     marginTop: '8px',
                     padding: '8px 12px',
@@ -784,7 +871,7 @@ export default function CreateMandate() {
                   </div>
                 )}
                 <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
-                  Customer's wallet address
+                  Enter wallet address (0x...) or Payer ID (PAY-XXXXXX)
                 </div>
               </div>
             </div>
@@ -870,15 +957,50 @@ export default function CreateMandate() {
             </div>
           </div>
 
-          {/* Section 3: Accepted Currencies */}
+          {/* Section 3: Payment Currency (Payee's receive currency) */}
           <div style={{ marginBottom: '32px', paddingTop: '24px', borderTop: '1px solid rgba(156, 163, 175, 0.2)' }}>
             <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="token-icon" style={{ width: '28px', height: '28px', fontSize: '14px' }}>3</span>
-              Accepted Currencies
+              Payment Currency
             </h3>
+            <p style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '16px' }}>
+              Select the currency in which you will receive payments. Only currencies you've configured in your dashboard are shown.
+            </p>
 
+            {payeeCurrencies.length === 0 ? (
+              <div style={{
+                padding: '24px',
+                borderRadius: '12px',
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid rgba(255, 152, 0, 0.3)',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '32px', marginBottom: '12px' }}>⚠️</div>
+                <div style={{ fontSize: '14px', color: '#ffb74d', marginBottom: '8px', fontWeight: '500' }}>
+                  No Currencies Configured
+                </div>
+                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '16px' }}>
+                  Please configure your accepted currencies in the Payee Dashboard first.
+                </div>
+                <a
+                  href="/payee/dashboard"
+                  className="btn-primary"
+                  style={{
+                    display: 'inline-block',
+                    padding: '10px 20px',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    textDecoration: 'none',
+                    color: 'white'
+                  }}
+                >
+                  Go to Dashboard
+                </a>
+              </div>
+            ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-              {SUPPORTED_CURRENCIES.map((currency) => (
+              {payeeCurrencies.map((currency) => (
                 <button
                   key={currency.address}
                   type="button"
@@ -909,20 +1031,21 @@ export default function CreateMandate() {
                         color: allowedCurrencies.includes(currency.address) ? '#00d4ff' : 'white',
                         marginBottom: '2px'
                       }}>
-                        {currency.displayName}
+                        {currency.userDisplayName || currency.displayName}
                       </div>
                       <div style={{
                         fontSize: '10px',
                         color: '#9ca3af',
                         fontWeight: '500'
                       }}>
-                        {currency.symbol}
+                        {currency.displayName}
                       </div>
                     </div>
                   </div>
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           {/* Section 4: Schedule */}

@@ -12,10 +12,19 @@ import {
   PayerType,
   DIRECT_DEBIT_CONTRACTS,
   PAYER_REGISTRY_ABI,
+  getPayerMandates,
+  getMandateDetails,
+  authorizeMandate,
+  cancelMandate,
+  MandateStatus,
+  MandateDetails,
+  PeriodType,
+  formatPeriodType,
 } from '@/lib/web3-directdebit';
-import { getPayerByAddress } from '@/lib/id-system';
+import { getPayerByAddress, getPayeeByAddress } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
+import CurrencyPriorityManager from '@/components/CurrencyPriorityManager';
 
 export default function PayerDashboard() {
   const router = useRouter();
@@ -28,6 +37,12 @@ export default function PayerDashboard() {
   const [payerId, setPayerId] = useState<string | null>(null);
   const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Mandate states
+  const [allMandates, setAllMandates] = useState<(MandateDetails & { address: string })[]>([]);
+  const [loadingMandates, setLoadingMandates] = useState(false);
+  const [processingMandate, setProcessingMandate] = useState<string | null>(null);
+  const [mandateError, setMandateError] = useState<string>('');
 
   useEffect(() => {
     if (address && provider) {
@@ -85,6 +100,130 @@ export default function PayerDashboard() {
       setIsLoading(false);
     }
   };
+
+  // Load mandates for the payer
+  const loadMandates = async () => {
+    if (!provider || !address) return;
+
+    setLoadingMandates(true);
+    setMandateError('');
+
+    try {
+      const mandateAddresses = await getPayerMandates(provider, address);
+      console.log('[PayerDashboard] Found mandate addresses:', mandateAddresses);
+
+      if (mandateAddresses.length === 0) {
+        setAllMandates([]);
+        setLoadingMandates(false);
+        return;
+      }
+
+      const mandatesWithDetails = await Promise.all(
+        mandateAddresses.map(async (addr) => {
+          try {
+            const details = await getMandateDetails(provider, addr);
+            return { ...details, address: addr };
+          } catch (err) {
+            console.error(`Error loading mandate ${addr}:`, err);
+            return null;
+          }
+        })
+      );
+
+      // Filter out null results and set mandates
+      const validMandates = mandatesWithDetails.filter((m): m is (MandateDetails & { address: string }) => m !== null);
+      setAllMandates(validMandates);
+      console.log('[PayerDashboard] Loaded mandates:', validMandates);
+    } catch (err) {
+      console.error('Error loading mandates:', err);
+      setMandateError('Failed to load mandates');
+    } finally {
+      setLoadingMandates(false);
+    }
+  };
+
+  // Load mandates when address/provider changes
+  useEffect(() => {
+    if (address && provider && payerDetails) {
+      loadMandates();
+    }
+  }, [address, provider, payerDetails]);
+
+  // Approve mandate handler
+  const handleApproveMandate = async (mandateAddress: string) => {
+    if (!signer) {
+      setMandateError('Wallet not connected');
+      return;
+    }
+
+    setProcessingMandate(mandateAddress);
+    setMandateError('');
+
+    try {
+      await authorizeMandate(signer, mandateAddress);
+      setStatus('Mandate approved successfully!');
+      setTimeout(() => setStatus(''), 3000);
+      // Reload mandates to reflect the change
+      await loadMandates();
+    } catch (err: any) {
+      console.error('Error approving mandate:', err);
+      setMandateError(err.message || 'Failed to approve mandate');
+    } finally {
+      setProcessingMandate(null);
+    }
+  };
+
+  // Reject (cancel) mandate handler
+  const handleRejectMandate = async (mandateAddress: string) => {
+    if (!signer) {
+      setMandateError('Wallet not connected');
+      return;
+    }
+
+    if (!confirm('Are you sure you want to reject this mandate? This action cannot be undone.')) {
+      return;
+    }
+
+    setProcessingMandate(mandateAddress);
+    setMandateError('');
+
+    try {
+      await cancelMandate(signer, mandateAddress);
+      setStatus('Mandate rejected successfully!');
+      setTimeout(() => setStatus(''), 3000);
+      // Reload mandates to reflect the change
+      await loadMandates();
+    } catch (err: any) {
+      console.error('Error rejecting mandate:', err);
+      setMandateError(err.message || 'Failed to reject mandate');
+    } finally {
+      setProcessingMandate(null);
+    }
+  };
+
+  // Helper to format amount from bigint (8 decimals for fiat)
+  const formatFiatAmount = (amount: bigint): string => {
+    return parseFloat(ethers.formatUnits(amount, 8)).toFixed(2);
+  };
+
+  // Helper to format date from bigint timestamp
+  const formatDate = (timestamp: bigint): string => {
+    if (timestamp === 0n) return 'N/A';
+    return new Date(Number(timestamp) * 1000).toLocaleDateString();
+  };
+
+  // Helper to get payee display info
+  const getPayeeInfo = (payeeAddress: string): { id: string | null; shortAddress: string } => {
+    const payee = getPayeeByAddress(payeeAddress);
+    return {
+      id: payee?.payeeId || null,
+      shortAddress: `${payeeAddress.slice(0, 6)}...${payeeAddress.slice(-4)}`
+    };
+  };
+
+  // Filter mandates by status
+  const pendingMandates = allMandates.filter(m => m.status === MandateStatus.PENDING);
+  const activeMandates = allMandates.filter(m => m.status === MandateStatus.ACTIVE);
 
   const handleDisconnect = () => {
     setPayerDetails(null);
@@ -392,6 +531,7 @@ export default function PayerDashboard() {
                     onClick={() => {
                       disconnect();
                       setShowDisconnectMenu(false);
+                      router.push('/');
                     }}
                     style={{
                       width: '100%',
@@ -593,14 +733,16 @@ export default function PayerDashboard() {
             marginBottom: '24px'
           }}>
             {[
-              { label: 'Active Mandates', value: '0', icon: '📄', color: '#06b6d4' },
-              { label: 'Upcoming Payments', value: '0', icon: '📅', color: '#00ff88' },
+              { label: 'Active Mandates', value: String(activeMandates.length), icon: '📄', color: '#06b6d4' },
+              { label: 'Pending Approvals', value: String(pendingMandates.length), icon: '⏳', color: '#facc15', highlight: pendingMandates.length > 0 },
               { label: 'This Month', value: '$0.00', icon: '💰', color: '#3b82f6' },
               { label: 'Success Rate', value: '--', icon: '📊', color: '#8b5cf6' }
             ].map((stat, idx) => (
               <div key={idx} className="glass-card" style={{
                 padding: '20px',
-                borderRadius: '12px'
+                borderRadius: '12px',
+                border: stat.highlight ? '1px solid rgba(250, 204, 21, 0.4)' : undefined,
+                background: stat.highlight ? 'rgba(250, 204, 21, 0.05)' : undefined
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ color: '#9ca3af', fontSize: '13px' }}>{stat.label}</span>
@@ -620,30 +762,348 @@ export default function PayerDashboard() {
             ))}
           </div>
 
-          {/* Main Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '24px'
-          }}>
-            {/* Mandates */}
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px'
+          {/* Mandate Error Display */}
+          {mandateError && (
+            <div className="slide-in" style={{
+              marginBottom: '16px',
+              padding: '12px 16px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '12px',
+              color: '#fca5a5',
+              fontSize: '14px'
             }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Active Mandates</h3>
+              {mandateError}
+            </div>
+          )}
+
+          {/* Status Success Message */}
+          {status && (
+            <div className="slide-in" style={{
+              marginBottom: '16px',
+              padding: '12px 16px',
+              background: 'rgba(0, 255, 136, 0.1)',
+              border: '1px solid rgba(0, 255, 136, 0.3)',
+              borderRadius: '12px',
+              color: '#00ff88',
+              fontSize: '14px'
+            }}>
+              {status}
+            </div>
+          )}
+
+          {/* Pending Mandates Section */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px',
+            marginBottom: '24px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
+                Pending Approvals
+                {pendingMandates.length > 0 && (
+                  <span style={{
+                    marginLeft: '8px',
+                    padding: '2px 8px',
+                    background: 'rgba(250, 204, 21, 0.2)',
+                    border: '1px solid rgba(250, 204, 21, 0.4)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: '#facc15'
+                  }}>
+                    {pendingMandates.length}
+                  </span>
+                )}
+              </h3>
+              <button
+                onClick={loadMandates}
+                disabled={loadingMandates}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  color: '#9ca3af',
+                  cursor: loadingMandates ? 'wait' : 'pointer'
+                }}
+              >
+                {loadingMandates ? 'Loading...' : 'Refresh'}
+              </button>
+            </div>
+
+            {loadingMandates ? (
+              <div style={{ textAlign: 'center', padding: '32px 16px' }}>
+                <div className="animate-pulse-slow" style={{ fontSize: '32px', marginBottom: '12px' }}>⏳</div>
+                <p style={{ color: '#9ca3af', fontSize: '14px' }}>Loading mandates...</p>
+              </div>
+            ) : pendingMandates.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '32px 16px' }}>
                 <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
-                  No mandates to approve yet
+                <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>
+                  No pending mandates
                 </p>
                 <p style={{ color: '#6b7280', fontSize: '12px', fontStyle: 'italic' }}>
                   Businesses create mandates which you can approve here
                 </p>
               </div>
-            </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {pendingMandates.map((mandate) => {
+                  const payeeInfo = getPayeeInfo(mandate.payee);
+                  const isProcessing = processingMandate === mandate.address;
 
+                  return (
+                    <div
+                      key={mandate.address}
+                      style={{
+                        padding: '20px',
+                        borderRadius: '12px',
+                        background: 'rgba(255, 255, 255, 0.02)',
+                        border: '1px solid rgba(250, 204, 21, 0.2)'
+                      }}
+                    >
+                      {/* Header: Payee info + Status */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '10px',
+                            background: 'linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 'bold',
+                            fontSize: '16px'
+                          }}>
+                            {payeeInfo.id ? payeeInfo.id.charAt(4) : 'B'}
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '14px', fontWeight: '500', marginBottom: '2px' }}>
+                              From: {payeeInfo.shortAddress}
+                            </div>
+                            {payeeInfo.id && (
+                              <div style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                padding: '2px 8px',
+                                background: 'rgba(0, 212, 255, 0.1)',
+                                border: '1px solid rgba(0, 212, 255, 0.3)',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                color: '#00d4ff',
+                                fontFamily: 'monospace'
+                              }}>
+                                {payeeInfo.id}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '4px 12px',
+                          background: 'rgba(250, 204, 21, 0.2)',
+                          border: '1px solid rgba(250, 204, 21, 0.4)',
+                          borderRadius: '12px',
+                          fontSize: '12px',
+                          fontWeight: '500',
+                          color: '#facc15'
+                        }}>
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#facc15' }}></span>
+                          PENDING
+                        </span>
+                      </div>
+
+                      {/* Mandate Details */}
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                        gap: '12px',
+                        marginBottom: '16px',
+                        padding: '12px',
+                        background: 'rgba(0, 0, 0, 0.2)',
+                        borderRadius: '8px'
+                      }}>
+                        <div>
+                          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Reference</div>
+                          <div style={{ fontSize: '13px', fontFamily: 'monospace', color: '#9ca3af' }}>
+                            {mandate.mandateReference.length > 20
+                              ? mandate.mandateReference.slice(0, 20) + '...'
+                              : mandate.mandateReference}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Amount</div>
+                          <div style={{ fontSize: '13px', fontWeight: '600', color: '#00ff88' }}>
+                            ${formatFiatAmount(mandate.collectionAmount)} {mandate.baseCurrency}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Frequency</div>
+                          <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                            {formatPeriodType(mandate.periodType)}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Duration</div>
+                          <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                            {formatDate(mandate.startDate)} - {formatDate(mandate.endDate)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <button
+                          onClick={() => handleApproveMandate(mandate.address)}
+                          disabled={isProcessing}
+                          style={{
+                            flex: 1,
+                            padding: '12px 20px',
+                            borderRadius: '10px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            background: isProcessing ? 'rgba(0, 255, 136, 0.2)' : 'linear-gradient(135deg, #00ff88 0%, #00cc6a 100%)',
+                            border: 'none',
+                            color: isProcessing ? '#00ff88' : '#000',
+                            cursor: isProcessing ? 'wait' : 'pointer',
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          {isProcessing ? 'Processing...' : 'Approve'}
+                        </button>
+                        <button
+                          onClick={() => handleRejectMandate(mandate.address)}
+                          disabled={isProcessing}
+                          style={{
+                            flex: 1,
+                            padding: '12px 20px',
+                            borderRadius: '10px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            background: 'transparent',
+                            border: '1px solid rgba(239, 68, 68, 0.5)',
+                            color: '#ef4444',
+                            cursor: isProcessing ? 'not-allowed' : 'pointer',
+                            opacity: isProcessing ? 0.5 : 1,
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {/* Active Mandates Section */}
+          {activeMandates.length > 0 && (
+            <div className="glass-card" style={{
+              padding: '24px',
+              borderRadius: '16px',
+              marginBottom: '24px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>
+                Active Mandates
+                <span style={{
+                  marginLeft: '8px',
+                  padding: '2px 8px',
+                  background: 'rgba(0, 255, 136, 0.2)',
+                  border: '1px solid rgba(0, 255, 136, 0.4)',
+                  borderRadius: '12px',
+                  fontSize: '12px',
+                  color: '#00ff88'
+                }}>
+                  {activeMandates.length}
+                </span>
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {activeMandates.map((mandate) => {
+                  const payeeInfo = getPayeeInfo(mandate.payee);
+
+                  return (
+                    <div
+                      key={mandate.address}
+                      style={{
+                        padding: '16px',
+                        borderRadius: '10px',
+                        background: 'rgba(255, 255, 255, 0.02)',
+                        border: '1px solid rgba(0, 255, 136, 0.2)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '16px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          background: 'linear-gradient(135deg, #00ff88 0%, #06b6d4 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 'bold',
+                          fontSize: '14px',
+                          flexShrink: 0
+                        }}>
+                          {payeeInfo.id ? payeeInfo.id.charAt(4) : 'B'}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: '500', marginBottom: '2px' }}>
+                            {payeeInfo.shortAddress}
+                            {payeeInfo.id && (
+                              <span style={{ marginLeft: '8px', color: '#00d4ff', fontSize: '11px' }}>
+                                {payeeInfo.id}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                            ${formatFiatAmount(mandate.collectionAmount)} {mandate.baseCurrency} / {formatPeriodType(mandate.periodType)}
+                          </div>
+                        </div>
+                      </div>
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '4px 10px',
+                        background: 'rgba(0, 255, 136, 0.2)',
+                        border: '1px solid rgba(0, 255, 136, 0.4)',
+                        borderRadius: '10px',
+                        fontSize: '11px',
+                        fontWeight: '500',
+                        color: '#00ff88',
+                        flexShrink: 0
+                      }}>
+                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#00ff88' }}></span>
+                        ACTIVE
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <Link
+                href="/mandates"
+                style={{
+                  display: 'inline-block',
+                  marginTop: '16px',
+                  fontSize: '13px',
+                  color: '#06b6d4',
+                  textDecoration: 'none'
+                }}
+              >
+                View all mandates →
+              </Link>
+            </div>
+          )}
 
           {/* Quick Actions */}
           <div className="glass-card" style={{
@@ -670,23 +1130,25 @@ export default function PayerDashboard() {
               >
                 📋 View Approved Mandates
               </Link>
-              <div
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="glass-card"
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
                   display: 'block',
                   textAlign: 'center',
-                  color: '#6b7280',
+                  color: pendingMandates.length > 0 ? '#facc15' : '#6b7280',
                   fontWeight: '500',
                   fontSize: '14px',
-                  cursor: 'not-allowed',
-                  opacity: 0.6
+                  cursor: 'pointer',
+                  border: pendingMandates.length > 0 ? '1px solid rgba(250, 204, 21, 0.3)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  background: pendingMandates.length > 0 ? 'rgba(250, 204, 21, 0.05)' : 'transparent',
+                  width: '100%'
                 }}
-                title="Coming soon - Approve pending mandates"
               >
-                ✅ Pending Approvals (Coming Soon)
-              </div>
+                ⏳ Pending Approvals {pendingMandates.length > 0 ? `(${pendingMandates.length})` : ''}
+              </button>
               <Link
                 href="/payments"
                 className="glass-card"
@@ -711,6 +1173,18 @@ export default function PayerDashboard() {
             <CurrencyManager
               userType="payer"
               currentCurrencies={payerDetails.preferredCurrencies || []}
+              registryAddress={DIRECT_DEBIT_CONTRACTS.PayerRegistry}
+              registryABI={PAYER_REGISTRY_ABI}
+              provider={provider}
+              onUpdate={loadPayerData}
+            />
+          )}
+
+          {/* Currency Priority Ordering */}
+          {payerDetails && address && payerDetails.preferredCurrencies?.length > 1 && (
+            <CurrencyPriorityManager
+              currentCurrencies={payerDetails.preferredCurrencies || []}
+              walletAddress={address}
               registryAddress={DIRECT_DEBIT_CONTRACTS.PayerRegistry}
               registryABI={PAYER_REGISTRY_ABI}
               provider={provider}

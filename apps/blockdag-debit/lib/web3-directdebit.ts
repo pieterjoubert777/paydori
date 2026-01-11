@@ -9,10 +9,11 @@ export const DIRECT_DEBIT_CONTRACTS = {
   DirectDebitRegistry: "0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc",
   AutoSwapPaymentQueue: "0xe8017456FE3e4E9be33B5b6cC4FaA4148Eaf60Ba",
 
-  // Test Tokens
+  // Supported Tokens (widely-used, low-fee on Base)
+  WETH: "0x4200000000000000000000000000000000000006", // Canonical wETH on Base (displayed as ETH)
   USDC: "0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE",
   DAI: "0x4BBe9439A8Bb3D2E4762e4163885e2506113A407",
-  USDbC: "0xfDd62342b004AfA5456e8f08CB704238ecaa8d69",
+  USDT: "0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18",
 };
 
 // ABIs
@@ -326,20 +327,37 @@ export async function getPayeeDetails(
     provider
   );
 
-  const details = await registry.getPayeeDetails(payeeAddress);
+  try {
+    const details = await registry.getPayeeDetails(payeeAddress);
 
-  return {
-    legalName: details[0],
-    businessNumber: details[1],
-    creditorSchemeId: details[2],
-    contactEmail: details[3],
-    acceptedCurrencies: details[4],
-    isVerified: details[5],
-    isActive: details[6],
-    registeredAt: details[7],
-    verifiedAt: details[8],
-    updatedAt: details[9],
-  };
+    return {
+      legalName: details[0],
+      businessNumber: details[1],
+      creditorSchemeId: details[2],
+      contactEmail: details[3],
+      acceptedCurrencies: details[4],
+      isVerified: details[5],
+      isActive: details[6],
+      registeredAt: details[7],
+      verifiedAt: details[8],
+      updatedAt: details[9],
+    };
+  } catch (error: any) {
+    console.error('[getPayeeDetails] Error fetching payee details:', error);
+    // Return default/empty payee details for unregistered addresses
+    return {
+      legalName: '',
+      businessNumber: '',
+      creditorSchemeId: '',
+      contactEmail: '',
+      acceptedCurrencies: [],
+      isVerified: false,
+      isActive: false,
+      registeredAt: 0n,
+      verifiedAt: 0n,
+      updatedAt: 0n,
+    };
+  }
 }
 
 /**
@@ -458,24 +476,42 @@ export async function getPayerDetails(
     provider
   );
 
-  const details = await registry.getPayerDetails(address);
+  try {
+    const details = await registry.getPayerDetails(address);
 
-  return {
-    name: details[0],
-    email: details[1],
-    phone: details[2],
-    payerType: details[3],
-    // details[4] = businessNumber (skip)
-    // details[5] = taxId (skip)
-    preferredCurrencies: details[6],  // FIXED: was 4, now 6
-    maxSpendingLimit: details[7],     // FIXED: was 5, now 7
-    status: details[8],                // FIXED: was 6, now 8
-    // details[9] = isActive (skip)
-    kycDataHash: details[13],          // FIXED: was 7, now 13
-    registeredAt: details[10],         // FIXED: was 8, now 10
-    verifiedAt: details[11],           // FIXED: was 9, now 11
-    updatedAt: details[12],            // FIXED: was 10, now 12
-  };
+    return {
+      name: details[0],
+      email: details[1],
+      phone: details[2],
+      payerType: details[3],
+      // details[4] = businessNumber (skip)
+      // details[5] = taxId (skip)
+      preferredCurrencies: details[6],  // FIXED: was 4, now 6
+      maxSpendingLimit: details[7],     // FIXED: was 5, now 7
+      status: details[8],                // FIXED: was 6, now 8
+      // details[9] = isActive (skip)
+      kycDataHash: details[13],          // FIXED: was 7, now 13
+      registeredAt: details[10],         // FIXED: was 8, now 10
+      verifiedAt: details[11],           // FIXED: was 9, now 11
+      updatedAt: details[12],            // FIXED: was 10, now 12
+    };
+  } catch (error: any) {
+    console.error('[getPayerDetails] Error fetching payer details:', error);
+    // Return default/empty payer details for unregistered addresses
+    return {
+      name: '',
+      email: '',
+      phone: '',
+      payerType: PayerType.INDIVIDUAL,
+      preferredCurrencies: [],
+      maxSpendingLimit: 0n,
+      status: PayerStatus.UNVERIFIED,
+      kycDataHash: '',
+      registeredAt: 0n,
+      verifiedAt: 0n,
+      updatedAt: 0n,
+    };
+  }
 }
 
 /**

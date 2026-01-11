@@ -11,39 +11,44 @@ import {
 import { registerPayeeID, getPayeeByAddress, getPayeeByBusinessNumber } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
-// Base Sepolia - Supported Currencies
+// Supported currencies: widely-used, widely-understood, low-fee tokens on Base
+// Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
 const SUPPORTED_CURRENCIES = [
   {
-    name: 'USD Coin',
-    symbol: 'USDC',
-    address: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-    decimals: 6,
-    icon: '💵',
-    description: 'Recommended for stable recurring payments',
-  },
-  {
-    name: 'Tether',
-    symbol: 'USDT',
-    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18', // Checksummed
-    decimals: 6,
-    icon: '💵',
-    description: 'Widely used stablecoin',
-  },
-  {
     name: 'Ethereum',
-    symbol: 'ETH',
-    address: '0x4200000000000000000000000000000000000006',
+    symbol: 'WETH',
+    displayName: 'ETH',  // Display as ETH for simplicity
+    address: '0x4200000000000000000000000000000000000006', // Canonical wETH on Base
     decimals: 18,
     icon: '⟠',
     description: 'Native ETH (auto-wrapped for payments)',
   },
   {
-    name: 'Dai',
-    symbol: 'DAI',
-    address: '0x7683022d84F726a96c4A6611cD31DBf5409c0Ac9', // Checksummed
-    decimals: 18,
+    name: 'USD Coin',
+    symbol: 'USDC',
+    displayName: 'USDC',
+    address: '0x6F74A75dffc02BaafbDcEDeF4508F2931d0608BE',
+    decimals: 6,
     icon: '💵',
+    description: 'Recommended for stable recurring payments',
+  },
+  {
+    name: 'Dai Stablecoin',
+    symbol: 'DAI',
+    displayName: 'DAI',
+    address: '0x4BBe9439A8Bb3D2E4762e4163885e2506113A407',
+    decimals: 18,
+    icon: '💰',
     description: 'Decentralized stablecoin',
+  },
+  {
+    name: 'Tether',
+    symbol: 'USDT',
+    displayName: 'USDT',
+    address: '0xF19f4490A7fCCfEf2DaB8199ACDB2Dc1B9027C18',
+    decimals: 6,
+    icon: '💲',
+    description: 'Widely used stablecoin',
   },
 ];
 
@@ -735,7 +740,7 @@ export default function RegisterPayee() {
                               color: acceptedCurrencies.includes(currency.address) ? '#00d4ff' : 'white',
                               marginBottom: '4px'
                             }}>
-                              {currency.symbol}
+                              {currency.displayName}
                             </div>
                             <div style={{ fontSize: '11px', color: '#6b7280', lineHeight: '1.3' }}>
                               {currency.description}
