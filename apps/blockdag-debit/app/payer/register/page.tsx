@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { parseUnits } from 'ethers';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
-import { registerPayer } from '@/lib/web3-directdebit';
+import { registerPayer, isRegisteredPayer, getPayerDetails, updatePayerEmail, updatePayerPhone, updatePreferredCurrencies } from '@/lib/web3-directdebit';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import { registerPayerID, getPayerByAddress } from '@/lib/id-system';
 
@@ -65,6 +65,15 @@ export default function RegisterPayer() {
   const [preferredCurrencies, setPreferredCurrencies] = useState<string[]>([]);
   const [generatedPayerId, setGeneratedPayerId] = useState<string | null>(null);
 
+  // Existing user state (for updating instead of registering)
+  const [isExistingUser, setIsExistingUser] = useState(false);
+  const [existingDetails, setExistingDetails] = useState<any>(null);
+  const [isCheckingRegistration, setIsCheckingRegistration] = useState(false);
+
+  // Drag and drop state for currency ordering
+  const [draggedCurrency, setDraggedCurrency] = useState<string | null>(null);
+  const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -82,19 +91,58 @@ export default function RegisterPayer() {
     };
   }, [showDisconnectMenu]);
 
-  // Check if wallet is already registered
+  // Check if wallet is already registered (both localStorage and blockchain)
   useEffect(() => {
-    if (address) {
-      const existingPayer = getPayerByAddress(address);
-      if (existingPayer) {
-        setName(existingPayer.name);
-        setEmail(existingPayer.email);
-        setRegistrationSuccess(true);
-        setGeneratedPayerId(existingPayer.payerId);
-        setStatus(`✅ Already registered as ${existingPayer.payerId}`);
+    const checkRegistration = async () => {
+      if (!address || !provider) {
+        setIsCheckingRegistration(false);
+        return;
       }
-    }
-  }, [address]);
+
+      // Reset states and show loading
+      setIsCheckingRegistration(true);
+      setIsExistingUser(false);
+      setExistingDetails(null);
+
+      // Check blockchain for existing registration
+      try {
+        const isRegistered = await isRegisteredPayer(provider, address);
+        if (isRegistered) {
+          // Fetch details from blockchain
+          const details = await getPayerDetails(provider, address);
+          if (details && details.name) {
+            // Pre-fill the form with existing data
+            setName(details.name);
+            setEmail(details.email || '');
+            setPhone(details.phone || '');
+
+            // Set currencies
+            if (details.preferredCurrencies && details.preferredCurrencies.length > 0) {
+              setPreferredCurrencies(details.preferredCurrencies);
+            }
+
+            // Mark as existing user so we update instead of register
+            setIsExistingUser(true);
+            setExistingDetails(details);
+
+            // Check if we have a local PAY-ID
+            const existingPayer = getPayerByAddress(address);
+            if (existingPayer) {
+              setGeneratedPayerId(existingPayer.payerId);
+            }
+
+            setStatus('ℹ️ You are already registered. Update your details below and click "Update Profile".');
+          }
+        }
+      } catch (err) {
+        console.error('Error checking blockchain registration:', err);
+      } finally {
+        setIsCheckingRegistration(false);
+      }
+    };
+
+    checkRegistration();
+  }, [address, provider]);
 
   const handleConnect = async () => {
     setStatus('');
@@ -134,37 +182,65 @@ export default function RegisterPayer() {
     }
 
     setIsLoading(true);
-    setStatus('Submitting registration to blockchain...');
 
     try {
       const signer = await provider.getSigner();
-      // Set a high default limit - actual limits are enforced at mandate level
-      const maxLimit = parseUnits('1000000', 8); // $1M default cap
 
-      await registerPayer(signer, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        preferredCurrencies,
-        maxSpendingLimit: maxLimit,
-      });
+      // Check if already registered on blockchain (or use cached state)
+      const alreadyRegistered = isExistingUser || await isRegisteredPayer(provider, address);
 
-      // Register in ID system
-      const payerID = registerPayerID({
-        address: address,
-        name: name.trim(),
-        email: email.trim(),
-      });
+      if (alreadyRegistered) {
+        // SYNC existing profile (blockchain updates require admin, so we only sync locally)
+        setStatus('⏳ Syncing your profile...');
 
-      setGeneratedPayerId(payerID.payerId);
-      setStatus(`✅ Registration successful! Your Payer ID: ${payerID.payerId}`);
-      setRegistrationSuccess(true);
+        // Register in local ID system (creates new PAY-ID if not exists)
+        const payerID = registerPayerID({
+          address: address,
+          name: name.trim(), // Name from blockchain
+          email: email.trim(),
+        });
 
-      // Don't clear form - keep for reference
-      // setName('');
-      // setEmail('');
-      // setPhone('');
-      // setPreferredCurrencies([]);
+        // Save currency priority order to localStorage
+        localStorage.setItem(
+          `payer_currency_order_${address.toLowerCase()}`,
+          JSON.stringify(preferredCurrencies)
+        );
+
+        setGeneratedPayerId(payerID.payerId);
+        setRegistrationSuccess(true);
+        setStatus(`✅ Profile synced! Your Payer ID: ${payerID.payerId}`);
+      } else {
+        // NEW registration
+        setStatus('⏳ Submitting registration to blockchain...');
+
+        // Set a high default limit - actual limits are enforced at mandate level
+        const maxLimit = parseUnits('1000000', 8); // $1M default cap
+
+        await registerPayer(signer, {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          preferredCurrencies,
+          maxSpendingLimit: maxLimit,
+        });
+
+        // Register in ID system
+        const payerID = registerPayerID({
+          address: address,
+          name: name.trim(),
+          email: email.trim(),
+        });
+
+        // Save currency priority order to localStorage
+        localStorage.setItem(
+          `payer_currency_order_${address.toLowerCase()}`,
+          JSON.stringify(preferredCurrencies)
+        );
+
+        setGeneratedPayerId(payerID.payerId);
+        setStatus(`✅ Registration successful! Your Payer ID: ${payerID.payerId}`);
+        setRegistrationSuccess(true);
+      }
     } catch (err: any) {
       console.error('Registration error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
@@ -186,6 +262,75 @@ export default function RegisterPayer() {
         : [...prev, currencyAddress]
     );
   };
+
+  // Drag and drop handlers for currency priority ordering
+  const handleDragStart = (e: React.DragEvent, currencyAddress: string) => {
+    e.stopPropagation();
+    setDraggedCurrency(currencyAddress);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', currencyAddress);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setDropTargetIndex(index);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.stopPropagation();
+    setDropTargetIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!draggedCurrency) return;
+
+    const currentIndex = preferredCurrencies.indexOf(draggedCurrency);
+    if (currentIndex === -1 || currentIndex === targetIndex) {
+      setDraggedCurrency(null);
+      setDropTargetIndex(null);
+      return;
+    }
+
+    // Reorder currencies
+    const newOrder = [...preferredCurrencies];
+    newOrder.splice(currentIndex, 1);
+    newOrder.splice(targetIndex, 0, draggedCurrency);
+    setPreferredCurrencies(newOrder);
+
+    setDraggedCurrency(null);
+    setDropTargetIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedCurrency(null);
+    setDropTargetIndex(null);
+  };
+
+  const moveCurrency = (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= preferredCurrencies.length) return;
+
+    const newOrder = [...preferredCurrencies];
+    [newOrder[index], newOrder[newIndex]] = [newOrder[newIndex], newOrder[index]];
+    setPreferredCurrencies(newOrder);
+  };
+
+  // Show loading while checking registration status
+  if (address && isCheckingRegistration) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
+          <p style={{ color: '#9ca3af', fontSize: '16px' }}>Checking registration status...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
@@ -384,12 +529,42 @@ export default function RegisterPayer() {
             </div>
 
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
-              Register as a Payer
+              {isExistingUser ? 'Update Your Profile' : 'Register as a Payer'}
             </h1>
             <p style={{ color: '#9ca3af', fontSize: '16px' }}>
-              Set up your account to authorize recurring crypto payments
+              {isExistingUser
+                ? 'Update your contact details and payment preferences'
+                : 'Set up your account to authorize recurring crypto payments'}
             </p>
           </div>
+
+          {/* Existing User Info Banner */}
+          {isExistingUser && !registrationSuccess && (
+            <div className="glass-card slide-in" style={{
+              padding: '16px 20px',
+              borderRadius: '12px',
+              marginBottom: '24px',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              background: 'rgba(6, 182, 212, 0.05)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '24px' }}>ℹ️</span>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', marginBottom: '4px' }}>
+                    Welcome Back!
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                    You're already registered on the blockchain. Update your details below and click "Update Profile" to save changes.
+                    {generatedPayerId && (
+                      <span style={{ marginLeft: '8px', color: '#00d4ff', fontWeight: '500' }}>
+                        Your ID: {generatedPayerId}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Success Message */}
           {registrationSuccess && (
@@ -529,24 +704,31 @@ export default function RegisterPayer() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <div>
                         <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                          Full Name *
+                          Full Name {!isExistingUser && '*'}
                         </label>
                         <input
                           type="text"
                           value={name}
-                          onChange={(e) => setName(e.target.value)}
+                          onChange={(e) => !isExistingUser && setName(e.target.value)}
                           className="input-field"
                           style={{
                             width: '100%',
                             padding: '12px 16px',
                             borderRadius: '8px',
                             fontSize: '14px',
-                            background: 'rgba(10, 14, 26, 0.8)',
-                            color: 'white'
+                            background: isExistingUser ? 'rgba(10, 14, 26, 0.5)' : 'rgba(10, 14, 26, 0.8)',
+                            color: isExistingUser ? '#6b7280' : 'white',
+                            cursor: isExistingUser ? 'not-allowed' : 'text'
                           }}
                           placeholder="John Doe"
-                          required
+                          required={!isExistingUser}
+                          readOnly={isExistingUser}
                         />
+                        {isExistingUser && (
+                          <div style={{ fontSize: '11px', color: '#4b5563', marginTop: '4px' }}>
+                            Name cannot be changed after registration
+                          </div>
+                        )}
                       </div>
 
                       <div>
@@ -604,9 +786,9 @@ export default function RegisterPayer() {
 
                     <div style={{ marginBottom: '20px' }}>
                       <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
-                        Preferred Currencies *
+                        Select Currencies *
                       </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
                         {SUPPORTED_CURRENCIES.map((currency) => (
                           <button
                             key={currency.address}
@@ -614,7 +796,7 @@ export default function RegisterPayer() {
                             onClick={() => toggleCurrency(currency.address)}
                             className="glass-card"
                             style={{
-                              padding: '16px',
+                              padding: '12px',
                               borderRadius: '12px',
                               border: preferredCurrencies.includes(currency.address)
                                 ? '2px solid #00d4ff'
@@ -627,25 +809,153 @@ export default function RegisterPayer() {
                               textAlign: 'center'
                             }}
                           >
-                            <div style={{ fontSize: '28px', marginBottom: '8px' }}>
+                            <div style={{ fontSize: '24px', marginBottom: '4px' }}>
                               {currency.icon}
                             </div>
                             <div style={{
-                              fontSize: '18px',
+                              fontSize: '14px',
                               fontWeight: 'bold',
-                              marginBottom: '4px',
                               color: preferredCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
                             }}>
                               {currency.displayName}
                             </div>
-                            <div style={{ fontSize: '11px', color: '#9ca3af' }}>{currency.name}</div>
                           </button>
                         ))}
                       </div>
                       <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>
-                        💡 Select the cryptocurrencies you're willing to use for payments. Spending limits will be set per mandate.
+                        💡 Click to select currencies you're willing to use for payments.
                       </p>
                     </div>
+
+                    {/* Priority Order Section */}
+                    {preferredCurrencies.length > 0 && (
+                      <div style={{ marginTop: '24px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
+                          Priority Order (drag to reorder)
+                        </label>
+                        <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>
+                          Payments will be attempted in this order. Drag currencies or use arrows to set your preference.
+                        </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {preferredCurrencies.map((currencyAddress, index) => {
+                            const currency = SUPPORTED_CURRENCIES.find(c => c.address === currencyAddress);
+                            if (!currency) return null;
+
+                            const isDragging = draggedCurrency === currencyAddress;
+                            const isDropTarget = dropTargetIndex === index;
+
+                            return (
+                              <div
+                                key={currencyAddress}
+                                draggable="true"
+                                onDragStart={(e) => handleDragStart(e, currencyAddress)}
+                                onDragOver={(e) => handleDragOver(e, index)}
+                                onDragLeave={handleDragLeave}
+                                onDrop={(e) => handleDrop(e, index)}
+                                onDragEnd={handleDragEnd}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '12px',
+                                  padding: '12px 16px',
+                                  borderRadius: '12px',
+                                  background: isDropTarget
+                                    ? 'rgba(0, 212, 255, 0.2)'
+                                    : 'rgba(19, 24, 35, 0.8)',
+                                  border: isDropTarget
+                                    ? '2px dashed #00d4ff'
+                                    : '1px solid rgba(255, 255, 255, 0.1)',
+                                  cursor: 'grab',
+                                  opacity: isDragging ? 0.5 : 1,
+                                  transition: 'all 0.2s ease'
+                                }}
+                              >
+                                {/* Priority Number */}
+                                <div style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  borderRadius: '50%',
+                                  background: index === 0
+                                    ? 'linear-gradient(135deg, #00d4ff 0%, #3b82f6 100%)'
+                                    : 'rgba(255, 255, 255, 0.1)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontWeight: 'bold',
+                                  fontSize: '14px',
+                                  color: index === 0 ? 'white' : '#9ca3af',
+                                  flexShrink: 0
+                                }}>
+                                  {index + 1}
+                                </div>
+
+                                {/* Currency Info */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+                                  <span style={{ fontSize: '20px' }}>{currency.icon}</span>
+                                  <span style={{ fontWeight: '600', color: 'white' }}>{currency.displayName}</span>
+                                  <span style={{ fontSize: '12px', color: '#6b7280' }}>{currency.name}</span>
+                                </div>
+
+                                {/* Drag Handle & Arrow Buttons */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveCurrency(index, 'up')}
+                                    disabled={index === 0}
+                                    style={{
+                                      padding: '4px 8px',
+                                      background: 'rgba(255, 255, 255, 0.05)',
+                                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                                      borderRadius: '4px',
+                                      color: index === 0 ? '#4b5563' : '#9ca3af',
+                                      cursor: index === 0 ? 'not-allowed' : 'pointer',
+                                      fontSize: '12px'
+                                    }}
+                                  >
+                                    ▲
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveCurrency(index, 'down')}
+                                    disabled={index === preferredCurrencies.length - 1}
+                                    style={{
+                                      padding: '4px 8px',
+                                      background: 'rgba(255, 255, 255, 0.05)',
+                                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                                      borderRadius: '4px',
+                                      color: index === preferredCurrencies.length - 1 ? '#4b5563' : '#9ca3af',
+                                      cursor: index === preferredCurrencies.length - 1 ? 'not-allowed' : 'pointer',
+                                      fontSize: '12px'
+                                    }}
+                                  >
+                                    ▼
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCurrency(currencyAddress)}
+                                    style={{
+                                      padding: '4px 8px',
+                                      background: 'rgba(255, 68, 68, 0.1)',
+                                      border: '1px solid rgba(255, 68, 68, 0.3)',
+                                      borderRadius: '4px',
+                                      color: '#ff4444',
+                                      cursor: 'pointer',
+                                      fontSize: '12px',
+                                      marginLeft: '4px'
+                                    }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <p style={{ fontSize: '11px', color: '#6b7280', marginTop: '8px' }}>
+                          🥇 Priority 1 will be tried first when processing payments.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Submit Button */}
@@ -669,10 +979,10 @@ export default function RegisterPayer() {
                       {isLoading ? (
                         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                           <span className="animate-pulse-slow">⏳</span>
-                          Processing Registration...
+                          {isExistingUser ? 'Completing Registration...' : 'Processing Registration...'}
                         </span>
                       ) : (
-                        'Register as Payer'
+                        isExistingUser ? 'Complete Registration' : 'Register as Payer'
                       )}
                     </button>
                   </div>

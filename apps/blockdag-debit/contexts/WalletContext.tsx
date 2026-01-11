@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { BrowserProvider } from 'ethers';
-import { connectWallet, connectWalletSpecific, switchToTargetNetwork, NETWORK_NAME, WalletType } from '@/lib/web3-universal';
+import { connectWallet, connectWalletSpecific, switchToTargetNetwork, NETWORK_NAME, WalletType, getWalletProvider } from '@/lib/web3-universal';
 
 interface WalletContextType {
   address: string | null;
@@ -36,7 +36,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Auto-reconnect on page load if user was previously connected
   useEffect(() => {
     const autoReconnect = async () => {
-      if (typeof window === 'undefined' || !window.ethereum) return;
+      if (typeof window === 'undefined') return;
 
       // Check if user was previously connected
       const savedWalletType = localStorage.getItem('connectedWalletType') as WalletType | null;
@@ -45,11 +45,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Only auto-reconnect for supported wallet types
+      const supportedTypes: WalletType[] = ['metamask', 'trust', 'coinbase'];
+      if (!supportedTypes.includes(savedWalletType)) {
+        console.log('[WalletContext] Unsupported wallet type, clearing:', savedWalletType);
+        localStorage.removeItem('connectedWalletType');
+        return;
+      }
+
       console.log('[WalletContext] Found saved wallet type:', savedWalletType);
 
+      // Get the specific wallet provider (not window.ethereum which Phantom might hijack)
+      const walletProvider = getWalletProvider(savedWalletType);
+      if (!walletProvider) {
+        console.log('[WalletContext] Saved wallet provider not available:', savedWalletType);
+        localStorage.removeItem('connectedWalletType');
+        return;
+      }
+
       try {
-        // Check if wallet is already connected (has permissions)
-        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        // Check if wallet is already connected (has permissions) using the specific provider
+        const accounts = await walletProvider.request({ method: 'eth_accounts' });
 
         if (accounts && accounts.length > 0) {
           console.log('[WalletContext] Wallet already connected, auto-reconnecting...');

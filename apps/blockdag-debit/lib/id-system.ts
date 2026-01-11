@@ -123,6 +123,23 @@ export function getAllPayers(): PayerID[] {
   return data ? JSON.parse(data) : [];
 }
 
+/**
+ * Remove a payer from the local ID system
+ */
+export function removePayer(address: string): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const payers = getAllPayers();
+  const filteredPayers = payers.filter(p => p.address.toLowerCase() !== address.toLowerCase());
+
+  if (filteredPayers.length === payers.length) {
+    return false; // Nothing was removed
+  }
+
+  localStorage.setItem(STORAGE_KEYS.PAYERS, JSON.stringify(filteredPayers));
+  return true;
+}
+
 // ==========================================
 // Payee ID Functions
 // ==========================================
@@ -243,6 +260,33 @@ export function getAllPayees(): PayeeID[] {
 
   const data = localStorage.getItem(STORAGE_KEYS.PAYEES);
   return data ? JSON.parse(data) : [];
+}
+
+/**
+ * Remove a payee from the local ID system
+ */
+export function removePayee(address: string): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const payees = getAllPayees();
+  const payeeToRemove = payees.find(p => p.address.toLowerCase() === address.toLowerCase());
+
+  if (!payeeToRemove) {
+    return false; // Nothing to remove
+  }
+
+  // Remove from payees list
+  const filteredPayees = payees.filter(p => p.address.toLowerCase() !== address.toLowerCase());
+  localStorage.setItem(STORAGE_KEYS.PAYEES, JSON.stringify(filteredPayees));
+
+  // Remove from business number index
+  if (payeeToRemove.businessNumber) {
+    const index = getBusinessNumberIndex();
+    delete index[payeeToRemove.businessNumber];
+    localStorage.setItem(STORAGE_KEYS.BUSINESS_NUMBER_INDEX, JSON.stringify(index));
+  }
+
+  return true;
 }
 
 // ==========================================

@@ -71,6 +71,10 @@ export default function RegisterPayee() {
   // ID System
   const [generatedBusinessId, setGeneratedBusinessId] = useState<string | null>(null);
 
+  // Existing user state (for syncing instead of registering)
+  const [isExistingUser, setIsExistingUser] = useState(false);
+  const [isCheckingRegistration, setIsCheckingRegistration] = useState(false);
+
   // Dropdown menu state
   const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -92,38 +96,49 @@ export default function RegisterPayee() {
   // Check for existing registration (blockchain + ID system)
   useEffect(() => {
     const checkRegistration = async () => {
-      if (!address || !provider) return;
-
-      // Check ID system first
-      const existingPayee = getPayeeByAddress(address);
-      if (existingPayee) {
-        setGeneratedBusinessId(existingPayee.payeeId);
-        setLegalName(existingPayee.legalName);
-        setBusinessNumber(existingPayee.businessNumber);
-        setIsRegistered(true);
-        setRegistrationSuccess(true);
-        setStatus(`✅ Already registered as ${existingPayee.payeeId}`);
+      if (!address || !provider) {
+        setIsCheckingRegistration(false);
         return;
       }
 
-      setStatus('Checking registration status...');
+      // Reset and show loading
+      setIsCheckingRegistration(true);
+      setIsExistingUser(false);
 
       try {
+        // Check blockchain first
         const details = await getPayeeDetails(provider, address);
-        if (details.registeredAt > BigInt(0)) {
-          setIsRegistered(true);
+        if (details && details.registeredAt > BigInt(0)) {
+          // Pre-fill the form with existing data
+          setLegalName(details.legalName || '');
+          setContactEmail(details.contactEmail || '');
+          setBusinessNumber(details.businessNumber || '');
+
+          if (details.acceptedCurrencies && details.acceptedCurrencies.length > 0) {
+            setAcceptedCurrencies(details.acceptedCurrencies);
+          }
+
+          setIsExistingUser(true);
           setPayeeDetails(details);
 
           const verified = await isVerifiedPayee(provider, address);
           setIsVerified(verified);
 
-          setStatus(verified ? 'You are a verified payee!' : 'Awaiting verification...');
+          // Check if we have a local Business ID
+          const existingPayee = getPayeeByAddress(address);
+          if (existingPayee) {
+            setGeneratedBusinessId(existingPayee.payeeId);
+          }
+
+          setStatus('ℹ️ You are already registered. Click "Sync Profile" to get your Business ID.');
         } else {
           setStatus('');
         }
       } catch (err) {
         console.error('Error checking registration:', err);
         setStatus('');
+      } finally {
+        setIsCheckingRegistration(false);
       }
     };
 
@@ -178,43 +193,72 @@ export default function RegisterPayee() {
       return;
     }
 
-    // Validate business number uniqueness
+    // For existing users, skip business number uniqueness check for their own number
     const existingBusiness = getPayeeByBusinessNumber(businessNumber.trim());
-    if (existingBusiness) {
+    if (existingBusiness && existingBusiness.address.toLowerCase() !== address.toLowerCase()) {
       setStatus(`❌ Business number ${businessNumber} is already registered to ${existingBusiness.legalName}`);
       return;
     }
 
     setIsLoading(true);
-    setStatus('Submitting registration to blockchain...');
 
     try {
-      const signer = await provider.getSigner();
-      await registerPayee(
-        signer,
-        legalName.trim(),
-        businessNumber.trim(),
-        contactEmail.trim(),
-        acceptedCurrencies
-      );
+      // For existing users, just sync locally without blockchain call
+      if (isExistingUser) {
+        setStatus('Syncing profile from blockchain...');
 
-      setStatus('✅ Blockchain registration successful! Generating business ID...');
+        // Generate creditor scheme ID (format: XX12ZZZ12345678901)
+        const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
 
-      // Generate creditor scheme ID (format: XX12ZZZ12345678901)
-      const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
+        // Check if already in ID system
+        let existingPayee = getPayeeByAddress(address);
+        if (!existingPayee) {
+          // Register in ID system
+          const payeeID = registerPayeeID({
+            address: address,
+            legalName: legalName.trim(),
+            businessNumber: businessNumber.trim(),
+            creditorSchemeId: creditorSchemeId,
+          });
+          setGeneratedBusinessId(payeeID.payeeId);
+        } else {
+          setGeneratedBusinessId(existingPayee.payeeId);
+        }
 
-      // Register in ID system
-      const payeeID = registerPayeeID({
-        address: address,
-        legalName: legalName.trim(),
-        businessNumber: businessNumber.trim(),
-        creditorSchemeId: creditorSchemeId,
-      });
+        setStatus('✅ Profile synced! Your business ID has been retrieved.');
+        setRegistrationSuccess(true);
+        setIsRegistered(true);
+      } else {
+        // New registration - call blockchain
+        setStatus('Submitting registration to blockchain...');
 
-      setGeneratedBusinessId(payeeID.payeeId);
-      setStatus('✅ Registration complete! Your business ID has been generated.');
-      setRegistrationSuccess(true);
-      setIsRegistered(true);
+        const signer = await provider.getSigner();
+        await registerPayee(
+          signer,
+          legalName.trim(),
+          businessNumber.trim(),
+          contactEmail.trim(),
+          acceptedCurrencies
+        );
+
+        setStatus('✅ Blockchain registration successful! Generating business ID...');
+
+        // Generate creditor scheme ID (format: XX12ZZZ12345678901)
+        const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
+
+        // Register in ID system
+        const payeeID = registerPayeeID({
+          address: address,
+          legalName: legalName.trim(),
+          businessNumber: businessNumber.trim(),
+          creditorSchemeId: creditorSchemeId,
+        });
+
+        setGeneratedBusinessId(payeeID.payeeId);
+        setStatus('✅ Registration complete! Your business ID has been generated.');
+        setRegistrationSuccess(true);
+        setIsRegistered(true);
+      }
 
       if (provider && address) {
         const details = await getPayeeDetails(provider, address);
@@ -241,6 +285,18 @@ export default function RegisterPayee() {
         : [...prev, currencyAddress]
     );
   };
+
+  // Show loading screen while checking registration status
+  if (address && isCheckingRegistration) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
+          <p style={{ color: '#9ca3af', fontSize: '16px' }}>Checking registration status...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
@@ -432,10 +488,12 @@ export default function RegisterPayee() {
             </div>
 
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
-              Register as a Business
+              {isExistingUser ? 'Welcome Back' : 'Register as a Business'}
             </h1>
             <p style={{ color: '#9ca3af', fontSize: '16px' }}>
-              Register your business to collect recurring crypto payments
+              {isExistingUser
+                ? 'Your business is already registered. Sync to get your Business ID.'
+                : 'Register your business to collect recurring crypto payments'}
             </p>
           </div>
 
@@ -772,8 +830,10 @@ export default function RegisterPayee() {
                       {isLoading ? (
                         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                           <span className="animate-pulse-slow">⏳</span>
-                          Processing Registration...
+                          {isExistingUser ? 'Completing Registration...' : 'Processing Registration...'}
                         </span>
+                      ) : isExistingUser ? (
+                        'Complete Registration'
                       ) : (
                         'Register Business'
                       )}

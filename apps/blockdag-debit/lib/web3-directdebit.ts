@@ -586,6 +586,36 @@ export async function updatePreferredCurrencies(signer: any, currencies: string[
   return { tx, receipt };
 }
 
+/**
+ * Update payer email address
+ */
+export async function updatePayerEmail(signer: any, email: string) {
+  const registry = new Contract(
+    DIRECT_DEBIT_CONTRACTS.PayerRegistry,
+    PAYER_REGISTRY_ABI,
+    signer
+  );
+
+  const tx = await registry.updateEmail(email);
+  const receipt = await tx.wait();
+  return { tx, receipt };
+}
+
+/**
+ * Update payer phone number
+ */
+export async function updatePayerPhone(signer: any, phoneNumber: string) {
+  const registry = new Contract(
+    DIRECT_DEBIT_CONTRACTS.PayerRegistry,
+    PAYER_REGISTRY_ABI,
+    signer
+  );
+
+  const tx = await registry.updatePhoneNumber(phoneNumber);
+  const receipt = await tx.wait();
+  return { tx, receipt };
+}
+
 // ==========================================
 // DirectDebitRegistry Functions (V2)
 // ==========================================

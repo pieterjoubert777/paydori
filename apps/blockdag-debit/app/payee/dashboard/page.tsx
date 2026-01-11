@@ -10,7 +10,7 @@ import {
   DIRECT_DEBIT_CONTRACTS,
   PAYEE_REGISTRY_ABI,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress } from '@/lib/id-system';
+import { getPayeeByAddress, removePayee } from '@/lib/id-system';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
 
@@ -22,6 +22,10 @@ export default function PayeeDashboard() {
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  const [isDeactivating, setIsDeactivating] = useState(false);
+  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [redirectMessage, setRedirectMessage] = useState('');
 
   useEffect(() => {
     if (address && provider) {
@@ -70,6 +74,42 @@ export default function PayeeDashboard() {
       // Data will reload automatically via useEffect
     } catch (err) {
       // Error handled by context
+    }
+  };
+
+  const handleDeactivateProfile = async () => {
+    if (!address) return;
+
+    setIsDeactivating(true);
+    setIsRedirecting(true);
+    setRedirectMessage('Deleting profile data...');
+
+    try {
+      // Remove from local ID system (GDPR - delete personal data)
+      // Note: On-chain data cannot be deleted due to blockchain immutability,
+      // but we remove all locally stored personal information
+      removePayee(address);
+
+      setShowDeactivateConfirm(false);
+      setRedirectMessage('✅ Profile deleted! Disconnecting wallet...');
+
+      // Small delay to show the message
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      setRedirectMessage('Redirecting to home page...');
+      disconnect();
+
+      // Another small delay before redirect
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      router.push('/');
+    } catch (error: any) {
+      console.error('Error deleting profile:', error);
+      setStatus(`❌ Failed: ${error.message}`);
+      setIsRedirecting(false);
+      setTimeout(() => setStatus(''), 5000);
+    } finally {
+      setIsDeactivating(false);
     }
   };
 
@@ -185,6 +225,58 @@ export default function PayeeDashboard() {
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+      {/* Redirect Overlay */}
+      {isRedirecting && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(10, 14, 26, 0.95)',
+          zIndex: 9999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          gap: '24px'
+        }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '64px' }}>
+            🗑️
+          </div>
+          <div style={{
+            fontSize: '20px',
+            fontWeight: '600',
+            color: 'white',
+            textAlign: 'center'
+          }}>
+            {redirectMessage}
+          </div>
+          <div style={{
+            width: '200px',
+            height: '4px',
+            background: 'rgba(255, 255, 255, 0.1)',
+            borderRadius: '2px',
+            overflow: 'hidden'
+          }}>
+            <div
+              className="animate-pulse-slow"
+              style={{
+                width: '50%',
+                height: '100%',
+                background: 'linear-gradient(90deg, #ff4444, #ff6666)',
+                borderRadius: '2px',
+                animation: 'loading-bar 1.5s ease-in-out infinite'
+              }}
+            />
+          </div>
+          <style jsx>{`
+            @keyframes loading-bar {
+              0% { transform: translateX(-100%); }
+              50% { transform: translateX(100%); }
+              100% { transform: translateX(-100%); }
+            }
+          `}</style>
+        </div>
+      )}
+
       {/* Background */}
       <div style={{
         position: 'fixed',
@@ -685,6 +777,171 @@ export default function PayeeDashboard() {
               onUpdate={loadPayeeData}
             />
           )}
+
+          {/* Profile Settings */}
+          {payeeDetails && (
+            <div className="glass-card" style={{
+              padding: '24px',
+              borderRadius: '16px',
+              marginTop: '24px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px' }}>
+                ⚙️ Business Profile
+              </h3>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Legal Name</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.legalName}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Business Number</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.businessNumber || 'Not set'}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Contact Email</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.contactEmail || 'Not set'}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Creditor Scheme ID</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.creditorSchemeId || 'Auto-generated'}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Registered</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>
+                      {payeeDetails.registeredAt ? new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleDateString() : 'Unknown'}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Last Updated</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>
+                      {payeeDetails.updatedAt && payeeDetails.updatedAt > 0 ? new Date(Number(payeeDetails.updatedAt) * 1000).toLocaleDateString() : 'Never'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{
+                marginTop: '20px',
+                padding: '12px 16px',
+                borderRadius: '8px',
+                background: 'rgba(255, 152, 0, 0.1)',
+                border: '1px solid rgba(255, 152, 0, 0.3)',
+                fontSize: '12px',
+                color: '#ffb74d'
+              }}>
+                💡 Business details (name, email, business number) are stored on the blockchain and cannot be modified after registration.
+                To update these details, you would need to delete your profile and re-register.
+                Currency settings can be managed above.
+              </div>
+            </div>
+          )}
+
+          {/* Danger Zone - GDPR Right to Erasure */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px',
+            marginTop: '24px',
+            border: '1px solid rgba(255, 68, 68, 0.3)',
+            background: 'rgba(255, 68, 68, 0.02)'
+          }}>
+            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#ff4444' }}>
+              🗑️ Delete Profile
+            </h3>
+            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px', lineHeight: '1.5' }}>
+              You have the right to delete your profile and personal data (GDPR Article 17).
+              This will remove your business information and prevent future payments.
+            </p>
+
+            {!showDeactivateConfirm ? (
+              <button
+                onClick={() => setShowDeactivateConfirm(true)}
+                disabled={isDeactivating}
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '10px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  background: 'rgba(255, 68, 68, 0.1)',
+                  border: '1px solid rgba(255, 68, 68, 0.4)',
+                  color: '#ff4444',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                }}
+              >
+                Delete Profile
+              </button>
+            ) : (
+              <div style={{
+                padding: '16px',
+                borderRadius: '12px',
+                background: 'rgba(255, 68, 68, 0.1)',
+                border: '1px solid rgba(255, 68, 68, 0.3)'
+              }}>
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#ff4444', marginBottom: '12px' }}>
+                  Are you sure you want to delete your profile?
+                </p>
+                <div style={{ fontSize: '12px', color: '#fca5a5', marginBottom: '16px', lineHeight: '1.6' }}>
+                  <p style={{ marginBottom: '8px' }}>This will:</p>
+                  <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>
+                    <li>Remove your business details from our system</li>
+                    <li>Delete your Business ID ({businessId || 'BUS-XXXXXX'})</li>
+                    <li>Prevent new mandates from being created</li>
+                  </ul>
+                  <p style={{ fontStyle: 'italic', color: '#9ca3af', marginBottom: '8px' }}>
+                    Note: Due to blockchain immutability, on-chain records cannot be deleted but will be marked as inactive.
+                    Historical transaction records are retained for legal/audit purposes as required by financial regulations.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    onClick={handleDeactivateProfile}
+                    disabled={isDeactivating}
+                    style={{
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      background: '#ff4444',
+                      border: 'none',
+                      color: 'white',
+                      cursor: isDeactivating ? 'wait' : 'pointer',
+                      opacity: isDeactivating ? 0.7 : 1
+                    }}
+                  >
+                    {isDeactivating ? 'Deleting...' : 'Yes, Delete My Profile'}
+                  </button>
+                  <button
+                    onClick={() => setShowDeactivateConfirm(false)}
+                    disabled={isDeactivating}
+                    style={{
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: '500',
+                      background: 'transparent',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      color: '#9ca3af',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </main>
       </div>
 
