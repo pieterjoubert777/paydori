@@ -1,0 +1,427 @@
+# Mandate Approval UI - Test Execution Log
+
+**Test Session:** January 13, 2026
+**Feature:** Mandate Approval UI for Payers
+**Tester:** [Your Name]
+**Environment:** Dev Server (localhost:3002)
+**Network:** Base Sepolia (Chain ID: 84532)
+
+---
+
+## Test Wallets
+
+**Wallet A (Payee/Business):**
+- Address: [To be filled]
+- Business ID: [BUS-XXXXXX]
+- Purpose: Create test mandates
+
+**Wallet B (Payer/Customer):**
+- Address: [To be filled]
+- Customer ID: [PAY-XXXXXX]
+- Purpose: Test approval flow
+
+---
+
+## Test Progress Tracker
+
+### ⏸️ Phase 1: Setup & Prerequisites
+**Status:** Not Started
+**Progress:** 0/4 steps
+
+**Checklist:**
+- [ ] Dev server running on localhost:3002
+- [ ] Wallet A registered as payee
+- [ ] Wallet B registered as payer
+- [ ] Both wallets have Base Sepolia ETH
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 2: Create Test Mandates
+**Status:** Not Started
+**Progress:** 0/6 steps
+
+**Checklist:**
+- [ ] Connected as Wallet A (payee)
+- [ ] Created first mandate (monthly, $10)
+- [ ] Created second mandate (weekly, $25)
+- [ ] Both mandates show PENDING status
+- [ ] Mandate addresses noted
+
+**Mandate Addresses:**
+- Mandate 1: [To be filled]
+- Mandate 2: [To be filled]
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 3: Access Approvals Page
+**Status:** Not Started
+**Progress:** 0/6 steps
+
+**Checklist:**
+- [ ] Disconnected Wallet A
+- [ ] Connected Wallet B (payer)
+- [ ] Navigated to /payer/approvals
+- [ ] Page loaded without errors
+- [ ] Payer ID displays in header
+- [ ] Stats show correct counts (Pending: 2)
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 4: Verify Mandate Display
+**Status:** Not Started
+**Progress:** 0/2 mandates verified
+
+**Checklist:**
+- [ ] Mandate 1 displays correctly
+- [ ] Mandate 2 displays correctly
+- [ ] All required information visible
+- [ ] Status badges show PENDING
+- [ ] Action buttons present
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 5: Test Review Modal
+**Status:** Not Started
+**Progress:** 0/12 checks
+
+**Checklist:**
+- [ ] Modal opens
+- [ ] Header displays correctly
+- [ ] Payee information section
+- [ ] Amount highlight section
+- [ ] Details grid (2 columns)
+- [ ] Payment tokens section
+- [ ] Reference & contract section
+- [ ] Warning box
+- [ ] Confirmation checkbox
+- [ ] Action buttons
+- [ ] Checkbox interaction works
+- [ ] Close button works
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 6: Approve Mandate
+**Status:** Not Started
+**Progress:** 0/10 steps
+
+**Checklist:**
+- [ ] Opened modal
+- [ ] Checked confirmation checkbox
+- [ ] Clicked "Approve Mandate"
+- [ ] Transaction signed
+- [ ] Modal closed automatically
+- [ ] Success message displayed
+- [ ] Stats updated
+- [ ] Mandate moved to Active tab
+- [ ] Action buttons changed
+- [ ] Blockchain state verified
+
+**Transaction Hash:**
+- [To be filled]
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 7: Test Rejection Flow
+**Status:** Not Started
+**Progress:** 0/13 steps
+
+**Checklist:**
+- [ ] Returned to Pending tab
+- [ ] Opened modal for second mandate
+- [ ] Clicked "Reject"
+- [ ] Confirmation appeared
+- [ ] Tested cancel button
+- [ ] Re-initiated rejection
+- [ ] Confirmed rejection
+- [ ] Transaction signed
+- [ ] Modal closed
+- [ ] Success message displayed
+- [ ] Mandate removed from Pending
+- [ ] Stats updated
+- [ ] Blockchain state verified
+
+**Transaction Hash:**
+- [To be filled]
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 8: Test Suspend Feature
+**Status:** Not Started
+**Progress:** 0/11 steps
+
+**Checklist:**
+- [ ] Went to Active tab
+- [ ] Clicked "Suspend"
+- [ ] Browser confirmation displayed
+- [ ] Confirmed suspension
+- [ ] Transaction signed
+- [ ] Success message displayed
+- [ ] Mandate moved to Suspended tab
+- [ ] Stats updated
+- [ ] Suspended card displays correctly
+- [ ] Only "Cancel Mandate" button available
+- [ ] Blockchain state verified
+
+**Transaction Hash:**
+- [To be filled]
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 9: Test Cancel Feature
+**Status:** Not Started
+**Progress:** 0/11 steps
+
+**Checklist:**
+- [ ] Initiated cancel
+- [ ] Browser confirmation displayed
+- [ ] Confirmed cancellation
+- [ ] Transaction signed
+- [ ] Success message displayed
+- [ ] Mandate removed from all tabs
+- [ ] Stats updated
+- [ ] Cannot find in any tab
+- [ ] Action is permanent
+- [ ] Blockchain state verified
+
+**Transaction Hash:**
+- [To be filled]
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 10: Test Tab Navigation
+**Status:** Not Started
+**Progress:** 0/6 tests
+
+**Checklist:**
+- [ ] Pending tab filters correctly
+- [ ] Active tab filters correctly
+- [ ] Suspended tab filters correctly
+- [ ] All tab shows all non-cancelled
+- [ ] Refresh button works
+- [ ] Tab badges show correct counts
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 11: Test Empty States
+**Status:** Not Started
+**Progress:** 0/4 scenarios
+
+**Checklist:**
+- [ ] Pending tab empty state
+- [ ] Active tab empty state
+- [ ] Suspended tab empty state
+- [ ] All tab empty state
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 12: Test Error Handling
+**Status:** Not Started
+**Progress:** 0/6 test cases
+
+**Checklist:**
+- [ ] User rejects wallet signature
+- [ ] Network error during load
+- [ ] Non-registered payer
+- [ ] No wallet connected
+- [ ] Transaction fails
+- [ ] Modal close during processing
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 13: Test Responsive Design
+**Status:** Not Started
+**Progress:** 0/4 viewports
+
+**Checklist:**
+- [ ] Desktop (1920x1080)
+- [ ] Laptop (1366x768)
+- [ ] Tablet (768px)
+- [ ] Mobile (375px)
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+### ⏸️ Phase 14: Test ID System Integration
+**Status:** Not Started
+**Progress:** 0/7 checks
+
+**Checklist:**
+- [ ] Registration IDs verified
+- [ ] Payer ID in header
+- [ ] Business ID in mandate cards
+- [ ] Both IDs in modal
+- [ ] IDs stored in localStorage
+- [ ] IDs persist across sessions
+- [ ] System handles missing IDs
+
+**Notes:**
+-
+
+**Issues Found:**
+- None yet
+
+---
+
+## Issues Tracker
+
+### Critical Issues
+*Issues that prevent core functionality from working*
+
+**None found yet**
+
+---
+
+### Major Issues
+*Issues that significantly impact user experience*
+
+**None found yet**
+
+---
+
+### Minor Issues
+*Small issues or cosmetic problems*
+
+**None found yet**
+
+---
+
+## Fixes Applied During Testing
+
+### Fix #1: [Issue Name]
+**Issue:** [Description]
+**Phase:** [Phase number]
+**Severity:** Critical / Major / Minor
+**Fix Applied:** [Description of fix]
+**Files Modified:**
+- [File path]
+**Status:** ✅ Fixed / ⏳ In Progress / ❌ Not Fixed
+**Re-test Result:** [Pass/Fail]
+
+---
+
+## Overall Test Summary
+
+**Total Phases:** 14
+**Completed:** 0
+**In Progress:** 0
+**Not Started:** 14
+**Blocked:** 0
+
+**Overall Status:** 🔴 Not Started
+
+### Success Criteria Status
+- ✅ / ❌ Mandates load from blockchain
+- ✅ / ❌ Tab filtering works
+- ✅ / ❌ Stats cards accurate
+- ✅ / ❌ Modal displays correctly
+- ✅ / ❌ Approve flow works
+- ✅ / ❌ Reject flow works
+- ✅ / ❌ Suspend function works
+- ✅ / ❌ Cancel function works
+- ✅ / ❌ Error handling works
+- ✅ / ❌ Responsive design works
+- ✅ / ❌ ID system integration works
+- ✅ / ❌ No console errors
+
+---
+
+## Next Actions
+
+**Current Phase:** Phase 1 - Setup & Prerequisites
+**Next Step:** Start dev server and verify wallets
+
+**Blockers:** None
+
+**Notes:**
+- Will update this log as each phase completes
+- Issues will be documented immediately when found
+- Fixes will be applied and re-tested before proceeding
+
+---
+
+## Session Log
+
+**[Timestamp] - Session Start**
+- Created test execution log
+- Ready to begin Phase 1
+
+---
+
+*This log will be updated continuously throughout the testing process*
