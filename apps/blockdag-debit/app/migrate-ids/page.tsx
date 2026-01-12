@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import { migrateMyWallet, migrateAllPayees, getMigrationStatus, MigrationResult } from '@/lib/id-migration';
@@ -11,6 +11,7 @@ export default function MigrateIDs() {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [migrationResult, setMigrationResult] = useState<any>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
   const handleMigrateMyWallet = async () => {
     if (!provider || !address) {
@@ -63,7 +64,12 @@ export default function MigrateIDs() {
     }
   };
 
-  const migrationStatus = getMigrationStatus();
+  // Only get migration status on client side to avoid hydration mismatch
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const migrationStatus = isMounted ? getMigrationStatus() : { payeeCount: 0, payerCount: 0, mandateCount: 0 };
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
