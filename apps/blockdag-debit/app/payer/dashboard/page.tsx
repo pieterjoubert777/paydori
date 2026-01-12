@@ -1406,7 +1406,7 @@ export default function PayerDashboard() {
                   <button
                     onClick={() => {
                       setEditEmail(payerDetails.email || '');
-                      setEditPhone(payerDetails.phoneNumber || '');
+                      setEditPhone(payerDetails.phone || '');
                       setIsEditingProfile(true);
                       setProfileSaveStatus('');
                     }}
@@ -1440,7 +1440,7 @@ export default function PayerDashboard() {
                   </div>
                   <div>
                     <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Phone Number</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payerDetails.phoneNumber || 'Not set'}</div>
+                    <div style={{ fontSize: '15px', color: 'white' }}>{payerDetails.phone || 'Not set'}</div>
                   </div>
                 </div>
               ) : (
@@ -1517,7 +1517,7 @@ export default function PayerDashboard() {
                         try {
                           // Check what changed
                           const emailChanged = editEmail !== payerDetails.email;
-                          const phoneChanged = editPhone !== payerDetails.phoneNumber;
+                          const phoneChanged = editPhone !== payerDetails.phone;
 
                           if (emailChanged) {
                             setProfileSaveStatus('⏳ Updating email...');

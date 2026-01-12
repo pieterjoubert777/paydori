@@ -370,6 +370,16 @@
 
 ---
 
+**Issue #2: Phone Number Not Displaying on Payer Dashboard**
+- **Found in:** Phase 1 - Re-registration testing
+- **Description:** After re-registering with a phone number, it doesn't display on the payer dashboard
+- **Root Cause:** Field name mismatch - PayerDetails interface uses `phone` but dashboard code referenced `phoneNumber`
+- **Impact:** Phone number data saved to blockchain but not displayed to user
+- **Status:** ✅ Fixed
+- **Fix:** Changed all references from `phoneNumber` to `phone` to match interface
+
+---
+
 ## Fixes Applied During Testing
 
 ### Fix #1: Hydration Error on /migrate-ids Page
@@ -383,6 +393,23 @@
 - Added `isMounted` state initialized to false
 - Added useEffect to set isMounted to true after component mounts
 - Changed migrationStatus to return {0,0,0} on server, actual counts on client
+**Status:** ✅ Fixed
+**Re-test Result:** ✅ Pass
+
+---
+
+### Fix #2: Phone Number Not Displaying on Payer Dashboard
+**Issue:** Phone number saved during registration but not displaying on payer dashboard
+**Phase:** Phase 1 - Re-registration testing
+**Severity:** Major (user data not shown, confusing UX)
+**Fix Applied:** Fixed field name mismatch between PayerDetails interface and dashboard code
+**Files Modified:**
+- apps/blockdag-debit/app/payer/dashboard/page.tsx
+**Changes:**
+- Line 1409: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (edit mode initialization)
+- Line 1443: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (display mode)
+- Line 1520: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (change detection)
+**Root Cause:** PayerDetails interface defines field as `phone` but dashboard referenced `phoneNumber`
 **Status:** ✅ Fixed
 **Re-test Result:** Pending - awaiting user confirmation
 
