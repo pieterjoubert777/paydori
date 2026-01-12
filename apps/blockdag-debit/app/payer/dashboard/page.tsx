@@ -16,6 +16,7 @@ import {
   getMandateDetails,
   authorizeMandate,
   cancelMandate,
+  suspendMandate,
   MandateStatus,
   MandateDetails,
   PeriodType,
@@ -27,6 +28,7 @@ import { getPayerByAddress, getPayeeByAddress, removePayer } from '@/lib/id-syst
 import { Contract } from 'ethers';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
+import MandateApprovalModal from '@/components/MandateApprovalModal';
 
 export default function PayerDashboard() {
   const router = useRouter();
@@ -45,6 +47,8 @@ export default function PayerDashboard() {
   const [loadingMandates, setLoadingMandates] = useState(false);
   const [processingMandate, setProcessingMandate] = useState<string | null>(null);
   const [mandateError, setMandateError] = useState<string>('');
+  const [selectedMandate, setSelectedMandate] = useState<(MandateDetails & { address: string }) | null>(null);
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
 
   // Deactivation states
   const [isDeactivating, setIsDeactivating] = useState(false);
@@ -195,16 +199,14 @@ export default function PayerDashboard() {
       return;
     }
 
-    if (!confirm('Are you sure you want to reject this mandate? This action cannot be undone.')) {
-      return;
-    }
-
     setProcessingMandate(mandateAddress);
     setMandateError('');
 
     try {
       await cancelMandate(signer, mandateAddress);
       setStatus('Mandate rejected successfully!');
+      setShowApprovalModal(false);
+      setSelectedMandate(null);
       setTimeout(() => setStatus(''), 3000);
       // Reload mandates to reflect the change
       await loadMandates();
@@ -214,6 +216,46 @@ export default function PayerDashboard() {
     } finally {
       setProcessingMandate(null);
     }
+  };
+
+  // Suspend mandate handler
+  const handleSuspendMandate = async (mandateAddress: string) => {
+    if (!signer) {
+      setMandateError('Wallet not connected');
+      return;
+    }
+
+    if (!confirm('Are you sure you want to suspend this mandate? You can reactivate it later by contacting the payee.')) {
+      return;
+    }
+
+    setProcessingMandate(mandateAddress);
+    setMandateError('');
+
+    try {
+      await suspendMandate(signer, mandateAddress);
+      setStatus('Mandate suspended successfully!');
+      setTimeout(() => setStatus(''), 3000);
+      await loadMandates();
+    } catch (err: any) {
+      console.error('Error suspending mandate:', err);
+      setMandateError(err.message || 'Failed to suspend mandate');
+    } finally {
+      setProcessingMandate(null);
+    }
+  };
+
+  // Open approval modal
+  const openApprovalModal = (mandate: MandateDetails & { address: string }) => {
+    setSelectedMandate(mandate);
+    setShowApprovalModal(true);
+  };
+
+  // Handle approval from modal
+  const handleModalApprove = async (mandateAddress: string) => {
+    await handleApproveMandate(mandateAddress);
+    setShowApprovalModal(false);
+    setSelectedMandate(null);
   };
 
   // Helper to format amount from bigint (8 decimals for fiat)
@@ -1064,7 +1106,7 @@ export default function PayerDashboard() {
                       {/* Action Buttons */}
                       <div style={{ display: 'flex', gap: '12px' }}>
                         <button
-                          onClick={() => handleApproveMandate(mandate.address)}
+                          onClick={() => openApprovalModal(mandate)}
                           disabled={isProcessing}
                           style={{
                             flex: 1,
@@ -1079,13 +1121,16 @@ export default function PayerDashboard() {
                             transition: 'all 0.2s ease'
                           }}
                         >
-                          {isProcessing ? 'Processing...' : 'Approve'}
+                          {isProcessing ? 'Processing...' : 'Review & Approve'}
                         </button>
                         <button
-                          onClick={() => handleRejectMandate(mandate.address)}
+                          onClick={() => {
+                            if (confirm('Are you sure you want to reject this mandate? This action cannot be undone.')) {
+                              handleRejectMandate(mandate.address);
+                            }
+                          }}
                           disabled={isProcessing}
                           style={{
-                            flex: 1,
                             padding: '12px 20px',
                             borderRadius: '10px',
                             fontSize: '14px',
@@ -1115,23 +1160,36 @@ export default function PayerDashboard() {
               borderRadius: '16px',
               marginBottom: '24px'
             }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>
-                Active Mandates
-                <span style={{
-                  marginLeft: '8px',
-                  padding: '2px 8px',
-                  background: 'rgba(0, 255, 136, 0.2)',
-                  border: '1px solid rgba(0, 255, 136, 0.4)',
-                  borderRadius: '12px',
-                  fontSize: '12px',
-                  color: '#00ff88'
-                }}>
-                  {activeMandates.length}
-                </span>
-              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
+                  Active Mandates
+                  <span style={{
+                    marginLeft: '8px',
+                    padding: '2px 8px',
+                    background: 'rgba(0, 255, 136, 0.2)',
+                    border: '1px solid rgba(0, 255, 136, 0.4)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: '#00ff88'
+                  }}>
+                    {activeMandates.length}
+                  </span>
+                </h3>
+                <Link
+                  href="/payer/approvals"
+                  style={{
+                    fontSize: '13px',
+                    color: '#06b6d4',
+                    textDecoration: 'none'
+                  }}
+                >
+                  Manage All →
+                </Link>
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {activeMandates.map((mandate) => {
+                {activeMandates.slice(0, 5).map((mandate) => {
                   const payeeInfo = getPayeeInfo(mandate.payee);
+                  const isProcessing = processingMandate === mandate.address;
 
                   return (
                     <div
@@ -1141,73 +1199,120 @@ export default function PayerDashboard() {
                         borderRadius: '10px',
                         background: 'rgba(255, 255, 255, 0.02)',
                         border: '1px solid rgba(0, 255, 136, 0.2)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '16px'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-                        <div style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '8px',
-                          background: 'linear-gradient(135deg, #00ff88 0%, #06b6d4 100%)',
-                          display: 'flex',
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
+                          <div style={{
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '8px',
+                            background: 'linear-gradient(135deg, #00ff88 0%, #06b6d4 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 'bold',
+                            fontSize: '14px',
+                            flexShrink: 0
+                          }}>
+                            {payeeInfo.id ? payeeInfo.id.charAt(4) : 'B'}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '13px', fontWeight: '500', marginBottom: '2px' }}>
+                              {payeeInfo.shortAddress}
+                              {payeeInfo.id && (
+                                <span style={{ marginLeft: '8px', color: '#00d4ff', fontSize: '11px' }}>
+                                  {payeeInfo.id}
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                              ${formatFiatAmount(mandate.collectionAmount)} {mandate.baseCurrency} / {formatPeriodType(mandate.periodType)}
+                            </div>
+                          </div>
+                        </div>
+                        <span style={{
+                          display: 'inline-flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 'bold',
-                          fontSize: '14px',
+                          gap: '6px',
+                          padding: '4px 10px',
+                          background: 'rgba(0, 255, 136, 0.2)',
+                          border: '1px solid rgba(0, 255, 136, 0.4)',
+                          borderRadius: '10px',
+                          fontSize: '11px',
+                          fontWeight: '500',
+                          color: '#00ff88',
                           flexShrink: 0
                         }}>
-                          {payeeInfo.id ? payeeInfo.id.charAt(4) : 'B'}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '13px', fontWeight: '500', marginBottom: '2px' }}>
-                            {payeeInfo.shortAddress}
-                            {payeeInfo.id && (
-                              <span style={{ marginLeft: '8px', color: '#00d4ff', fontSize: '11px' }}>
-                                {payeeInfo.id}
-                              </span>
-                            )}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#9ca3af' }}>
-                            ${formatFiatAmount(mandate.collectionAmount)} {mandate.baseCurrency} / {formatPeriodType(mandate.periodType)}
-                          </div>
-                        </div>
+                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#00ff88' }}></span>
+                          ACTIVE
+                        </span>
                       </div>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '4px 10px',
-                        background: 'rgba(0, 255, 136, 0.2)',
-                        border: '1px solid rgba(0, 255, 136, 0.4)',
-                        borderRadius: '10px',
-                        fontSize: '11px',
-                        fontWeight: '500',
-                        color: '#00ff88',
-                        flexShrink: 0
-                      }}>
-                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#00ff88' }}></span>
-                        ACTIVE
-                      </span>
+                      {/* Action buttons for active mandate */}
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          onClick={() => handleSuspendMandate(mandate.address)}
+                          disabled={isProcessing}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: '500',
+                            background: 'rgba(255, 136, 0, 0.1)',
+                            border: '1px solid rgba(255, 136, 0, 0.3)',
+                            color: '#ff8800',
+                            cursor: isProcessing ? 'wait' : 'pointer',
+                            opacity: isProcessing ? 0.7 : 1
+                          }}
+                        >
+                          {isProcessing ? 'Processing...' : 'Suspend'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm('Are you sure you want to cancel this mandate? This action cannot be undone.')) {
+                              cancelMandate(signer, mandate.address).then(() => {
+                                setStatus('Mandate cancelled successfully!');
+                                setTimeout(() => setStatus(''), 3000);
+                                loadMandates();
+                              }).catch((err: any) => {
+                                setMandateError(err.message || 'Failed to cancel mandate');
+                              });
+                            }
+                          }}
+                          disabled={isProcessing}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: '500',
+                            background: 'transparent',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            color: '#ef4444',
+                            cursor: isProcessing ? 'not-allowed' : 'pointer',
+                            opacity: isProcessing ? 0.5 : 1
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
-              <Link
-                href="/mandates"
-                style={{
-                  display: 'inline-block',
-                  marginTop: '16px',
-                  fontSize: '13px',
-                  color: '#06b6d4',
-                  textDecoration: 'none'
-                }}
-              >
-                View all mandates →
-              </Link>
+              {activeMandates.length > 5 && (
+                <Link
+                  href="/payer/approvals?tab=active"
+                  style={{
+                    display: 'inline-block',
+                    marginTop: '16px',
+                    fontSize: '13px',
+                    color: '#06b6d4',
+                    textDecoration: 'none'
+                  }}
+                >
+                  View all {activeMandates.length} active mandates →
+                </Link>
+              )}
             </div>
           )}
 
@@ -1236,8 +1341,8 @@ export default function PayerDashboard() {
               >
                 📋 View Approved Mandates
               </Link>
-              <button
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              <Link
+                href="/payer/approvals"
                 className="glass-card"
                 style={{
                   padding: '16px',
@@ -1250,11 +1355,11 @@ export default function PayerDashboard() {
                   cursor: 'pointer',
                   border: pendingMandates.length > 0 ? '1px solid rgba(250, 204, 21, 0.3)' : '1px solid rgba(255, 255, 255, 0.1)',
                   background: pendingMandates.length > 0 ? 'rgba(250, 204, 21, 0.05)' : 'transparent',
-                  width: '100%'
+                  textDecoration: 'none'
                 }}
               >
-                ⏳ Pending Approvals {pendingMandates.length > 0 ? `(${pendingMandates.length})` : ''}
-              </button>
+                Manage Mandates {pendingMandates.length > 0 ? `(${pendingMandates.length} pending)` : ''}
+              </Link>
               <Link
                 href="/payments"
                 className="glass-card"
@@ -1599,6 +1704,19 @@ export default function PayerDashboard() {
         isOpen={showWalletSelector}
         onClose={() => setShowWalletSelector(false)}
         onSelectWallet={connectSpecific}
+      />
+
+      {/* Mandate Approval Modal */}
+      <MandateApprovalModal
+        isOpen={showApprovalModal}
+        onClose={() => {
+          setShowApprovalModal(false);
+          setSelectedMandate(null);
+        }}
+        mandate={selectedMandate}
+        onApprove={handleModalApprove}
+        onReject={handleRejectMandate}
+        isProcessing={processingMandate !== null}
       />
     </div>
   );
