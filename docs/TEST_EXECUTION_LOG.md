@@ -395,6 +395,26 @@
 
 ---
 
+**Issue #3: Brief Flash of "Register as Business" Screen**
+- **Found in:** Phase 2 - Mandate creation flow
+- **Description:** When navigating to mandate create page, briefly shows "Register as Business" screen before showing the form
+- **Root Cause:** `isPayeeVerified` starts as `false`, causing render before async verification completes
+- **Impact:** Confusing UX, looks like a loading glitch
+- **Status:** ✅ Fixed
+- **Fix:** Added `isCheckingPayee` loading state to prevent premature render
+
+---
+
+**Issue #4: No Back Button on Mandate Create Page**
+- **Found in:** Phase 2 - Navigation testing
+- **Description:** No way to navigate back to dashboard from mandate create page
+- **Root Cause:** Navigation only had logo link, no back button
+- **Impact:** Poor UX, users forced to use browser back button
+- **Status:** ✅ Fixed
+- **Fix:** Added "← Back to Dashboard" button linking to /payee/dashboard
+
+---
+
 ## Fixes Applied During Testing
 
 ### Fix #1: Hydration Error on /migrate-ids Page
@@ -414,6 +434,55 @@
 ---
 
 ### Fix #2: Phone Number Not Displaying on Payer Dashboard
+**Issue:** Phone number saved during registration but not displaying on payer dashboard
+**Phase:** Phase 1 - Re-registration testing
+**Severity:** Major (user data not shown, confusing UX)
+**Fix Applied:** Fixed field name mismatch between PayerDetails interface and dashboard code
+**Files Modified:**
+- apps/blockdag-debit/app/payer/dashboard/page.tsx
+**Changes:**
+- Line 1409: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (edit mode initialization)
+- Line 1443: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (display mode)
+- Line 1520: Changed `payerDetails.phoneNumber` to `payerDetails.phone` (change detection)
+**Root Cause:** PayerDetails interface defines field as `phone` but dashboard referenced `phoneNumber`
+**Status:** ✅ Fixed
+**Re-test Result:** ✅ Pass - User confirmed phone number displays correctly and /migrate-ids page works
+
+---
+
+### Fix #3: Brief Flash of "Register as Business" Screen
+**Issue:** Mandate create page briefly shows "Register as Business" before showing the form
+**Phase:** Phase 2 - Mandate creation
+**Severity:** Minor (cosmetic/UX issue)
+**Fix Applied:** Added loading state to prevent premature rendering
+**Files Modified:**
+- apps/blockdag-debit/app/mandates/create/page.tsx
+**Changes:**
+- Added `isCheckingPayee` state (initially true)
+- Modified `checkPayeeStatus()` to set loading state
+- Added loading screen render condition before verification check
+- Shows "Verifying payee status..." message during check
+**Root Cause:** `isPayeeVerified` starts false, causing immediate render of not-verified screen before async check completes
+**Status:** ✅ Fixed
+**Re-test Result:** Pending - awaiting user confirmation
+
+---
+
+### Fix #4: Missing Back Button on Mandate Create Page
+**Issue:** No back button on mandate create page, forcing users to use browser back
+**Phase:** Phase 2 - Navigation
+**Severity:** Minor (UX/usability issue)
+**Fix Applied:** Added "Back to Dashboard" button in navigation
+**Files Modified:**
+- apps/blockdag-debit/app/mandates/create/page.tsx
+**Changes:**
+- Added Link component with "← Back to Dashboard" text
+- Links to /payee/dashboard
+- Styled with cyan theme matching site design
+- Positioned between title and wallet address
+**Root Cause:** Navigation only had logo link, no explicit back button
+**Status:** ✅ Fixed
+**Re-test Result:** Pending - awaiting user confirmation
 **Issue:** Phone number saved during registration but not displaying on payer dashboard
 **Phase:** Phase 1 - Re-registration testing
 **Severity:** Major (user data not shown, confusing UX)

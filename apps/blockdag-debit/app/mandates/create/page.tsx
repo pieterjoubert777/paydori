@@ -82,6 +82,7 @@ export default function CreateMandate() {
 
   // Payee verification status
   const [isPayeeVerified, setIsPayeeVerified] = useState(false);
+  const [isCheckingPayee, setIsCheckingPayee] = useState(true); // Add loading state
   const [payeeInfo, setPayeeInfo] = useState<any>(null);
   const [payeeCurrencies, setPayeeCurrencies] = useState<typeof SUPPORTED_CURRENCIES>([]);
 
@@ -195,8 +196,12 @@ export default function CreateMandate() {
   }, [walletError]);
 
   const checkPayeeStatus = async () => {
-    if (!address || !provider) return;
+    if (!address || !provider) {
+      setIsCheckingPayee(false);
+      return;
+    }
 
+    setIsCheckingPayee(true);
     try {
       const verified = await isVerifiedPayee(provider, address);
       setIsPayeeVerified(verified);
@@ -207,6 +212,8 @@ export default function CreateMandate() {
       }
     } catch (err) {
       console.error('Error checking payee status:', err);
+    } finally {
+      setIsCheckingPayee(false);
     }
   };
 
@@ -404,6 +411,18 @@ export default function CreateMandate() {
             </button>
           </div>
         </main>
+      </div>
+    );
+  }
+
+  // Show loading state while checking payee status
+  if (isCheckingPayee) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>...</div>
+          <p style={{ color: '#9ca3af' }}>Verifying payee status...</p>
+        </div>
       </div>
     );
   }
@@ -640,6 +659,25 @@ export default function CreateMandate() {
         </Link>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Link
+            href="/payee/dashboard"
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontSize: '13px',
+              fontWeight: '500',
+              background: 'rgba(6, 182, 212, 0.1)',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              color: '#00d4ff',
+              textDecoration: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            ← Back to Dashboard
+          </Link>
           <div className="glass-card" style={{
             padding: '8px 16px',
             borderRadius: '8px',
