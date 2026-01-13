@@ -417,13 +417,13 @@
 
 ### Major Issues (Blocking)
 
-**Issue #5: Payer Not Registered on Blockchain**
+**Issue #5: Payer Not Registered on Blockchain** [SUPERSEDED by Issue #7]
 - **Found in:** Phase 2 - Creating test mandate
 - **Description:** "Registry: Payer not registered" error when attempting to create mandate
 - **Root Cause:** Payer has ID in localStorage (PAY-000006) but not registered on-chain in PayerRegistry contract
 - **Impact:** ⚠️ BLOCKING - Cannot create mandates until payer is registered on blockchain
-- **Status:** 🔍 In Progress
-- **Action Required:** Complete blockchain registration for payer wallet 0x017d...DB6D
+- **Status:** ✅ Resolved (was symptom of fundamental contract design flaw - see Issue #7)
+- **Resolution:** Fixed by deploying new DirectDebitRegistry that validates payer parameter instead of msg.sender
 
 ---
 
@@ -434,6 +434,28 @@
 - **Impact:** Inconsistent UX across pages, users can't fully disconnect from wallet
 - **Status:** ✅ Fixed
 - **Fix:** Added "Revoke Access" button with wallet-specific instructions
+
+---
+
+**Issue #7: Fundamental Contract Design Flaw - DirectDebitRegistry** [CRITICAL]
+- **Found in:** Phase 2 - Mandate creation testing
+- **Description:** DirectDebitRegistry.createMandate() assumes msg.sender (caller) is the payer, but workflow requires payee to create mandates for payers
+- **Root Cause:** Contract had NO payer parameter and validated that msg.sender is registered payer. But in the intended workflow, PAYEE creates the mandate and PAYER approves it later.
+- **Contract Expected:** `createMandate(address payee, ...)` with msg.sender as payer
+- **Workflow Needs:** Payee calls createMandate with payer address → Payer approves later
+- **Impact:** 🔴 CRITICAL BLOCKING - Cannot test mandate approval flow without fixing contract architecture
+- **Status:** ✅ Fixed and Deployed
+- **Fix Applied:**
+  - Modified DirectDebitRegistry.sol to accept explicit `address payer` as first parameter
+  - Changed validation from `require(payerRegistry.isRegisteredPayer(msg.sender))` to `require(payerRegistry.isRegisteredPayer(payer))`
+  - Added validation that msg.sender is verified payee: `require(payeeRegistry.isVerifiedPayee(msg.sender))`
+  - Updated helper functions createRecurringMandate() and createOnceOffMandate()
+- **Deployment:**
+  - Network: Base Sepolia (Chain ID: 84532)
+  - Old Address: 0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc
+  - New Address: 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+  - Deployed: 2026-01-13
+- **User Quote:** "proper solution else we are wasting time testing if we need to do it again"
 
 ---
 
@@ -539,6 +561,38 @@
 **Root Cause:** PayerDetails interface defines field as `phone` but dashboard referenced `phoneNumber`
 **Status:** ✅ Fixed
 **Re-test Result:** ✅ Pass - User confirmed phone number displays correctly and /migrate-ids page works
+
+---
+
+### Fix #6: DirectDebitRegistry Contract Architecture Fix [CRITICAL]
+**Issue:** Contract design prevented payee-initiated mandate creation workflow
+**Phase:** Phase 2 - Mandate creation (blocking entire test plan)
+**Severity:** Critical (fundamental architectural flaw)
+**Fix Applied:** Redeployed DirectDebitRegistry with explicit payer parameter support
+**Smart Contract Modified:**
+- bdagswap/contracts/directdebit/DirectDebitRegistry.sol
+**Frontend Modified:**
+- apps/blockdag-debit/lib/web3-directdebit.ts
+- apps/blockdag-debit/app/mandates/create/page.tsx
+**Contract Changes:**
+- Added `address payer` as first parameter to createMandate()
+- Changed validation: `msg.sender` must be verified payee (not payer)
+- Validates `payer` parameter is registered, verified, and active
+- Updated both helper functions (createRecurringMandate, createOnceOffMandate)
+**Frontend Changes:**
+- Updated DirectDebitRegistry address: 0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc → 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+- Updated ABI with payer parameter
+- Updated createMandate() call to pass resolvedPayerAddress as first argument
+**Deployment:**
+- Network: Base Sepolia (Chain ID: 84532)
+- Deployer: 0xE5d037730E2f3d58391E724652B8833077aBe0f2 (Payee wallet)
+- Block: See BaseScan for 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+- Timestamp: 2026-01-13
+**Status:** ✅ Deployed and Updated
+**Re-test Required:** Yes - Phase 2 mandate creation must be re-tested
+**Commits:**
+- bdagswap: e4fb9c8 "Add deployment script for updated DirectDebitRegistry"
+- main: 334285a "Update DirectDebitRegistry address and ABI for payer parameter fix"
 
 ---
 
