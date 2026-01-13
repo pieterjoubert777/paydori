@@ -52,15 +52,23 @@
 - Network: Base Sepolia confirmed
 - Phone number display fix verified and working
 - /migrate-ids page working correctly
+- DirectDebitRegistry contract fixed and redeployed
+- New contract address: 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+- Frontend updated with new contract address and ABI
 
 **Issues Found:**
 - Issue #1: Hydration error - Fixed ✅
 - Issue #2: Phone number not displaying - Fixed ✅
+- Issue #3: Brief flash of register screen - Fixed ✅
+- Issue #4: No back button on mandate create - Fixed ✅
+- Issue #5: Payer not registered (symptom) - Resolved ✅
+- Issue #6: Missing hard disconnect on payer registration - Fixed ✅
+- Issue #7: DirectDebitRegistry contract design flaw - Fixed ✅
 
 ---
 
 ### 🔄 Phase 2: Create Test Mandates
-**Status:** Ready to Start
+**Status:** Ready to Start (Unblocked - Contract Fixed)
 **Progress:** 0/6 steps
 
 **Checklist:**
@@ -75,10 +83,13 @@
 - Mandate 2: [To be filled]
 
 **Notes:**
--
+- DirectDebitRegistry contract has been fixed and redeployed
+- Contract now accepts explicit payer parameter for payee-initiated mandate creation
+- Frontend updated with new contract address (0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa)
+- Ready to test mandate creation flow
 
 **Issues Found:**
-- None yet
+- Issue #7: Contract design flaw (discovered and fixed) ✅
 
 ---
 
@@ -599,12 +610,12 @@
 ## Overall Test Summary
 
 **Total Phases:** 14
-**Completed:** 0
+**Completed:** 1 (Phase 1 - Setup & Prerequisites)
 **In Progress:** 0
-**Not Started:** 14
+**Not Started:** 13 (Phases 2-14)
 **Blocked:** 0
 
-**Overall Status:** 🔴 Not Started
+**Overall Status:** 🟡 In Progress - Ready for Phase 2
 
 ### Success Criteria Status
 - ✅ / ❌ Mandates load from blockchain
@@ -624,15 +635,29 @@
 
 ## Next Actions
 
-**Current Phase:** Phase 1 - Setup & Prerequisites
-**Next Step:** Start dev server and verify wallets
+**Current Phase:** Phase 2 - Create Test Mandates
+**Next Step:** Create first test mandate using Wallet A (payee)
 
-**Blockers:** None
+**Ready to Test:**
+1. Connect Wallet A (Payee): 0xE5d037730E2f3d58391E724652B8833077aBe0f2
+2. Navigate to http://localhost:3002/mandates/create
+3. Create mandate with:
+   - Payer: 0x017d28301ed6493eDf359576Fa90E844307CDB6D (Wallet B)
+   - Amount: $10.00 USD
+   - Frequency: Monthly
+   - Choose currencies and dates
+4. Note the mandate address from transaction
+5. Create second mandate with different parameters
+6. Verify both mandates show PENDING status
+
+**Blockers:** None - DirectDebitRegistry contract fix deployed
 
 **Notes:**
-- Will update this log as each phase completes
-- Issues will be documented immediately when found
-- Fixes will be applied and re-tested before proceeding
+- Phase 1 completed with 7 issues found and fixed
+- Critical contract architecture issue resolved
+- New DirectDebitRegistry deployed: 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+- Dev server running on http://localhost:3002
+- Ready to proceed with mandate creation testing
 
 ---
 
@@ -648,11 +673,43 @@
 - No errors on startup
 - Beginning Phase 1: Setup & Prerequisites
 
-**[2026-01-13] - Fixes Applied**
+**[2026-01-13] - Fixes Applied (Session 1)**
 - Fix #1: Hydration error on /migrate-ids - ✅ PASS
 - Fix #2: Phone number display on payer dashboard - ✅ PASS
 - Both fixes verified by user and working correctly
 - Continuing Phase 1 verification
+
+**[2026-01-13] - Phase 1 Issues Discovered**
+- Issue #3: Brief flash of "Register as Business" screen - ✅ Fixed
+- Issue #4: No back button on mandate create page - ✅ Fixed
+- Issue #5: Payer not registered error (symptom) - Led to Issue #7
+- Issue #6: Missing hard disconnect on payer registration - ✅ Fixed
+
+**[2026-01-13] - Critical Contract Issue Discovered and Resolved**
+- Issue #7: DirectDebitRegistry contract design flaw - CRITICAL BLOCKING
+- Root cause: Contract assumed msg.sender is payer, but workflow needs payee to create mandates
+- User decision: "proper solution else we are wasting time testing"
+- Modified DirectDebitRegistry.sol to accept explicit payer parameter
+- Deployed new contract to Base Sepolia: 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
+- Updated frontend with new contract address and ABI
+- Status: ✅ DEPLOYED AND READY
+- Commits: e4fb9c8 (bdagswap), 334285a (main), 2242b56 (docs)
+
+**[2026-01-13] - Phase 1 Completed**
+- ✅ All 7 issues found and fixed
+- ✅ Dev server running on localhost:3002
+- ✅ Both wallets registered (BUS-000001, PAY-000006)
+- ✅ DirectDebitRegistry contract fixed and deployed
+- ✅ Frontend updated with new contract
+- Status: Ready to begin Phase 2 - Create Test Mandates
+
+**[2026-01-13] - Session End - Ready for Next Session**
+- **Current Status:** Phase 1 Complete, Phase 2 Ready to Start
+- **Next Task:** Create test mandates using payee wallet (Wallet A)
+- **Blockers:** None
+- **Dev Server:** Running on http://localhost:3002
+- **Network:** Base Sepolia (Chain ID: 84532)
+- **Contract:** DirectDebitRegistry at 0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa
 
 ---
 
