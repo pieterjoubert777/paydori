@@ -212,7 +212,22 @@ export default function RegisterPayer() {
       const signer = await provider.getSigner();
 
       // Check if already registered on blockchain (or use cached state)
-      const alreadyRegistered = isExistingUser || await isRegisteredPayer(provider, address);
+      let alreadyRegistered = isExistingUser || await isRegisteredPayer(provider, address);
+
+      // If supposedly registered, verify the registration is valid by checking details
+      if (alreadyRegistered) {
+        try {
+          const details = await getPayerDetails(provider, address);
+          // Check if registration is valid (has name)
+          if (!details.name || details.name.trim() === '') {
+            console.log('[Register] Registration exists but is invalid (no name), will re-register');
+            alreadyRegistered = false;
+          }
+        } catch (err) {
+          console.log('[Register] Failed to get payer details, will re-register:', err);
+          alreadyRegistered = false;
+        }
+      }
 
       if (alreadyRegistered) {
         // SYNC existing profile (blockchain updates require admin, so we only sync locally)

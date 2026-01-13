@@ -6,7 +6,7 @@ export const DIRECT_DEBIT_CONTRACTS = {
   PayeeRegistry: "0x7ff9813dD346c18674ff2CEa421C5Eb14798824e",
   PayerRegistry: "0x4CE92397a4B17A48cd6626012195f5fB10f51836",
   PriceOracle: "0xCF8A642629311B4a262F803bf13089B4Faa341f9",
-  DirectDebitRegistry: "0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc",
+  DirectDebitRegistry: "0x16e0Cd751B4F5366fC892F4f7E7C6Dd4BbA5bbBa", // Updated 2026-01-13: Added payer parameter
   AutoSwapPaymentQueue: "0xe8017456FE3e4E9be33B5b6cC4FaA4148Eaf60Ba",
 
   // Supported Tokens (widely-used, low-fee on Base)
@@ -64,7 +64,7 @@ export const PAYER_REGISTRY_ABI = [
 ];
 
 export const DIRECT_DEBIT_REGISTRY_ABI = [
-  "function createMandate(address payee, uint8 mandateType, uint256 collectionAmount, uint256 maxAmount, string baseCurrency, address[] allowedCurrencies, uint256 startDate, uint256 endDate, uint8 paymentDay, uint8 periodUnit, uint8 periodType, uint256 firstPaymentDate, uint256 firstPaymentAmount, uint256 onceOffPaymentDate, uint8 txType, string creditorSchemeId, string mandateReference, string mac) returns (address)",
+  "function createMandate(address payer, address payee, uint8 mandateType, uint256 collectionAmount, uint256 maxAmount, string baseCurrency, address[] allowedCurrencies, uint256 startDate, uint256 endDate, uint8 paymentDay, uint8 periodUnit, uint8 periodType, uint256 firstPaymentDate, uint256 firstPaymentAmount, uint256 onceOffPaymentDate, uint8 txType, string creditorSchemeId, string mandateReference, string mac) returns (address)",
   "function getAllMandatesCount() view returns (uint256)",
   "function getAllMandates(uint256 offset, uint256 limit) view returns (address[])",
   "function getPayerMandates(address payer) view returns (address[])",
@@ -626,6 +626,7 @@ export async function updatePayerPhone(signer: any, phoneNumber: string) {
 export async function createMandate(
   signer: any,
   params: {
+    payer: string;
     payee: string;
     mandateType: MandateType;
     collectionAmount: string; // In fiat currency (USD, ZAR, etc.) with decimals
@@ -671,6 +672,7 @@ export async function createMandate(
       : 0;
 
     const tx = await registry.createMandate(
+      params.payer,
       params.payee,
       params.mandateType,
       collectionAmountFiat,

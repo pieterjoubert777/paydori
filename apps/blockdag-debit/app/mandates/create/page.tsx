@@ -290,6 +290,7 @@ export default function CreateMandate() {
       }
 
       const mandateData = {
+        payer: resolvedPayerAddress, // PAYER = Customer wallet (will need to authorize)
         payee: address, // PAYEE = Your business wallet (verified payee)
         mandateType: mandateType,
         baseCurrency: baseCurrency,
