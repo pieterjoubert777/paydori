@@ -415,6 +415,28 @@
 
 ---
 
+### Major Issues (Blocking)
+
+**Issue #5: Payer Not Registered on Blockchain**
+- **Found in:** Phase 2 - Creating test mandate
+- **Description:** "Registry: Payer not registered" error when attempting to create mandate
+- **Root Cause:** Payer has ID in localStorage (PAY-000006) but not registered on-chain in PayerRegistry contract
+- **Impact:** ⚠️ BLOCKING - Cannot create mandates until payer is registered on blockchain
+- **Status:** 🔍 In Progress
+- **Action Required:** Complete blockchain registration for payer wallet 0x017d...DB6D
+
+---
+
+**Issue #6: Missing Hard Disconnect on Payer Registration Page**
+- **Found in:** Phase 2 - Registration flow
+- **Description:** Payer registration page only has soft disconnect option, missing hard disconnect
+- **Root Cause:** Disconnect dropdown only implemented "Disconnect" option, missing "Revoke Access"
+- **Impact:** Inconsistent UX across pages, users can't fully disconnect from wallet
+- **Status:** ✅ Fixed
+- **Fix:** Added "Revoke Access" button with wallet-specific instructions
+
+---
+
 ## Fixes Applied During Testing
 
 ### Fix #1: Hydration Error on /migrate-ids Page
@@ -483,6 +505,27 @@
 **Root Cause:** Navigation only had logo link, no explicit back button
 **Status:** ✅ Fixed
 **Re-test Result:** Pending - awaiting user confirmation
+
+---
+
+### Fix #5: Missing Hard Disconnect on Payer Registration Page
+**Issue:** Payer registration page only had soft disconnect, missing hard disconnect option
+**Phase:** Phase 2 - Registration flow
+**Severity:** Minor (UX consistency issue)
+**Fix Applied:** Added "Revoke Access" option to disconnect dropdown menu
+**Files Modified:**
+- apps/blockdag-debit/app/payer/register/page.tsx
+**Changes:**
+- Added `connectedWalletType` to wallet context destructuring
+- Added `handleRevokeAccess()` function with wallet-specific instructions
+- Added "Revoke Access" button to dropdown menu with red styling
+- Button shows confirmation dialog and disconnect instructions
+**Root Cause:** Dropdown only implemented soft disconnect, missing hard disconnect
+**Status:** ✅ Fixed
+**Re-test Result:** Pending - awaiting user confirmation
+
+---
+
 **Issue:** Phone number saved during registration but not displaying on payer dashboard
 **Phase:** Phase 1 - Re-registration testing
 **Severity:** Major (user data not shown, confusing UX)

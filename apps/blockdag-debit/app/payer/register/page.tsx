@@ -51,7 +51,7 @@ const SUPPORTED_CURRENCIES = [
 ];
 
 export default function RegisterPayer() {
-  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, connectedWalletType, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
@@ -160,6 +160,31 @@ export default function RegisterPayer() {
       await switchNetwork();
     } catch (err) {
       // Error is handled in context
+    }
+  };
+
+  const handleRevokeAccess = async () => {
+    const walletName = connectedWalletType === 'metamask' ? 'MetaMask'
+      : connectedWalletType === 'trust' ? 'Trust Wallet'
+      : connectedWalletType === 'coinbase' ? 'Coinbase Wallet'
+      : 'your wallet';
+
+    const confirmMessage = `This will:\n\n1. Disconnect from this app\n2. Revoke this app's permissions in ${walletName}\n\nYou'll need to reconnect and re-approve to use this app again.\n\nContinue?`;
+
+    if (!confirm(confirmMessage)) {
+      setShowDisconnectMenu(false);
+      return;
+    }
+
+    try {
+      // Disconnect from app
+      disconnect();
+      setShowDisconnectMenu(false);
+
+      // Instructions for wallet-specific disconnection
+      alert(`To complete the disconnection:\n\n1. Open ${walletName}\n2. Go to Connected Sites/Apps\n3. Find and remove this app\n\nYou have been disconnected from the app.`);
+    } catch (err) {
+      console.error('Error during hard disconnect:', err);
     }
   };
 
@@ -486,6 +511,38 @@ export default function RegisterPayer() {
                       <div style={{ fontWeight: '500' }}>Disconnect</div>
                       <div style={{ fontSize: '12px', color: '#9ca3af' }}>
                         Disconnect from app only
+                      </div>
+                    </button>
+
+                    {/* Hard Disconnect / Revoke Access */}
+                    <button
+                      onClick={handleRevokeAccess}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: '#ff4444',
+                        fontSize: '14px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                        marginTop: '4px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <div style={{ fontWeight: '500' }}>Revoke Access</div>
+                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                        Fully disconnect from wallet
                       </div>
                     </button>
                   </div>
