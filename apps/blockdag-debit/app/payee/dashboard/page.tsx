@@ -9,10 +9,15 @@ import {
   isVerifiedPayee,
   DIRECT_DEBIT_CONTRACTS,
   PAYEE_REGISTRY_ABI,
+  getPayeeMandates,
+  getMandateDetails,
+  MandateStatus,
+  formatMandateStatus,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress, removePayee } from '@/lib/id-system';
+import { getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
+import { formatUnits } from 'ethers';
 
 export default function PayeeDashboard() {
   const router = useRouter();
@@ -22,14 +27,19 @@ export default function PayeeDashboard() {
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [businessId, setBusinessId] = useState<string | null>(null);
-  const [isDeactivating, setIsDeactivating] = useState(false);
-  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const [redirectMessage, setRedirectMessage] = useState('');
+  const [mandateCounts, setMandateCounts] = useState({
+    total: 0,
+    pending: 0,
+    active: 0,
+    suspended: 0,
+    cancelled: 0
+  });
+  const [loadingMandates, setLoadingMandates] = useState(false);
 
   useEffect(() => {
     if (address && provider) {
       loadPayeeData();
+      loadMandateCounts();
     }
   }, [address, provider]);
 
@@ -45,16 +55,56 @@ export default function PayeeDashboard() {
       const verified = await isVerifiedPayee(provider, address);
       setIsVerified(verified);
 
-      // Load ID system data
-      const payeeIdData = getPayeeByAddress(address);
+      // Load database data
+      const payeeIdData = await getPayeeByAddress(address);
       if (payeeIdData) {
-        setBusinessId(payeeIdData.payeeId);
+        setBusinessId(payeeIdData.payee_id);
       }
     } catch (err) {
       console.error('Error loading payee data:', err);
       setStatus('Error loading payee data');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadMandateCounts = async () => {
+    if (!address || !provider) return;
+
+    setLoadingMandates(true);
+    try {
+      // Get all mandates for this payee
+      const mandateAddresses = await getPayeeMandates(provider, address);
+
+      const counts = {
+        total: mandateAddresses.length,
+        pending: 0,
+        active: 0,
+        suspended: 0,
+        cancelled: 0
+      };
+
+      // Load details for each mandate and count by status
+      for (const mandateAddr of mandateAddresses) {
+        try {
+          const details = await getMandateDetails(provider, mandateAddr);
+          const status = Number(details.status);
+
+          if (status === MandateStatus.PENDING) counts.pending++;
+          else if (status === MandateStatus.ACTIVE) counts.active++;
+          else if (status === MandateStatus.SUSPENDED) counts.suspended++;
+          else if (status === MandateStatus.CANCELLED) counts.cancelled++;
+        } catch (err) {
+          console.error(`Error loading mandate ${mandateAddr}:`, err);
+        }
+      }
+
+      console.log('Mandate counts:', counts);
+      setMandateCounts(counts);
+    } catch (err) {
+      console.error('Error loading mandate counts:', err);
+    } finally {
+      setLoadingMandates(false);
     }
   };
 
@@ -74,42 +124,6 @@ export default function PayeeDashboard() {
       // Data will reload automatically via useEffect
     } catch (err) {
       // Error handled by context
-    }
-  };
-
-  const handleDeactivateProfile = async () => {
-    if (!address) return;
-
-    setIsDeactivating(true);
-    setIsRedirecting(true);
-    setRedirectMessage('Deleting profile data...');
-
-    try {
-      // Remove from local ID system (GDPR - delete personal data)
-      // Note: On-chain data cannot be deleted due to blockchain immutability,
-      // but we remove all locally stored personal information
-      removePayee(address);
-
-      setShowDeactivateConfirm(false);
-      setRedirectMessage('✅ Profile deleted! Disconnecting wallet...');
-
-      // Small delay to show the message
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setRedirectMessage('Redirecting to home page...');
-      disconnect();
-
-      // Another small delay before redirect
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      router.push('/');
-    } catch (error: any) {
-      console.error('Error deleting profile:', error);
-      setStatus(`❌ Failed: ${error.message}`);
-      setIsRedirecting(false);
-      setTimeout(() => setStatus(''), 5000);
-    } finally {
-      setIsDeactivating(false);
     }
   };
 
@@ -225,58 +239,6 @@ export default function PayeeDashboard() {
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
-      {/* Redirect Overlay */}
-      {isRedirecting && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(10, 14, 26, 0.95)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          gap: '24px'
-        }}>
-          <div className="animate-pulse-slow" style={{ fontSize: '64px' }}>
-            🗑️
-          </div>
-          <div style={{
-            fontSize: '20px',
-            fontWeight: '600',
-            color: 'white',
-            textAlign: 'center'
-          }}>
-            {redirectMessage}
-          </div>
-          <div style={{
-            width: '200px',
-            height: '4px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            borderRadius: '2px',
-            overflow: 'hidden'
-          }}>
-            <div
-              className="animate-pulse-slow"
-              style={{
-                width: '50%',
-                height: '100%',
-                background: 'linear-gradient(90deg, #ff4444, #ff6666)',
-                borderRadius: '2px',
-                animation: 'loading-bar 1.5s ease-in-out infinite'
-              }}
-            />
-          </div>
-          <style jsx>{`
-            @keyframes loading-bar {
-              0% { transform: translateX(-100%); }
-              50% { transform: translateX(100%); }
-              100% { transform: translateX(-100%); }
-            }
-          `}</style>
-        </div>
-      )}
-
       {/* Background */}
       <div style={{
         position: 'fixed',
@@ -468,10 +430,10 @@ export default function PayeeDashboard() {
                 </div>
               </div>
               <Link
-                href="/payee/register"
+                href="/payee/settings"
                 style={{ color: '#06b6d4', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
               >
-                Edit Profile
+                Settings
               </Link>
             </div>
 
@@ -613,75 +575,117 @@ export default function PayeeDashboard() {
             )}
           </div>
 
-          {/* Stats Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '16px',
+          {/* Mandate Status Overview */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px',
             marginBottom: '24px'
           }}>
-            {[
-              { label: 'Active Customers', value: '0', icon: '👥', color: '#06b6d4' },
-              { label: 'Monthly Revenue', value: '$0.00', icon: '💵', color: '#00ff88' },
-              { label: 'Total Mandates', value: '0', icon: '📝', color: '#3b82f6' },
-              { label: 'Success Rate', value: '--', icon: '✅', color: '#8b5cf6' }
-            ].map((stat, idx) => (
-              <div key={idx} className="glass-card" style={{
-                padding: '20px',
-                borderRadius: '12px'
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600' }}>📊 Mandate Overview</h3>
+              <Link
+                href="/mandates?view=payee"
+                style={{
+                  color: '#06b6d4',
+                  textDecoration: 'none',
+                  fontSize: '14px',
+                  fontWeight: '500'
+                }}
+              >
+                View All Details →
+              </Link>
+            </div>
+
+            {loadingMandates ? (
+              <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+                <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '12px' }}>⏳</div>
+                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+                  Loading mandate statistics...
+                </p>
+              </div>
+            ) : (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '16px'
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ color: '#9ca3af', fontSize: '13px' }}>{stat.label}</span>
-                  <span style={{ fontSize: '24px' }}>{stat.icon}</span>
-                </div>
-                <div style={{
-                  fontSize: '28px',
-                  fontWeight: 'bold',
-                  background: `linear-gradient(135deg, ${stat.color} 0%, ${stat.color}99 100%)`,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text'
-                }}>
-                  {stat.value}
-                </div>
+                {[
+                  {
+                    label: 'Total Mandates',
+                    value: mandateCounts.total,
+                    icon: '📝',
+                    color: '#06b6d4',
+                    filter: 'all'
+                  },
+                  {
+                    label: 'Pending Approval',
+                    value: mandateCounts.pending,
+                    icon: '⏳',
+                    color: '#facc15',
+                    filter: '0'
+                  },
+                  {
+                    label: 'Active',
+                    value: mandateCounts.active,
+                    icon: '✅',
+                    color: '#00ff88',
+                    filter: '1'
+                  },
+                  {
+                    label: 'Suspended',
+                    value: mandateCounts.suspended,
+                    icon: '⏸️',
+                    color: '#ff9800',
+                    filter: '2'
+                  },
+                  {
+                    label: 'Cancelled',
+                    value: mandateCounts.cancelled,
+                    icon: '❌',
+                    color: '#ff4444',
+                    filter: '3'
+                  }
+                ].map((stat) => (
+                  <Link
+                    key={stat.label}
+                    href={`/mandates?view=payee&status=${stat.filter}`}
+                    className="glass-card"
+                    style={{
+                      display: 'block',
+                      padding: '20px',
+                      borderRadius: '12px',
+                      textDecoration: 'none',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.borderColor = stat.color;
+                      e.currentTarget.style.boxShadow = `0 8px 24px ${stat.color}30`;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                      e.currentTarget.style.boxShadow = 'none';
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <span style={{ color: '#9ca3af', fontSize: '13px', fontWeight: '500' }}>{stat.label}</span>
+                      <span style={{ fontSize: '24px' }}>{stat.icon}</span>
+                    </div>
+                    <div style={{
+                      fontSize: '32px',
+                      fontWeight: 'bold',
+                      color: stat.color,
+                      textShadow: `0 0 20px ${stat.color}40`
+                    }}>
+                      {stat.value}
+                    </div>
+                  </Link>
+                ))}
               </div>
-            ))}
-          </div>
-
-          {/* Main Content */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '24px',
-            marginBottom: '24px'
-          }}>
-            {/* Active Mandates */}
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px'
-            }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Active Mandates</h3>
-              <div style={{ textAlign: 'center', padding: '32px 16px' }}>
-                <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
-                  No active mandates yet
-                </p>
-              </div>
-            </div>
-
-            {/* Recent Payments */}
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px'
-            }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Recent Payments</h3>
-              <div style={{ textAlign: 'center', padding: '32px 16px' }}>
-                <div style={{ fontSize: '48px', marginBottom: '12px' }}>💳</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
-                  No payments received yet
-                </p>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Quick Actions */}
@@ -748,7 +752,7 @@ export default function PayeeDashboard() {
                 💳 Payment History (Coming Soon)
               </div>
               <Link
-                href="/payee/register"
+                href="/payee/settings"
                 className="glass-card"
                 style={{
                   padding: '16px',
@@ -777,171 +781,6 @@ export default function PayeeDashboard() {
               onUpdate={loadPayeeData}
             />
           )}
-
-          {/* Profile Settings */}
-          {payeeDetails && (
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px',
-              marginTop: '24px'
-            }}>
-              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px' }}>
-                ⚙️ Business Profile
-              </h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Legal Name</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.legalName}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Business Number</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.businessNumber || 'Not set'}</div>
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Contact Email</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.contactEmail || 'Not set'}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Creditor Scheme ID</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payeeDetails.creditorSchemeId || 'Auto-generated'}</div>
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Registered</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>
-                      {payeeDetails.registeredAt ? new Date(Number(payeeDetails.registeredAt) * 1000).toLocaleDateString() : 'Unknown'}
-                    </div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Last Updated</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>
-                      {payeeDetails.updatedAt && payeeDetails.updatedAt > 0 ? new Date(Number(payeeDetails.updatedAt) * 1000).toLocaleDateString() : 'Never'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{
-                marginTop: '20px',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                background: 'rgba(255, 152, 0, 0.1)',
-                border: '1px solid rgba(255, 152, 0, 0.3)',
-                fontSize: '12px',
-                color: '#ffb74d'
-              }}>
-                💡 Business details (name, email, business number) are stored on the blockchain and cannot be modified after registration.
-                To update these details, you would need to delete your profile and re-register.
-                Currency settings can be managed above.
-              </div>
-            </div>
-          )}
-
-          {/* Danger Zone - GDPR Right to Erasure */}
-          <div className="glass-card" style={{
-            padding: '24px',
-            borderRadius: '16px',
-            marginTop: '24px',
-            border: '1px solid rgba(255, 68, 68, 0.3)',
-            background: 'rgba(255, 68, 68, 0.02)'
-          }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#ff4444' }}>
-              🗑️ Delete Profile
-            </h3>
-            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px', lineHeight: '1.5' }}>
-              You have the right to delete your profile and personal data (GDPR Article 17).
-              This will remove your business information and prevent future payments.
-            </p>
-
-            {!showDeactivateConfirm ? (
-              <button
-                onClick={() => setShowDeactivateConfirm(true)}
-                disabled={isDeactivating}
-                style={{
-                  padding: '12px 24px',
-                  borderRadius: '10px',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  background: 'rgba(255, 68, 68, 0.1)',
-                  border: '1px solid rgba(255, 68, 68, 0.4)',
-                  color: '#ff4444',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
-                }}
-              >
-                Delete Profile
-              </button>
-            ) : (
-              <div style={{
-                padding: '16px',
-                borderRadius: '12px',
-                background: 'rgba(255, 68, 68, 0.1)',
-                border: '1px solid rgba(255, 68, 68, 0.3)'
-              }}>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#ff4444', marginBottom: '12px' }}>
-                  Are you sure you want to delete your profile?
-                </p>
-                <div style={{ fontSize: '12px', color: '#fca5a5', marginBottom: '16px', lineHeight: '1.6' }}>
-                  <p style={{ marginBottom: '8px' }}>This will:</p>
-                  <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>
-                    <li>Remove your business details from our system</li>
-                    <li>Delete your Business ID ({businessId || 'BUS-XXXXXX'})</li>
-                    <li>Prevent new mandates from being created</li>
-                  </ul>
-                  <p style={{ fontStyle: 'italic', color: '#9ca3af', marginBottom: '8px' }}>
-                    Note: Due to blockchain immutability, on-chain records cannot be deleted but will be marked as inactive.
-                    Historical transaction records are retained for legal/audit purposes as required by financial regulations.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <button
-                    onClick={handleDeactivateProfile}
-                    disabled={isDeactivating}
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      background: '#ff4444',
-                      border: 'none',
-                      color: 'white',
-                      cursor: isDeactivating ? 'wait' : 'pointer',
-                      opacity: isDeactivating ? 0.7 : 1
-                    }}
-                  >
-                    {isDeactivating ? 'Deleting...' : 'Yes, Delete My Profile'}
-                  </button>
-                  <button
-                    onClick={() => setShowDeactivateConfirm(false)}
-                    disabled={isDeactivating}
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      background: 'transparent',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#9ca3af',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </main>
       </div>
 
