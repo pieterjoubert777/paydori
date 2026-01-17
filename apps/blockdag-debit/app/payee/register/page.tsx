@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   registerPayee as registerPayeeOnChain,
@@ -54,6 +55,7 @@ const SUPPORTED_CURRENCIES = [
 ];
 
 export default function RegisterPayee() {
+  const router = useRouter();
   const { address, provider, connect, connectSpecific, disconnect, switchNetwork, error: walletError, showWalletSelector, setShowWalletSelector } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
@@ -422,8 +424,8 @@ export default function RegisterPayee() {
                     minWidth: '200px',
                     padding: '8px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(0, 212, 255, 0.3)',
-                    background: 'rgba(10, 14, 26, 0.95)',
+                    border: '1px solid rgba(232, 228, 217, 0.15)',
+                    background: 'rgba(26, 38, 52, 0.95)',
                     backdropFilter: 'blur(12px)',
                     zIndex: 1000
                   }}>
@@ -431,6 +433,7 @@ export default function RegisterPayee() {
                       onClick={() => {
                         disconnect();
                         setShowDisconnectMenu(false);
+                        router.push('/');
                       }}
                       style={{
                         width: '100%',

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { parseUnits } from 'ethers';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import { registerPayer as registerPayerOnChain, isRegisteredPayer, getPayerDetails, updatePayerEmail, updatePayerPhone, updatePreferredCurrencies } from '@/lib/web3-directdebit';
@@ -52,6 +53,7 @@ const SUPPORTED_CURRENCIES = [
 ];
 
 export default function RegisterPayer() {
+  const router = useRouter();
   const { address, provider, connect, connectSpecific, disconnect, connectedWalletType, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
@@ -184,6 +186,9 @@ export default function RegisterPayer() {
 
       // Instructions for wallet-specific disconnection
       alert(`To complete the disconnection:\n\n1. Open ${walletName}\n2. Go to Connected Sites/Apps\n3. Find and remove this app\n\nYou have been disconnected from the app.`);
+
+      // Redirect to home page
+      router.push('/');
     } catch (err) {
       console.error('Error during hard disconnect:', err);
     }
@@ -506,6 +511,7 @@ export default function RegisterPayer() {
                       onClick={() => {
                         disconnect();
                         setShowDisconnectMenu(false);
+                        router.push('/');
                       }}
                       style={{
                         width: '100%',
