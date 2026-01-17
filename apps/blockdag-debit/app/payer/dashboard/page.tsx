@@ -10,8 +10,6 @@ import {
   isVerifiedPayer,
   PayerStatus,
   PayerType,
-  DIRECT_DEBIT_CONTRACTS,
-  PAYER_REGISTRY_ABI,
   getPayerMandates,
   getMandateDetails,
   authorizeMandate,
@@ -21,13 +19,9 @@ import {
   MandateDetails,
   PeriodType,
   formatPeriodType,
-  updatePayerEmail,
-  updatePayerPhone,
 } from '@/lib/web3-directdebit';
-import { getPayerByAddress, getPayeeByAddress, softDeletePayer } from '@/lib/database';
-import { Contract } from 'ethers';
+import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
-import CurrencyManager from '@/components/CurrencyManager';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
 
 export default function PayerDashboard() {
@@ -56,19 +50,7 @@ export default function PayerDashboard() {
   const [selectedMandate, setSelectedMandate] = useState<(MandateDetails & { address: string }) | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
 
-  // Deactivation states
-  const [isDeactivating, setIsDeactivating] = useState(false);
-  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const [redirectMessage, setRedirectMessage] = useState('');
-
-  // Profile editing states
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [editEmail, setEditEmail] = useState('');
-  const [editPhone, setEditPhone] = useState('');
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [profileSaveStatus, setProfileSaveStatus] = useState('');
-
+  
   useEffect(() => {
     if (address && provider) {
       setIsLoading(true); // Start loading when wallet connects
@@ -348,45 +330,6 @@ export default function PayerDashboard() {
     }
   };
 
-  const handleDeactivateProfile = async () => {
-    if (!address) return;
-
-    setIsDeactivating(true);
-    setIsRedirecting(true);
-    setRedirectMessage('Deleting profile data...');
-
-    try {
-      // Soft delete from database (GDPR compliant - marks as deleted, retains for compliance period)
-      // Note: On-chain data cannot be deleted due to blockchain immutability,
-      // but personal information is marked for deletion after retention period
-      await softDeletePayer(address, 'User requested account deactivation');
-
-      // Clear any other local storage related to this address
-      localStorage.removeItem(`payer_currency_order_${address.toLowerCase()}`);
-
-      setShowDeactivateConfirm(false);
-      setRedirectMessage('✅ Profile deleted! Disconnecting wallet...');
-
-      // Small delay to show the message
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setRedirectMessage('Redirecting to home page...');
-      disconnect();
-
-      // Another small delay before redirect
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      router.push('/');
-    } catch (error: any) {
-      console.error('Error deleting profile:', error);
-      setStatus(`❌ Failed: ${error.message}`);
-      setIsRedirecting(false);
-      setTimeout(() => setStatus(''), 5000);
-    } finally {
-      setIsDeactivating(false);
-    }
-  };
-
   const getStatusBadge = (stat: PayerStatus) => {
     const badges: Record<PayerStatus, { text: string; color: string }> = {
       [PayerStatus.UNVERIFIED]: { text: 'Unverified', color: '#6b7280' },
@@ -517,58 +460,6 @@ export default function PayerDashboard() {
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
-      {/* Redirect Overlay */}
-      {isRedirecting && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(10, 14, 26, 0.95)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'column',
-          gap: '24px'
-        }}>
-          <div className="animate-pulse-slow" style={{ fontSize: '64px' }}>
-            🗑️
-          </div>
-          <div style={{
-            fontSize: '20px',
-            fontWeight: '600',
-            color: 'white',
-            textAlign: 'center'
-          }}>
-            {redirectMessage}
-          </div>
-          <div style={{
-            width: '200px',
-            height: '4px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            borderRadius: '2px',
-            overflow: 'hidden'
-          }}>
-            <div
-              className="animate-pulse-slow"
-              style={{
-                width: '50%',
-                height: '100%',
-                background: 'linear-gradient(90deg, #ff4444, #ff6666)',
-                borderRadius: '2px',
-                animation: 'loading-bar 1.5s ease-in-out infinite'
-              }}
-            />
-          </div>
-          <style jsx>{`
-            @keyframes loading-bar {
-              0% { transform: translateX(-100%); }
-              50% { transform: translateX(100%); }
-              100% { transform: translateX(-100%); }
-            }
-          `}</style>
-        </div>
-      )}
-
       {/* Background */}
       <div style={{
         position: 'fixed',
@@ -1411,321 +1302,39 @@ export default function PayerDashboard() {
             </div>
           </div>
 
-          {/* Currency Management */}
-          {payerDetails && (
-            <CurrencyManager
-              userType="payer"
-              currentCurrencies={payerDetails.preferredCurrencies || []}
-              registryAddress={DIRECT_DEBIT_CONTRACTS.PayerRegistry}
-              registryABI={PAYER_REGISTRY_ABI}
-              provider={provider}
-              onUpdate={loadPayerData}
-            />
-          )}
-
-          {/* Profile Settings */}
-          {payerDetails && (
-            <div className="glass-card" style={{
-              padding: '24px',
-              borderRadius: '16px',
-              marginTop: '24px'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
-                  ⚙️ Profile Settings
-                </h3>
-                {!isEditingProfile && (
-                  <button
-                    onClick={() => {
-                      setEditEmail(payerDetails.email || '');
-                      setEditPhone(payerDetails.phone || '');
-                      setIsEditingProfile(true);
-                      setProfileSaveStatus('');
-                    }}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      background: 'rgba(6, 182, 212, 0.1)',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#00d4ff',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    ✏️ Edit
-                  </button>
-                )}
-              </div>
-
-              {!isEditingProfile ? (
-                // Display mode
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Name</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payerDetails.name}</div>
-                    <div style={{ fontSize: '11px', color: '#4b5563', marginTop: '2px' }}>Name cannot be changed</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Email Address</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payerDetails.email || 'Not set'}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Phone Number</div>
-                    <div style={{ fontSize: '15px', color: 'white' }}>{payerDetails.phone || 'Not set'}</div>
-                  </div>
-                </div>
-              ) : (
-                // Edit mode
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Name</div>
-                    <div style={{ fontSize: '15px', color: '#9ca3af' }}>{payerDetails.name}</div>
-                    <div style={{ fontSize: '11px', color: '#4b5563', marginTop: '2px' }}>Name cannot be changed</div>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={editEmail}
-                      onChange={(e) => setEditEmail(e.target.value)}
-                      className="input-field"
-                      style={{
-                        width: '100%',
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        background: 'rgba(10, 14, 26, 0.8)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: 'white'
-                      }}
-                      placeholder="your@email.com"
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
-                      Phone Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      className="input-field"
-                      style={{
-                        width: '100%',
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        background: 'rgba(10, 14, 26, 0.8)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: 'white'
-                      }}
-                      placeholder="+1 (555) 000-0000"
-                    />
-                  </div>
-
-                  {profileSaveStatus && (
-                    <div style={{
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      background: profileSaveStatus.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : profileSaveStatus.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(6, 182, 212, 0.1)',
-                      border: profileSaveStatus.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : profileSaveStatus.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(6, 182, 212, 0.3)',
-                      color: profileSaveStatus.includes('✅') ? '#00ff88' : profileSaveStatus.includes('❌') ? '#ff4444' : '#00d4ff'
-                    }}>
-                      {profileSaveStatus}
-                    </div>
-                  )}
-
-                  <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-                    <button
-                      onClick={async () => {
-                        if (!signer) return;
-                        setIsSavingProfile(true);
-                        setProfileSaveStatus('⏳ Saving changes to blockchain...');
-
-                        try {
-                          // Check what changed
-                          const emailChanged = editEmail !== payerDetails.email;
-                          const phoneChanged = editPhone !== payerDetails.phone;
-
-                          if (emailChanged) {
-                            setProfileSaveStatus('⏳ Updating email...');
-                            await updatePayerEmail(signer, editEmail);
-                          }
-
-                          if (phoneChanged) {
-                            setProfileSaveStatus('⏳ Updating phone number...');
-                            await updatePayerPhone(signer, editPhone);
-                          }
-
-                          if (!emailChanged && !phoneChanged) {
-                            setProfileSaveStatus('No changes to save');
-                            setTimeout(() => setProfileSaveStatus(''), 2000);
-                            setIsSavingProfile(false);
-                            return;
-                          }
-
-                          setProfileSaveStatus('✅ Profile updated successfully!');
-                          // Reload data
-                          await loadPayerData();
-                          setTimeout(() => {
-                            setIsEditingProfile(false);
-                            setProfileSaveStatus('');
-                          }, 2000);
-                        } catch (error: any) {
-                          console.error('Error updating profile:', error);
-                          if (error.message?.includes('user rejected') || error.code === 'ACTION_REJECTED') {
-                            setProfileSaveStatus('❌ Transaction cancelled');
-                          } else {
-                            setProfileSaveStatus(`❌ Failed: ${error.shortMessage || error.message}`);
-                          }
-                        } finally {
-                          setIsSavingProfile(false);
-                        }
-                      }}
-                      disabled={isSavingProfile}
-                      className="btn-primary"
-                      style={{
-                        flex: 1,
-                        padding: '12px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: '600',
-                        border: 'none',
-                        cursor: isSavingProfile ? 'not-allowed' : 'pointer',
-                        opacity: isSavingProfile ? 0.7 : 1,
-                        color: 'white'
-                      }}
-                    >
-                      {isSavingProfile ? '⏳ Saving...' : '💾 Save Changes'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setIsEditingProfile(false);
-                        setProfileSaveStatus('');
-                      }}
-                      disabled={isSavingProfile}
-                      style={{
-                        padding: '12px 24px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: '#9ca3af',
-                        cursor: isSavingProfile ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Danger Zone - GDPR Right to Erasure */}
+          {/* Settings Link */}
           <div className="glass-card" style={{
             padding: '24px',
             borderRadius: '16px',
-            marginTop: '24px',
-            border: '1px solid rgba(255, 68, 68, 0.3)',
-            background: 'rgba(255, 68, 68, 0.02)'
+            marginTop: '24px'
           }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#ff4444' }}>
-              🗑️ Delete Profile
-            </h3>
-            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px', lineHeight: '1.5' }}>
-              You have the right to delete your profile and personal data (GDPR Article 17).
-              This will remove your information and prevent future payments.
-            </p>
-
-            {!showDeactivateConfirm ? (
-              <button
-                onClick={() => setShowDeactivateConfirm(true)}
-                disabled={isDeactivating}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '4px' }}>
+                  ⚙️ Account Settings
+                </h3>
+                <p style={{ fontSize: '13px', color: '#9ca3af' }}>
+                  Manage your profile, preferences, and account
+                </p>
+              </div>
+              <Link
+                href="/payer/settings"
+                className="btn-primary"
                 style={{
                   padding: '12px 24px',
                   borderRadius: '10px',
                   fontSize: '14px',
                   fontWeight: '600',
-                  background: 'rgba(255, 68, 68, 0.1)',
-                  border: '1px solid rgba(255, 68, 68, 0.4)',
-                  color: '#ff4444',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
+                  textDecoration: 'none',
+                  color: 'white',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px'
                 }}
               >
-                Delete Profile
-              </button>
-            ) : (
-              <div style={{
-                padding: '16px',
-                borderRadius: '12px',
-                background: 'rgba(255, 68, 68, 0.1)',
-                border: '1px solid rgba(255, 68, 68, 0.3)'
-              }}>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#ff4444', marginBottom: '12px' }}>
-                  Are you sure you want to delete your profile?
-                </p>
-                <div style={{ fontSize: '12px', color: '#fca5a5', marginBottom: '16px', lineHeight: '1.6' }}>
-                  <p style={{ marginBottom: '8px' }}>This will:</p>
-                  <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>
-                    <li>Remove your personal details from our system</li>
-                    <li>Delete your Payer ID ({payerId || 'PAY-XXXXXX'})</li>
-                    <li>Prevent new mandate authorizations</li>
-                  </ul>
-                  <p style={{ fontStyle: 'italic', color: '#9ca3af', marginBottom: '8px' }}>
-                    Note: Due to blockchain immutability, on-chain records cannot be deleted but will be marked as inactive.
-                    Historical transaction records are retained for legal/audit purposes as required by financial regulations.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <button
-                    onClick={handleDeactivateProfile}
-                    disabled={isDeactivating}
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      background: '#ff4444',
-                      border: 'none',
-                      color: 'white',
-                      cursor: isDeactivating ? 'wait' : 'pointer',
-                      opacity: isDeactivating ? 0.7 : 1
-                    }}
-                  >
-                    {isDeactivating ? 'Deleting...' : 'Yes, Delete My Profile'}
-                  </button>
-                  <button
-                    onClick={() => setShowDeactivateConfirm(false)}
-                    disabled={isDeactivating}
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      background: 'transparent',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#9ca3af',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
+                Open Settings →
+              </Link>
+            </div>
           </div>
 
         </main>
