@@ -7,7 +7,7 @@
 
 export interface PayerID {
   address: string;           // Blockchain address (primary key)
-  payerId: string;          // Human-readable ID (e.g., "PAY-000001")
+  payerId: string;          // Human-readable ID (e.g., "PAY-00000001") - 8 digits, max 99,999,999
   name: string;
   email: string;
   registeredAt: number;     // Unix timestamp
@@ -49,15 +49,17 @@ const STORAGE_KEYS = {
 
 /**
  * Generate next sequential payer ID
+ * Uses 8 digits to support up to 99,999,999 payers
+ * (considering each household may have multiple direct debits for utilities, subscriptions, etc.)
  */
 function getNextPayerId(): string {
-  if (typeof window === 'undefined') return 'PAY-000000';
+  if (typeof window === 'undefined') return 'PAY-00000000';
 
   const counter = parseInt(localStorage.getItem(STORAGE_KEYS.PAYER_COUNTER) || '0');
   const nextCounter = counter + 1;
   localStorage.setItem(STORAGE_KEYS.PAYER_COUNTER, nextCounter.toString());
 
-  return `PAY-${nextCounter.toString().padStart(6, '0')}`;
+  return `PAY-${nextCounter.toString().padStart(8, '0')}`;
 }
 
 /**

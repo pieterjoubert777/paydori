@@ -688,7 +688,6 @@ export default function PayeeDashboard() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               <Link
                 href="/mandates/create"
-                className="btn-primary"
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
@@ -699,6 +698,7 @@ export default function PayeeDashboard() {
                   gap: '8px',
                   textAlign: 'center',
                   border: 'none',
+                  background: 'linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%)',
                   color: 'white',
                   fontWeight: '600',
                   fontSize: '14px',

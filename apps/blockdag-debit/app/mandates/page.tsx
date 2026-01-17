@@ -538,7 +538,7 @@ export default function Mandates() {
                         background: view === 'payer'
                           ? 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)'
                           : 'rgba(10, 14, 26, 0.6)',
-                        color: 'white',
+                        color: view === 'payer' ? '#1a2634' : 'white',
                         backdropFilter: view === 'payer' ? 'none' : 'blur(10px)',
                         transition: 'all 0.2s'
                       }}
@@ -558,7 +558,7 @@ export default function Mandates() {
                         background: view === 'payee'
                           ? 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)'
                           : 'rgba(10, 14, 26, 0.6)',
-                        color: 'white',
+                        color: view === 'payee' ? '#1a2634' : 'white',
                         backdropFilter: view === 'payee' ? 'none' : 'blur(10px)',
                         transition: 'all 0.2s'
                       }}
@@ -595,7 +595,7 @@ export default function Mandates() {
                       href="/mandates/create"
                       style={{
                         padding: '10px 20px',
-                        background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+                        background: 'linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%)',
                         borderRadius: '8px',
                         fontWeight: '600',
                         color: 'white',
@@ -652,7 +652,7 @@ export default function Mandates() {
                       href="/mandates/create"
                       style={{
                         padding: '12px 32px',
-                        background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+                        background: 'linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%)',
                         borderRadius: '12px',
                         fontWeight: '600',
                         color: 'white',

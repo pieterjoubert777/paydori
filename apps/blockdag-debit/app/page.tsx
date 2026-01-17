@@ -365,7 +365,7 @@ export default function Home() {
                 padding: '10px 24px',
                 borderRadius: '8px',
                 fontWeight: '600',
-                color: 'white',
+                color: '#1a2634',
                 border: 'none',
                 cursor: 'pointer'
               }}
@@ -492,7 +492,7 @@ export default function Home() {
                           alignItems: 'center',
                           gap: '8px',
                           border: 'none',
-                          color: 'white'
+                          color: '#1a2634'
                         }}
                       >
                         <span>🏢 Business Dashboard</span>
@@ -500,8 +500,8 @@ export default function Home() {
                           <span style={{
                             fontFamily: 'monospace',
                             fontSize: '12px',
-                            color: 'rgba(255, 255, 255, 0.8)',
-                            background: 'rgba(0, 0, 0, 0.2)',
+                            color: 'rgba(26, 38, 52, 0.8)',
+                            background: 'rgba(0, 0, 0, 0.1)',
                             padding: '2px 8px',
                             borderRadius: '4px'
                           }}>
@@ -576,7 +576,7 @@ export default function Home() {
                     cursor: 'pointer',
                     textDecoration: 'none',
                     display: 'inline-block',
-                    color: 'white'
+                    color: '#1a2634'
                   }}
                 >
                   Register as Payer
@@ -1023,7 +1023,8 @@ export default function Home() {
                   fontSize: '14px',
                   fontWeight: '500',
                   border: 'none',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  color: '#1a2634'
                 }}
               >
                 Close
