@@ -21,27 +21,54 @@ interface EmailRequest {
   };
 }
 
-// Generate HTML email template
+// Generate HTML email template with professional Web3DD branding
 function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data']): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   const mandateUrl = `${baseUrl}/mandates/${data.mandateAddress}`;
 
+  // Brand colors matching website theme
+  const brandNavy = '#1a2634';
+  const brandNavyLight = '#243447';
+  const brandCream = '#e8e4d9';
+  const brandCreamDark = '#c4bfb2';
+
+  // Logo SVG (three connected circles with cent symbols)
+  const logoSvg = `
+    <svg width="120" height="40" viewBox="0 0 120 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="16" stroke="${brandCream}" stroke-width="2" fill="none"/>
+      <circle cx="48" cy="20" r="16" stroke="${brandCream}" stroke-width="2" fill="none"/>
+      <circle cx="76" cy="20" r="16" stroke="${brandCream}" stroke-width="2" fill="none"/>
+      <text x="20" y="26" text-anchor="middle" fill="${brandCream}" font-size="16" font-weight="bold">¢</text>
+      <text x="48" y="26" text-anchor="middle" fill="${brandCream}" font-size="16" font-weight="bold">¢</text>
+      <text x="76" y="26" text-anchor="middle" fill="${brandCream}" font-size="16" font-weight="bold">¢</text>
+    </svg>
+  `;
+
   const styles = `
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; }
-    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-    .header { background: linear-gradient(135deg, #1a2634, #243447); padding: 30px; border-radius: 12px 12px 0 0; text-align: center; }
-    .header h1 { color: white; margin: 0; font-size: 24px; }
-    .content { background: #f9fafb; padding: 30px; border-radius: 0 0 12px 12px; }
-    .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
-    .details-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: ${brandCream}; background: ${brandNavy}; margin: 0; padding: 0; }
+    .wrapper { background: ${brandNavy}; padding: 40px 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: ${brandNavyLight}; border-radius: 16px; overflow: hidden; border: 1px solid rgba(232, 228, 217, 0.15); }
+    .header { background: ${brandNavy}; padding: 40px 30px; text-align: center; border-bottom: 1px solid rgba(232, 228, 217, 0.1); }
+    .header h1 { color: ${brandCream}; margin: 15px 0 5px 0; font-size: 24px; font-weight: 600; }
+    .header .tagline { color: rgba(232, 228, 217, 0.7); font-size: 12px; margin: 0; }
+    .content { padding: 40px 30px; color: ${brandCream}; }
+    .content p { margin: 0 0 16px 0; color: rgba(232, 228, 217, 0.9); }
+    .details { background: rgba(26, 38, 52, 0.6); padding: 24px; border-radius: 12px; margin: 24px 0; border: 1px solid rgba(232, 228, 217, 0.1); }
+    .details-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(232, 228, 217, 0.1); }
     .details-row:last-child { border-bottom: none; }
-    .details-label { color: #6b7280; font-size: 14px; }
-    .details-value { font-weight: 600; color: #111827; }
-    .btn { display: inline-block; background: linear-gradient(135deg, #1a2634, #243447); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }
-    .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 12px; }
-    .warning { background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 15px 0; }
-    .changes-list { background: #fff7ed; border: 1px solid #fb923c; padding: 15px; border-radius: 8px; margin: 15px 0; }
-    .changes-list ul { margin: 10px 0 0 20px; padding: 0; }
+    .details-label { color: rgba(232, 228, 217, 0.6); font-size: 13px; }
+    .details-value { font-weight: 600; color: ${brandCream}; font-size: 14px; }
+    .btn { display: inline-block; background: ${brandCream}; color: ${brandNavy}; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }
+    .btn:hover { background: ${brandCreamDark}; }
+    .footer { text-align: center; padding: 30px; color: rgba(232, 228, 217, 0.5); font-size: 12px; border-top: 1px solid rgba(232, 228, 217, 0.1); }
+    .footer a { color: ${brandCream}; text-decoration: none; }
+    .warning { background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); padding: 16px; border-radius: 8px; margin: 20px 0; color: #fbbf24; }
+    .warning strong { color: #fcd34d; }
+    .changes-list { background: rgba(251, 146, 60, 0.1); border: 1px solid rgba(251, 146, 60, 0.3); padding: 16px; border-radius: 8px; margin: 20px 0; }
+    .changes-list strong { color: #fb923c; }
+    .changes-list ul { margin: 12px 0 0 20px; padding: 0; color: rgba(232, 228, 217, 0.8); }
+    .changes-list li { margin: 6px 0; }
+    .highlight { color: ${brandCream}; font-weight: 600; }
   `;
 
   let content = '';
@@ -51,8 +78,8 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
     case 'mandate_created':
       subject = `New Direct Debit Mandate - ${data.mandateReference}`;
       content = `
-        <p>Hello${data.payerName ? ` ${data.payerName}` : ''},</p>
-        <p>A new direct debit mandate has been created for your account by <strong>${data.payeeName || 'a business'}</strong>.</p>
+        <p>Hello${data.payerName ? ` <span class="highlight">${data.payerName}</span>` : ''},</p>
+        <p>A new direct debit mandate has been created for your account by <span class="highlight">${data.payeeName || 'a business'}</span>.</p>
         <p>Please review and authorize this mandate to enable recurring payments.</p>
 
         <div class="details">
@@ -63,7 +90,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
           ${data.amount ? `
           <div class="details-row">
             <span class="details-label">Amount</span>
-            <span class="details-value">${data.amount} ${data.currency || 'USD'}</span>
+            <span class="details-value">${data.amount} ${data.currency || ''}</span>
           </div>
           ` : ''}
           ${data.frequency ? `
@@ -78,10 +105,16 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
             <span class="details-value">${data.startDate}</span>
           </div>
           ` : ''}
+          ${data.payeeName ? `
+          <div class="details-row">
+            <span class="details-label">Payee</span>
+            <span class="details-value">${data.payeeName}</span>
+          </div>
+          ` : ''}
         </div>
 
         <div class="warning">
-          <strong>Action Required:</strong> This mandate requires your authorization before any payments can be collected.
+          <strong>⚡ Action Required:</strong> This mandate requires your authorization before any payments can be collected.
         </div>
 
         <p style="text-align: center;">
@@ -93,12 +126,12 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
     case 'mandate_updated':
       subject = `Mandate Updated - ${data.mandateReference}`;
       content = `
-        <p>Hello${data.payerName ? ` ${data.payerName}` : ''},</p>
-        <p>The direct debit mandate <strong>${data.mandateReference}</strong> has been updated by <strong>${data.payeeName || 'the business'}</strong>.</p>
+        <p>Hello${data.payerName ? ` <span class="highlight">${data.payerName}</span>` : ''},</p>
+        <p>The direct debit mandate <span class="highlight">${data.mandateReference}</span> has been updated by <span class="highlight">${data.payeeName || 'the business'}</span>.</p>
 
         ${data.changes && data.changes.length > 0 ? `
         <div class="changes-list">
-          <strong>Changes made:</strong>
+          <strong>📝 Changes made:</strong>
           <ul>
             ${data.changes.map(change => `<li>${change}</li>`).join('')}
           </ul>
@@ -113,7 +146,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
           ${data.amount ? `
           <div class="details-row">
             <span class="details-label">New Amount</span>
-            <span class="details-value">${data.amount} ${data.currency || 'USD'}</span>
+            <span class="details-value">${data.amount} ${data.currency || ''}</span>
           </div>
           ` : ''}
         </div>
@@ -127,12 +160,12 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
     case 'mandate_requires_reauth':
       subject = `Re-authorization Required - ${data.mandateReference}`;
       content = `
-        <p>Hello${data.payerName ? ` ${data.payerName}` : ''},</p>
-        <p>The direct debit mandate <strong>${data.mandateReference}</strong> has been amended by <strong>${data.payeeName || 'the business'}</strong> and requires your re-authorization.</p>
+        <p>Hello${data.payerName ? ` <span class="highlight">${data.payerName}</span>` : ''},</p>
+        <p>The direct debit mandate <span class="highlight">${data.mandateReference}</span> has been amended by <span class="highlight">${data.payeeName || 'the business'}</span> and requires your re-authorization.</p>
 
         ${data.changes && data.changes.length > 0 ? `
         <div class="changes-list">
-          <strong>Changes made:</strong>
+          <strong>📝 Changes made:</strong>
           <ul>
             ${data.changes.map(change => `<li>${change}</li>`).join('')}
           </ul>
@@ -140,7 +173,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
         ` : ''}
 
         <div class="warning">
-          <strong>Action Required:</strong> Please review the changes and re-authorize this mandate to continue payments.
+          <strong>⚡ Action Required:</strong> Please review the changes and re-authorize this mandate to continue payments.
         </div>
 
         <div class="details">
@@ -151,7 +184,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
           ${data.amount ? `
           <div class="details-row">
             <span class="details-label">New Amount</span>
-            <span class="details-value">${data.amount} ${data.currency || 'USD'}</span>
+            <span class="details-value">${data.amount} ${data.currency || ''}</span>
           </div>
           ` : ''}
         </div>
@@ -173,16 +206,21 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
       <style>${styles}</style>
     </head>
     <body>
-      <div class="container">
-        <div class="header">
-          <h1>Web3 Direct Debit</h1>
-        </div>
-        <div class="content">
-          ${content}
-        </div>
-        <div class="footer">
-          <p>This is an automated message from the Web3 Direct Debit platform.</p>
-          <p>If you did not expect this email, please contact the sender.</p>
+      <div class="wrapper">
+        <div class="container">
+          <div class="header">
+            ${logoSvg}
+            <h1>web3dd.com</h1>
+            <p class="tagline">Direct Debit for the Decentralized Web</p>
+          </div>
+          <div class="content">
+            ${content}
+          </div>
+          <div class="footer">
+            <p>This is an automated message from <a href="https://web3dd.com">Web3 Direct Debit</a>.</p>
+            <p>If you did not expect this email, please contact the sender.</p>
+            <p style="margin-top: 15px; font-size: 11px;">© ${new Date().getFullYear()} Web3DD. All rights reserved.</p>
+          </div>
         </div>
       </div>
     </body>
