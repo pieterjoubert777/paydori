@@ -762,7 +762,7 @@ export default function PayerSettings() {
                   <p style={{ marginBottom: '8px' }}>This will:</p>
                   <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>
                     <li>Remove your personal details from our system</li>
-                    <li>Delete your Payer ID ({payerId || 'PAY-XXXXXX'})</li>
+                    <li>Delete your Payer ID ({payerId || 'PAY-XXXXXXXX'})</li>
                     <li>Prevent new mandate authorizations</li>
                   </ul>
                   <p style={{ fontStyle: 'italic', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>

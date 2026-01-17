@@ -197,8 +197,8 @@ export default function CreateMandate() {
         return;
       }
 
-      // Check if PAY-ID format (PAY-XXXXXX)
-      if (payer.match(/^PAY-\d{6}$/i)) {
+      // Check if PAY-ID format (PAY-XXXXXXXX)
+      if (payer.match(/^PAY-\d{8}$/i)) {
         const payerData = await getPayerById(payer.toUpperCase());
         if (payerData) {
           setPayerId(payer.toUpperCase());
@@ -321,7 +321,7 @@ export default function CreateMandate() {
     }
 
     if (!resolvedPayerAddress) {
-      setStatus('Please enter a valid payer wallet address or Payer ID (PAY-XXXXXX)');
+      setStatus('Please enter a valid payer wallet address or Payer ID (PAY-XXXXXXXX)');
       return;
     }
 
@@ -945,11 +945,11 @@ export default function CreateMandate() {
                     color: 'white',
                     fontFamily: 'monospace'
                   }}
-                  placeholder="0x... or PAY-000001"
+                  placeholder="0x... or PAY-00000001"
                   required
                 />
                 {/* Show resolved address when PAY-ID is used */}
-                {resolvedPayerAddress && payer.match(/^PAY-\d{6}$/i) && (
+                {resolvedPayerAddress && payer.match(/^PAY-\d{8}$/i) && (
                   <div style={{
                     marginTop: '8px',
                     padding: '8px 12px',
@@ -971,7 +971,7 @@ export default function CreateMandate() {
                   </div>
                 )}
                 {/* Show Customer ID when wallet address is used */}
-                {payerId && !payer.match(/^PAY-\d{6}$/i) && (
+                {payerId && !payer.match(/^PAY-\d{8}$/i) && (
                   <div style={{
                     marginTop: '8px',
                     padding: '8px 12px',
@@ -1008,7 +1008,7 @@ export default function CreateMandate() {
                   </div>
                 )}
                 <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
-                  Enter wallet address (0x...) or Payer ID (PAY-XXXXXX)
+                  Enter wallet address (0x...) or Payer ID (PAY-XXXXXXXX)
                 </div>
               </div>
             </div>

@@ -757,7 +757,7 @@ export default function PayerDashboard() {
                       Generate Your Payer ID
                     </div>
                     <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
-                      Get a human-readable ID (PAY-XXXXXX) for easier tracking and support
+                      Get a human-readable ID (PAY-XXXXXXXX) for easier tracking and support
                     </div>
                     <Link
                       href="/migrate-ids"

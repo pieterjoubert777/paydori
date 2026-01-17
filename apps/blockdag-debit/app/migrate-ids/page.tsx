@@ -230,7 +230,7 @@ export default function MigrateIDs() {
                 Migrate My Wallet
               </h3>
               <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '16px' }}>
-                If you previously registered as a payer or payee, click here to assign your human-readable ID (PAY-XXXXXX or BUS-XXXXXX).
+                If you previously registered as a payer or payee, click here to assign your human-readable ID (PAY-XXXXXXXX or BUS-XXXXXX).
               </p>
               <button
                 onClick={handleMigrateMyWallet}
