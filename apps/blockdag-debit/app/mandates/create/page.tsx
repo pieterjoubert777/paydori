@@ -12,6 +12,7 @@ import {
   getPayeeDetails,
 } from '@/lib/web3-directdebit';
 import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandate } from '@/lib/database';
+import { notifyMandateCreated, formatFrequencyForEmail } from '@/lib/email';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
@@ -387,6 +388,39 @@ export default function CreateMandate() {
 
       setStatus('✅ Mandate created successfully!');
       setCreatedMandateAddress(mandateAddress || 'Check transaction receipt');
+
+      // Send email notification to payer
+      try {
+        // Get payer's email from database
+        const payerData = await getPayerByAddress(resolvedPayerAddress);
+        if (payerData?.email) {
+          const payeeData = await getPayeeByAddress(address);
+          const emailResult = await notifyMandateCreated(payerData.email, {
+            mandateReference,
+            mandateAddress: mandateAddress || '',
+            payeeName: payeeData?.legal_name || 'A Business',
+            payerName: payerData.name || undefined,
+            amount: collectionAmount,
+            currency: baseCurrency,
+            frequency: mandateType === MandateType.ONCE_OFF
+              ? 'One-time payment'
+              : formatFrequencyForEmail(parseInt(periodUnit) || 1, periodType),
+            startDate: startDate,
+          });
+
+          if (emailResult.success) {
+            console.log('✅ Email notification sent to payer');
+            setStatus('✅ Mandate created successfully! Email notification sent to payer.');
+          } else {
+            console.warn('Email notification failed:', emailResult.error);
+          }
+        } else {
+          console.log('No email on file for payer - skipping notification');
+        }
+      } catch (emailErr) {
+        console.error('Error sending email notification:', emailErr);
+        // Non-critical - don't change success status
+      }
 
       // Reset form
       setPayer('');
