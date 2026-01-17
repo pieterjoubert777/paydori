@@ -8,7 +8,8 @@ import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import Logo from '@/components/Logo';
 
 export default function Home() {
-  const { address, error, connect, connectSpecific, disconnect, connectedWalletType, showWalletSelector, setShowWalletSelector, switchNetwork, provider } = useWallet();
+  const { address, error, connect, connectSpecific, disconnect, connectedWalletType, showWalletSelector, setShowWalletSelector, switchNetwork, provider, isInitializing } = useWallet();
+  const [mounted, setMounted] = useState(false);
   const [showDisconnectMenu, setShowDisconnectMenu] = useState(false);
   const [showRevokeModal, setShowRevokeModal] = useState(false);
   const [revokeSuccess, setRevokeSuccess] = useState(false);
@@ -20,6 +21,11 @@ export default function Home() {
   const [isRegisteredPayee, setIsRegisteredPayee] = useState(false);
   const [payerId, setPayerId] = useState<string | null>(null);
   const [payeeId, setPayeeId] = useState<string | null>(null);
+
+  // Prevent hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Debug: Monitor showWalletSelector changes
   useEffect(() => {
@@ -189,6 +195,45 @@ export default function Home() {
       setShowDisconnectMenu(false);
     }
   };
+
+  // Show loading screen while wallet is initializing
+  if (!mounted || isInitializing) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        background: '#1a2634',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '24px'
+      }}>
+        <Logo size="lg" showTagline={true} />
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          color: 'rgba(232, 228, 217, 0.7)',
+          fontSize: '14px'
+        }}>
+          <div style={{
+            width: '20px',
+            height: '20px',
+            border: '2px solid rgba(232, 228, 217, 0.2)',
+            borderTopColor: '#e8e4d9',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite'
+          }} />
+          <span>Connecting...</span>
+        </div>
+        <style>{`
+          @keyframes spin {
+            to { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
