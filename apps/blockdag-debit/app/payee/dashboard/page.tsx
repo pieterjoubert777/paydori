@@ -7,8 +7,6 @@ import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getPayeeDetails,
   isVerifiedPayee,
-  DIRECT_DEBIT_CONTRACTS,
-  PAYEE_REGISTRY_ABI,
   getPayeeMandates,
   getMandateDetails,
   MandateStatus,
@@ -16,7 +14,6 @@ import {
 } from '@/lib/web3-directdebit';
 import { getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
-import CurrencyManager from '@/components/CurrencyManager';
 import { formatUnits } from 'ethers';
 
 export default function PayeeDashboard() {
@@ -776,17 +773,40 @@ export default function PayeeDashboard() {
             </div>
           </div>
 
-          {/* Currency Management */}
-          {payeeDetails && (
-            <CurrencyManager
-              userType="payee"
-              currentCurrencies={payeeDetails.acceptedCurrencies || []}
-              registryAddress={DIRECT_DEBIT_CONTRACTS.PayeeRegistry}
-              registryABI={PAYEE_REGISTRY_ABI}
-              provider={provider}
-              onUpdate={loadPayeeData}
-            />
-          )}
+          {/* Settings Link */}
+          <div className="glass-card" style={{
+            padding: '24px',
+            borderRadius: '16px',
+            marginTop: '24px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '4px' }}>
+                  ⚙️ Business Settings
+                </h3>
+                <p style={{ fontSize: '13px', color: '#9ca3af' }}>
+                  Manage your profile, accepted currencies, and account
+                </p>
+              </div>
+              <Link
+                href="/payee/settings"
+                className="btn-primary"
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: '10px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  textDecoration: 'none',
+                  color: 'white',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                Open Settings →
+              </Link>
+            </div>
+          </div>
         </main>
       </div>
 
