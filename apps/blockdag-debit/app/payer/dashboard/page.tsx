@@ -23,6 +23,7 @@ import {
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
+import Logo from '@/components/Logo';
 
 export default function PayerDashboard() {
   const router = useRouter();
@@ -368,7 +369,7 @@ export default function PayerDashboard() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
         </div>
       </div>
     );
@@ -380,7 +381,7 @@ export default function PayerDashboard() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Please connect your wallet to view your payer dashboard
           </p>
           <button
@@ -435,7 +436,7 @@ export default function PayerDashboard() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             You haven't registered as a payer yet. Register to start creating mandates and making automated payments.
           </p>
           <Link
@@ -473,7 +474,7 @@ export default function PayerDashboard() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -500,32 +501,19 @@ export default function PayerDashboard() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: 'white'
-              }}>
-                DD
-              </div>
-              <h1 style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Payer Dashboard
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Payer Dashboard
+            </h1>
 
             <Link
               href="/"
@@ -537,7 +525,7 @@ export default function PayerDashboard() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
                 transition: 'all 0.2s ease'
               }}
@@ -555,7 +543,7 @@ export default function PayerDashboard() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="status-dot status-connected"></span>
-              <span style={{ color: '#9ca3af', fontSize: '14px' }}>{NETWORK_NAME}</span>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
             </div>
 
             {/* Dropdown Disconnect Menu */}
@@ -627,7 +615,7 @@ export default function PayerDashboard() {
                     }}
                   >
                     <div style={{ fontWeight: '500' }}>Disconnect</div>
-                    <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                       Disconnect from app only
                     </div>
                   </button>
@@ -659,7 +647,7 @@ export default function PayerDashboard() {
                     }}
                   >
                     <div style={{ fontWeight: '500' }}>Revoke Access</div>
-                    <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                       Fully disconnect from wallet
                     </div>
                   </button>
@@ -689,13 +677,13 @@ export default function PayerDashboard() {
                 </div>
                 <div>
                   <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>{payerDetails.name}</h2>
-                  <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>{payerDetails.email}</p>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '8px' }}>{payerDetails.email}</p>
                   {getStatusBadge(payerDetails.status)}
                 </div>
               </div>
               <Link
                 href="/payer/register"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
+                style={{ color: '#e8e4d9', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
               >
                 Edit Profile
               </Link>
@@ -706,10 +694,10 @@ export default function PayerDashboard() {
               <div style={{
                 padding: '16px',
                 borderRadius: '12px',
-                background: 'rgba(6, 182, 212, 0.1)',
-                border: '1px solid rgba(6, 182, 212, 0.3)'
+                background: 'rgba(232, 228, 217, 0.1)',
+                border: '1px solid rgba(232, 228, 217, 0.3)'
               }}>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '6px', fontWeight: '500' }}>
                   YOUR PAYER ID
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -717,7 +705,7 @@ export default function PayerDashboard() {
                     fontFamily: 'monospace',
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     letterSpacing: '2px'
                   }}>
                     {payerId}
@@ -734,8 +722,8 @@ export default function PayerDashboard() {
                       borderRadius: '8px',
                       fontSize: '13px',
                       fontWeight: '500',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#00d4ff',
+                      border: '1px solid rgba(232, 228, 217, 0.3)',
+                      color: '#e8e4d9',
                       cursor: 'pointer',
                       background: 'rgba(6, 182, 212, 0.05)',
                       transition: 'all 0.2s ease',
@@ -768,7 +756,7 @@ export default function PayerDashboard() {
                     <div style={{ fontSize: '13px', fontWeight: '600', color: '#ffb74d', marginBottom: '4px' }}>
                       Generate Your Payer ID
                     </div>
-                    <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
                       Get a human-readable ID (PAY-XXXXXX) for easier tracking and support
                     </div>
                     <Link
@@ -804,9 +792,9 @@ export default function PayerDashboard() {
             marginBottom: '24px'
           }}>
             {[
-              { label: 'Active Mandates', value: String(activeMandates.length), icon: '📄', color: '#06b6d4' },
+              { label: 'Active Mandates', value: String(activeMandates.length), icon: '📄', color: '#e8e4d9' },
               { label: 'Pending Approvals', value: String(pendingMandates.length), icon: '⏳', color: '#facc15', highlight: pendingMandates.length > 0 },
-              { label: 'This Month', value: '$0.00', icon: '💰', color: '#3b82f6' },
+              { label: 'This Month', value: '$0.00', icon: '💰', color: '#c4bfb2' },
               { label: 'Success Rate', value: '--', icon: '📊', color: '#8b5cf6' }
             ].map((stat, idx) => (
               <div key={idx} className="glass-card" style={{
@@ -816,7 +804,7 @@ export default function PayerDashboard() {
                 background: stat.highlight ? 'rgba(250, 204, 21, 0.05)' : undefined
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ color: '#9ca3af', fontSize: '13px' }}>{stat.label}</span>
+                  <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '13px' }}>{stat.label}</span>
                   <span style={{ fontSize: '24px' }}>{stat.icon}</span>
                 </div>
                 <div style={{
@@ -895,7 +883,7 @@ export default function PayerDashboard() {
                   fontSize: '12px',
                   background: 'rgba(255, 255, 255, 0.05)',
                   border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#9ca3af',
+                  color: 'rgba(232, 228, 217, 0.7)',
                   cursor: loadingMandates ? 'wait' : 'pointer'
                 }}
               >
@@ -906,12 +894,12 @@ export default function PayerDashboard() {
             {loadingMandates ? (
               <div style={{ textAlign: 'center', padding: '32px 16px' }}>
                 <div className="animate-pulse-slow" style={{ fontSize: '32px', marginBottom: '12px' }}>⏳</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px' }}>Loading mandates...</p>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>Loading mandates...</p>
               </div>
             ) : pendingMandates.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '32px 16px' }}>
                 <div style={{ fontSize: '48px', marginBottom: '12px' }}>📋</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '8px' }}>
                   No pending mandates
                 </p>
                 <p style={{ color: '#6b7280', fontSize: '12px', fontStyle: 'italic' }}>
@@ -941,7 +929,7 @@ export default function PayerDashboard() {
                             width: '40px',
                             height: '40px',
                             borderRadius: '10px',
-                            background: 'linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%)',
+                            background: 'linear-gradient(135deg, #8b5cf6 0%, #e8e4d9 100%)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -963,7 +951,7 @@ export default function PayerDashboard() {
                                 border: '1px solid rgba(0, 212, 255, 0.3)',
                                 borderRadius: '6px',
                                 fontSize: '11px',
-                                color: '#00d4ff',
+                                color: '#e8e4d9',
                                 fontFamily: 'monospace'
                               }}>
                                 {payeeInfo.id}
@@ -1000,7 +988,7 @@ export default function PayerDashboard() {
                       }}>
                         <div>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Reference</div>
-                          <div style={{ fontSize: '13px', fontFamily: 'monospace', color: '#9ca3af' }}>
+                          <div style={{ fontSize: '13px', fontFamily: 'monospace', color: 'rgba(232, 228, 217, 0.7)' }}>
                             {mandate.mandateReference.length > 20
                               ? mandate.mandateReference.slice(0, 20) + '...'
                               : mandate.mandateReference}
@@ -1014,13 +1002,13 @@ export default function PayerDashboard() {
                         </div>
                         <div>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Frequency</div>
-                          <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                          <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                             {formatPeriodType(mandate.periodType)}
                           </div>
                         </div>
                         <div>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '2px' }}>Duration</div>
-                          <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                          <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                             {formatDate(mandate.startDate)} - {formatDate(mandate.endDate)}
                           </div>
                         </div>
@@ -1102,7 +1090,7 @@ export default function PayerDashboard() {
                   href="/payer/approvals"
                   style={{
                     fontSize: '13px',
-                    color: '#06b6d4',
+                    color: '#e8e4d9',
                     textDecoration: 'none'
                   }}
                 >
@@ -1130,7 +1118,7 @@ export default function PayerDashboard() {
                             width: '36px',
                             height: '36px',
                             borderRadius: '8px',
-                            background: 'linear-gradient(135deg, #00ff88 0%, #06b6d4 100%)',
+                            background: 'linear-gradient(135deg, #00ff88 0%, #e8e4d9 100%)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1144,12 +1132,12 @@ export default function PayerDashboard() {
                             <div style={{ fontSize: '13px', fontWeight: '500', marginBottom: '2px' }}>
                               {payeeInfo.shortAddress}
                               {payeeInfo.id && (
-                                <span style={{ marginLeft: '8px', color: '#00d4ff', fontSize: '11px' }}>
+                                <span style={{ marginLeft: '8px', color: '#e8e4d9', fontSize: '11px' }}>
                                   {payeeInfo.id}
                                 </span>
                               )}
                             </div>
-                            <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                            <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                               ${formatFiatAmount(mandate.collectionAmount)} {mandate.baseCurrency} / {formatPeriodType(mandate.periodType)}
                             </div>
                           </div>
@@ -1229,7 +1217,7 @@ export default function PayerDashboard() {
                     display: 'inline-block',
                     marginTop: '16px',
                     fontSize: '13px',
-                    color: '#06b6d4',
+                    color: '#e8e4d9',
                     textDecoration: 'none'
                   }}
                 >
@@ -1256,8 +1244,8 @@ export default function PayerDashboard() {
                   textDecoration: 'none',
                   display: 'block',
                   textAlign: 'center',
-                  border: '1px solid rgba(6, 182, 212, 0.3)',
-                  color: '#06b6d4',
+                  border: '1px solid rgba(232, 228, 217, 0.3)',
+                  color: '#e8e4d9',
                   fontWeight: '500',
                   fontSize: '14px'
                 }}
@@ -1313,7 +1301,7 @@ export default function PayerDashboard() {
                 <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '4px' }}>
                   ⚙️ Account Settings
                 </h3>
-                <p style={{ fontSize: '13px', color: '#9ca3af' }}>
+                <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                   Manage your profile, preferences, and account
                 </p>
               </div>

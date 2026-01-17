@@ -16,6 +16,7 @@ import {
 import { getPayerByAddress, softDeletePayer } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
+import Logo from '@/components/Logo';
 
 export default function PayerSettings() {
   const router = useRouter();
@@ -167,7 +168,7 @@ export default function PayerSettings() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
         </div>
       </div>
     );
@@ -179,7 +180,7 @@ export default function PayerSettings() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Please connect your wallet to view your settings
           </p>
           <button
@@ -214,7 +215,7 @@ export default function PayerSettings() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             You haven't registered as a payer yet.
           </p>
           <Link
@@ -279,7 +280,7 @@ export default function PayerSettings() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -306,32 +307,19 @@ export default function PayerSettings() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: 'white'
-              }}>
-                DD
-              </div>
-              <h1 style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Account Settings
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Account Settings
+            </h1>
 
             <Link
               href="/payer/dashboard"
@@ -343,7 +331,7 @@ export default function PayerSettings() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
                 transition: 'all 0.2s ease'
               }}
@@ -402,7 +390,7 @@ export default function PayerSettings() {
               borderRadius: '12px',
               border: (walletError || status.includes('Error') || status.includes('Failed') || status.includes('❌'))
                 ? '1px solid rgba(255, 68, 68, 0.3)'
-                : '1px solid rgba(6, 182, 212, 0.3)',
+                : '1px solid rgba(232, 228, 217, 0.3)',
               background: (walletError || status.includes('Error') || status.includes('Failed') || status.includes('❌'))
                 ? 'rgba(255, 68, 68, 0.05)'
                 : 'rgba(6, 182, 212, 0.05)'
@@ -459,9 +447,9 @@ export default function PayerSettings() {
                       borderRadius: '8px',
                       fontSize: '13px',
                       fontWeight: '500',
-                      background: 'rgba(6, 182, 212, 0.1)',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#00d4ff',
+                      background: 'rgba(232, 228, 217, 0.1)',
+                      border: '1px solid rgba(232, 228, 217, 0.3)',
+                      color: '#e8e4d9',
                       cursor: 'pointer'
                     }}
                   >
@@ -476,11 +464,11 @@ export default function PayerSettings() {
               <div style={{
                 padding: '16px',
                 borderRadius: '12px',
-                background: 'rgba(6, 182, 212, 0.1)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
+                background: 'rgba(232, 228, 217, 0.1)',
+                border: '1px solid rgba(232, 228, 217, 0.3)',
                 marginBottom: '20px'
               }}>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '6px', fontWeight: '500' }}>
                   YOUR PAYER ID
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -488,7 +476,7 @@ export default function PayerSettings() {
                     fontFamily: 'monospace',
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     letterSpacing: '2px'
                   }}>
                     {payerId}
@@ -505,8 +493,8 @@ export default function PayerSettings() {
                       borderRadius: '8px',
                       fontSize: '13px',
                       fontWeight: '500',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#00d4ff',
+                      border: '1px solid rgba(232, 228, 217, 0.3)',
+                      color: '#e8e4d9',
                       cursor: 'pointer',
                       background: 'rgba(6, 182, 212, 0.05)',
                       transition: 'all 0.2s ease',
@@ -547,7 +535,7 @@ export default function PayerSettings() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
                   <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Name</div>
-                  <div style={{ fontSize: '15px', color: '#9ca3af' }}>{payerDetails.name}</div>
+                  <div style={{ fontSize: '15px', color: 'rgba(232, 228, 217, 0.7)' }}>{payerDetails.name}</div>
                   <div style={{ fontSize: '11px', color: '#4b5563', marginTop: '2px' }}>Name cannot be changed</div>
                 </div>
                 <div>
@@ -598,8 +586,8 @@ export default function PayerSettings() {
                     padding: '10px 14px',
                     borderRadius: '8px',
                     fontSize: '13px',
-                    background: profileSaveStatus.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : profileSaveStatus.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(6, 182, 212, 0.1)',
-                    border: profileSaveStatus.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : profileSaveStatus.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(6, 182, 212, 0.3)',
+                    background: profileSaveStatus.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : profileSaveStatus.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(232, 228, 217, 0.1)',
+                    border: profileSaveStatus.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : profileSaveStatus.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(232, 228, 217, 0.3)',
                     color: profileSaveStatus.includes('✅') ? '#00ff88' : profileSaveStatus.includes('❌') ? '#ff4444' : '#00d4ff'
                   }}>
                     {profileSaveStatus}
@@ -682,7 +670,7 @@ export default function PayerSettings() {
                       fontWeight: '500',
                       background: 'rgba(255, 255, 255, 0.05)',
                       border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: '#9ca3af',
+                      color: 'rgba(232, 228, 217, 0.7)',
                       cursor: isSavingProfile ? 'not-allowed' : 'pointer'
                     }}
                   >
@@ -696,13 +684,13 @@ export default function PayerSettings() {
               marginTop: '20px',
               padding: '12px 16px',
               borderRadius: '8px',
-              background: 'rgba(6, 182, 212, 0.1)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
+              background: 'rgba(232, 228, 217, 0.1)',
+              border: '1px solid rgba(232, 228, 217, 0.3)',
               fontSize: '12px',
-              color: '#00d4ff'
+              color: '#e8e4d9'
             }}>
               <strong>Editable:</strong> Email and phone can be updated on the blockchain.<br />
-              <span style={{ color: '#9ca3af' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)' }}>
                 <strong>Fixed:</strong> Name is stored on the blockchain and cannot be modified after registration.
               </span>
             </div>
@@ -731,7 +719,7 @@ export default function PayerSettings() {
             <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#ff4444' }}>
               🗑️ Delete Profile
             </h3>
-            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px', lineHeight: '1.5' }}>
+            <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px', lineHeight: '1.5' }}>
               You have the right to delete your profile and personal data (GDPR Article 17).
               This will remove your information and prevent future payments.
             </p>
@@ -777,7 +765,7 @@ export default function PayerSettings() {
                     <li>Delete your Payer ID ({payerId || 'PAY-XXXXXX'})</li>
                     <li>Prevent new mandate authorizations</li>
                   </ul>
-                  <p style={{ fontStyle: 'italic', color: '#9ca3af', marginBottom: '8px' }}>
+                  <p style={{ fontStyle: 'italic', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                     Note: Due to blockchain immutability, on-chain records cannot be deleted but will be marked as inactive.
                     Historical transaction records are retained for legal/audit purposes as required by financial regulations.
                   </p>
@@ -810,7 +798,7 @@ export default function PayerSettings() {
                       fontWeight: '500',
                       background: 'transparent',
                       border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#9ca3af',
+                      color: 'rgba(232, 228, 217, 0.7)',
                       cursor: 'pointer'
                     }}
                   >
@@ -824,7 +812,7 @@ export default function PayerSettings() {
           {/* Bottom Navigation */}
           <div style={{ marginTop: '48px', textAlign: 'center' }}>
             <Link href="/payer/dashboard" style={{
-              color: '#06b6d4',
+              color: '#e8e4d9',
               textDecoration: 'none',
               fontSize: '14px',
               fontWeight: '500'

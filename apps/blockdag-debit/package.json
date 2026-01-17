@@ -1,8 +1,8 @@
 {
-  "name": "crypto-debit",
+  "name": "web3dd",
   "version": "1.0.0",
   "private": true,
-  "description": "Crypto Direct Debit - Professional recurring payment solution",
+  "description": "Web3 Direct Debit - Professional recurring payment solution",
   "scripts": {
     "dev": "SET TURBOPACK=0 && next dev -p 3002",
     "dev:turbo": "next dev -p 3002",

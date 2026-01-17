@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
+import Logo from '@/components/Logo';
 
 export default function Home() {
   const { address, error, connect, connectSpecific, disconnect, connectedWalletType, showWalletSelector, setShowWalletSelector, switchNetwork, provider } = useWallet();
@@ -191,11 +192,11 @@ export default function Home() {
 
   return (
     <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
-      {/* Dark background with gradient blobs */}
+      {/* Dark navy background with subtle gradient blobs */}
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -204,7 +205,7 @@ export default function Home() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.03)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -214,7 +215,7 @@ export default function Home() {
           right: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(59, 130, 246, 0.1)',
+          background: 'rgba(232, 228, 217, 0.03)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -230,31 +231,9 @@ export default function Home() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 'bold',
-              fontSize: '18px'
-            }}>
-              DD
-            </div>
-            <h1 style={{
-              fontSize: '28px',
-              fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text'
-            }}>
-              Crypto Direct Debit
-            </h1>
-          </div>
+          <Link href="/" style={{ textDecoration: 'none' }}>
+            <Logo size="md" />
+          </Link>
 
           {address ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -267,7 +246,7 @@ export default function Home() {
                 gap: '8px'
               }}>
                 <span className="status-dot status-connected"></span>
-                <span style={{ color: '#9ca3af' }}>{NETWORK_NAME}</span>
+                <span style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{NETWORK_NAME}</span>
               </div>
 
               {/* Dropdown Disconnect Menu */}
@@ -338,7 +317,7 @@ export default function Home() {
                       }}
                     >
                       <div style={{ fontWeight: '500' }}>Disconnect</div>
-                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                      <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                         Disconnect from app only
                       </div>
                     </button>
@@ -408,7 +387,7 @@ export default function Home() {
               marginBottom: '24px'
             }}>
               <span className="status-dot status-connected"></span>
-              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', fontWeight: '500' }}>
                 System Operational
               </span>
             </div>
@@ -417,23 +396,22 @@ export default function Home() {
               fontSize: '48px',
               fontWeight: 'bold',
               marginBottom: '16px',
-              lineHeight: '1.2'
+              lineHeight: '1.2',
+              color: '#e8e4d9'
             }}>
               Enterprise Payment Automation
               <br />
               <span style={{
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
+                color: '#e8e4d9',
+                opacity: 0.85
               }}>
-                for Recurring Payments
+                for the Decentralized Web
               </span>
             </h2>
 
             <p style={{
               fontSize: '20px',
-              color: '#9ca3af',
+              color: 'rgba(232, 228, 217, 0.7)',
               maxWidth: '600px',
               margin: '0 auto 32px',
               lineHeight: '1.6'
@@ -458,7 +436,7 @@ export default function Home() {
                     <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#00ff88', marginBottom: '8px' }}>
                       Wallet Registered
                     </h3>
-                    <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+                    <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '16px' }}>
                       Your wallet is registered. Access your dashboard{(isRegisteredPayer && isRegisteredPayee) ? 's' : ''} below.
                     </p>
                   </div>
@@ -479,8 +457,8 @@ export default function Home() {
                           alignItems: 'center',
                           gap: '8px',
                           color: 'white',
-                          border: '1px solid rgba(6, 182, 212, 0.3)',
-                          background: 'rgba(6, 182, 212, 0.1)'
+                          border: '1px solid rgba(232, 228, 217, 0.3)',
+                          background: 'rgba(232, 228, 217, 0.1)'
                         }}
                       >
                         <span>👤 Payer Dashboard</span>
@@ -488,7 +466,7 @@ export default function Home() {
                           <span style={{
                             fontFamily: 'monospace',
                             fontSize: '12px',
-                            color: '#00d4ff',
+                            color: '#e8e4d9',
                             background: 'rgba(0, 0, 0, 0.2)',
                             padding: '2px 8px',
                             borderRadius: '4px'
@@ -538,7 +516,7 @@ export default function Home() {
                 {/* Still show registration options for the other role if only registered as one */}
                 {(isRegisteredPayer && !isRegisteredPayee) || (isRegisteredPayee && !isRegisteredPayer) ? (
                   <div style={{ textAlign: 'center' }}>
-                    <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+                    <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '16px' }}>
                       Want to register for the other role?
                     </p>
                     <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -555,7 +533,7 @@ export default function Home() {
                             textDecoration: 'none',
                             display: 'inline-block',
                             color: 'white',
-                            border: '1px solid rgba(6, 182, 212, 0.3)'
+                            border: '1px solid rgba(232, 228, 217, 0.3)'
                           }}
                         >
                           Register as Payer
@@ -574,7 +552,7 @@ export default function Home() {
                             textDecoration: 'none',
                             display: 'inline-block',
                             color: 'white',
-                            border: '1px solid rgba(6, 182, 212, 0.3)'
+                            border: '1px solid rgba(232, 228, 217, 0.3)'
                           }}
                         >
                           Register as Business
@@ -615,7 +593,7 @@ export default function Home() {
                     textDecoration: 'none',
                     display: 'inline-block',
                     color: 'white',
-                    border: '1px solid rgba(6, 182, 212, 0.3)'
+                    border: '1px solid rgba(232, 228, 217, 0.3)'
                   }}
                 >
                   Register as Business
@@ -672,7 +650,7 @@ export default function Home() {
                 <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>
                   {feature.title}
                 </h3>
-                <p style={{ color: '#9ca3af', fontSize: '14px', lineHeight: '1.6' }}>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', lineHeight: '1.6' }}>
                   {feature.description}
                 </p>
               </div>
@@ -691,7 +669,7 @@ export default function Home() {
               textAlign: 'center',
               marginBottom: '48px'
             }}>
-              Get Started in <span style={{ color: '#06b6d4' }}>4 Simple Steps</span>
+              Get Started in <span style={{ color: '#e8e4d9' }}>4 Simple Steps</span>
             </h2>
 
             <div style={{
@@ -711,7 +689,7 @@ export default function Home() {
                     height: '48px',
                     margin: '0 auto 16px',
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #00d4ff 0%, #0066ff 100%)',
+                    background: '#e8e4d9', color: '#1a2634',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -723,7 +701,7 @@ export default function Home() {
                   <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>
                     {item.title}
                   </h3>
-                  <p style={{ color: '#9ca3af', fontSize: '14px' }}>{item.desc}</p>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{item.desc}</p>
                 </div>
               ))}
             </div>
@@ -736,27 +714,27 @@ export default function Home() {
               justifyContent: 'center',
               gap: '24px',
               fontSize: '14px',
-              color: '#9ca3af',
+              color: 'rgba(232, 228, 217, 0.7)',
               marginBottom: '16px',
               flexWrap: 'wrap'
             }}>
               <Link
                 href="/payer/dashboard"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
+                style={{ color: '#e8e4d9', textDecoration: 'none', fontWeight: '500' }}
               >
                 Payer Dashboard
               </Link>
               <span>|</span>
               <Link
                 href="/payee/dashboard"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
+                style={{ color: '#e8e4d9', textDecoration: 'none', fontWeight: '500' }}
               >
                 Payee Dashboard
               </Link>
               <span>|</span>
               <Link
                 href="/mandates"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}
+                style={{ color: '#e8e4d9', textDecoration: 'none', fontWeight: '500' }}
               >
                 Mandates
               </Link>
@@ -765,7 +743,7 @@ export default function Home() {
               fontSize: '12px',
               color: '#6b7280'
             }}>
-              <p>&copy; 2026 Crypto Direct Debit. Enterprise payment automation for the blockchain era.</p>
+              <p>&copy; 2026 Web3DD. Enterprise payment automation for the blockchain era.</p>
             </div>
           </div>
         </main>
@@ -904,7 +882,7 @@ export default function Home() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#9ca3af',
+                    color: 'rgba(232, 228, 217, 0.7)',
                     fontSize: '24px',
                     cursor: 'pointer',
                     padding: '0',
@@ -930,7 +908,7 @@ export default function Home() {
               </div>
               <p style={{
                 fontSize: '14px',
-                color: '#9ca3af'
+                color: 'rgba(232, 228, 217, 0.7)'
               }}>
                 App disconnected. Follow these steps to fully revoke wallet permissions:
               </p>
@@ -952,7 +930,7 @@ export default function Home() {
                     <div style={{ fontSize: '24px' }}>🦊</div>
                     <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>MetaMask</div>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', lineHeight: '1.8' }}>
                     <li>Click the MetaMask extension icon</li>
                     <li>Click the three dots (⋮) menu</li>
                     <li>Select "Connected sites"</li>
@@ -976,7 +954,7 @@ export default function Home() {
                     <div style={{ fontSize: '24px' }}>🛡️</div>
                     <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>Trust Wallet</div>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', lineHeight: '1.8' }}>
                     <li>Click the Trust Wallet extension icon</li>
                     <li>Click Settings (gear icon in top right)</li>
                     <li>Click "Connected dApps"</li>
@@ -1000,7 +978,7 @@ export default function Home() {
                     <div style={{ fontSize: '24px' }}>🔵</div>
                     <div style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff' }}>Coinbase Wallet</div>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#9ca3af', fontSize: '14px', lineHeight: '1.8' }}>
+                  <ol style={{ margin: 0, paddingLeft: '20px', color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', lineHeight: '1.8' }}>
                     <li>Click the Coinbase Wallet extension icon</li>
                     <li>Click Settings (gear icon)</li>
                     <li>Select "Connected sites"</li>

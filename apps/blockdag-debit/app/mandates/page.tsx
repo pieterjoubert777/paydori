@@ -14,6 +14,7 @@ import {
 } from '@/lib/web3-directdebit';
 import { formatUnits } from 'ethers';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
+import Logo from '@/components/Logo';
 
 interface MandateInfo {
   address: string;
@@ -221,7 +222,7 @@ export default function Mandates() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -248,31 +249,8 @@ export default function Mandates() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              textDecoration: 'none'
-            }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '20px'
-              }}>
-                💳
-              </div>
-              <span style={{
-                fontSize: '24px',
-                fontWeight: '700',
-                color: 'white'
-              }}>
-                Direct Debit
-              </span>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
 
             {address && (
@@ -286,7 +264,7 @@ export default function Mandates() {
                   borderRadius: '8px',
                   fontSize: '14px',
                   fontWeight: '500',
-                  color: '#9ca3af',
+                  color: 'rgba(232, 228, 217, 0.7)',
                   textDecoration: 'none',
                 }}
               >
@@ -313,7 +291,7 @@ export default function Mandates() {
                   borderRadius: '6px',
                   fontSize: '12px',
                   fontWeight: '600',
-                  color: '#06b6d4'
+                  color: '#e8e4d9'
                 }}>
                   {view === 'payer' ? payerId : payeeId}
                 </div>
@@ -321,7 +299,7 @@ export default function Mandates() {
               <span style={{
                 fontSize: '14px',
                 fontFamily: 'monospace',
-                color: '#9ca3af'
+                color: 'rgba(232, 228, 217, 0.7)'
               }}>
                 {address.slice(0, 6)}...{address.slice(-4)}
               </span>
@@ -375,7 +353,7 @@ export default function Mandates() {
               textAlign: 'center'
             }}>
               <div style={{ fontSize: '48px', marginBottom: '16px' }} className="animate-pulse">⏳</div>
-              <p style={{ color: '#9ca3af' }}>Connecting wallet...</p>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Connecting wallet...</p>
             </div>
           ) : !address ? (
             <div style={{
@@ -390,14 +368,14 @@ export default function Mandates() {
               <h3 style={{ fontSize: '24px', fontWeight: '600', marginBottom: '8px', color: 'white' }}>
                 Connect Your Wallet
               </h3>
-              <p style={{ color: '#9ca3af', marginBottom: '24px' }}>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px' }}>
                 Connect your wallet to view your mandates
               </p>
               <button
                 onClick={connect}
                 style={{
                   padding: '12px 32px',
-                  background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                  background: 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)',
                   borderRadius: '12px',
                   fontWeight: '600',
                   color: 'white',
@@ -417,14 +395,14 @@ export default function Mandates() {
                   fontSize: '36px',
                   fontWeight: '700',
                   marginBottom: '8px',
-                  background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                  background: 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text'
                 }}>
                   My Mandates
                 </h1>
-                <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
                   View and manage your direct debit mandates
                 </p>
               </div>
@@ -452,7 +430,7 @@ export default function Mandates() {
                   <div style={{ fontSize: '28px', fontWeight: '700', color: 'white', marginBottom: '4px' }}>
                     {counts.all}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Total
                   </div>
                 </div>
@@ -472,7 +450,7 @@ export default function Mandates() {
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#facc15', marginBottom: '4px' }}>
                     {counts.pending}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Pending
                   </div>
                 </div>
@@ -492,7 +470,7 @@ export default function Mandates() {
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#22c55e', marginBottom: '4px' }}>
                     {counts.active}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Active
                   </div>
                 </div>
@@ -512,7 +490,7 @@ export default function Mandates() {
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#f97316', marginBottom: '4px' }}>
                     {counts.suspended}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Suspended
                   </div>
                 </div>
@@ -532,7 +510,7 @@ export default function Mandates() {
                   <div style={{ fontSize: '28px', fontWeight: '700', color: '#ef4444', marginBottom: '4px' }}>
                     {counts.cancelled}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Cancelled
                   </div>
                 </div>
@@ -558,7 +536,7 @@ export default function Mandates() {
                         border: 'none',
                         cursor: 'pointer',
                         background: view === 'payer'
-                          ? 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)'
+                          ? 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)'
                           : 'rgba(10, 14, 26, 0.6)',
                         color: 'white',
                         backdropFilter: view === 'payer' ? 'none' : 'blur(10px)',
@@ -578,7 +556,7 @@ export default function Mandates() {
                         border: 'none',
                         cursor: 'pointer',
                         background: view === 'payee'
-                          ? 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)'
+                          ? 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)'
                           : 'rgba(10, 14, 26, 0.6)',
                         color: 'white',
                         backdropFilter: view === 'payee' ? 'none' : 'blur(10px)',
@@ -644,7 +622,7 @@ export default function Mandates() {
                   textAlign: 'center'
                 }}>
                   <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-                  <p style={{ color: '#9ca3af' }}>Loading mandates...</p>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Loading mandates...</p>
                 </div>
               ) : filteredMandates.length === 0 ? (
                 <div style={{
@@ -659,7 +637,7 @@ export default function Mandates() {
                   <h3 style={{ fontSize: '24px', fontWeight: '600', marginBottom: '8px', color: 'white' }}>
                     No Mandates Found
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '24px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px' }}>
                     {view === 'payer'
                       ? filterStatus === 'all'
                         ? "You don't have any mandates yet"
@@ -703,7 +681,7 @@ export default function Mandates() {
                         transition: 'all 0.2s'
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#06b6d4';
+                        e.currentTarget.style.borderColor = '#e8e4d9';
                         e.currentTarget.style.transform = 'translateY(-2px)';
                       }}
                       onMouseLeave={(e) => {
@@ -721,7 +699,7 @@ export default function Mandates() {
                           <div style={{
                             fontFamily: 'monospace',
                             fontSize: '12px',
-                            color: '#9ca3af',
+                            color: 'rgba(232, 228, 217, 0.7)',
                             marginBottom: '4px'
                           }}>
                             {mandate.address.slice(0, 10)}...{mandate.address.slice(-8)}
@@ -750,10 +728,10 @@ export default function Mandates() {
                         fontSize: '14px'
                       }}>
                         <div>
-                          <div style={{ color: '#9ca3af', marginBottom: '4px', fontSize: '12px' }}>
+                          <div style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px', fontSize: '12px' }}>
                             {view === 'payer' ? 'Payee' : 'Payer'}
                           </div>
-                          <div style={{ fontWeight: '600', color: '#06b6d4', fontSize: '14px', marginBottom: '6px' }}>
+                          <div style={{ fontWeight: '600', color: '#e8e4d9', fontSize: '14px', marginBottom: '6px' }}>
                             {view === 'payer'
                               ? getCounterpartyId(mandate.details.payee)
                               : getCounterpartyId(mandate.details.payer)
@@ -772,25 +750,25 @@ export default function Mandates() {
                           </div>
                         </div>
                         <div>
-                          <div style={{ color: '#9ca3af', marginBottom: '4px' }}>Collection Amount</div>
+                          <div style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>Collection Amount</div>
                           <div style={{ fontWeight: '600', color: 'white' }}>
                             {Number(formatUnits(mandate.details.collectionAmount, 8)).toFixed(2)} {mandate.details.baseCurrency}
                           </div>
                         </div>
                         <div>
-                          <div style={{ color: '#9ca3af', marginBottom: '4px' }}>Max Amount</div>
+                          <div style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>Max Amount</div>
                           <div style={{ fontWeight: '600', color: 'white' }}>
                             {Number(formatUnits(mandate.details.maxAmount, 8)).toFixed(2)} {mandate.details.baseCurrency}
                           </div>
                         </div>
                         <div>
-                          <div style={{ color: '#9ca3af', marginBottom: '4px' }}>Valid From</div>
+                          <div style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>Valid From</div>
                           <div style={{ fontSize: '12px', color: 'white' }}>
                             {new Date(Number(mandate.details.startDate) * 1000).toLocaleDateString()}
                           </div>
                         </div>
                         <div>
-                          <div style={{ color: '#9ca3af', marginBottom: '4px' }}>Valid To</div>
+                          <div style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>Valid To</div>
                           <div style={{ fontSize: '12px', color: 'white' }}>
                             {new Date(Number(mandate.details.endDate) * 1000).toLocaleDateString()}
                           </div>
@@ -806,7 +784,7 @@ export default function Mandates() {
           {/* Navigation */}
           <div style={{ marginTop: '48px', textAlign: 'center' }}>
             <Link href={view === 'payee' ? '/payee/dashboard' : '/payer/dashboard'} style={{
-              color: '#06b6d4',
+              color: '#e8e4d9',
               textDecoration: 'none',
               fontSize: '14px',
               fontWeight: '500'

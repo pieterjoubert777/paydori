@@ -1,4 +1,4 @@
-# Crypto Direct Debit
+# Web3 Direct Debit
 
 Professional recurring payment and direct debit solution for blockchain networks.
 
@@ -6,7 +6,7 @@ Professional recurring payment and direct debit solution for blockchain networks
 
 ## Overview
 
-Crypto Direct Debit enables automated crypto payments between payers (individuals) and payees (businesses) with:
+Web3 Direct Debit enables automated crypto payments between payers (individuals) and payees (businesses) with:
 - ✅ Payer registration with KYC verification
 - ✅ Payee (business) registration
 - ✅ Mandate creation (recurring & one-time)
@@ -249,7 +249,7 @@ Stablecoin addresses are configured per network in the contracts.
 
 ## Contributing
 
-This is a focused application for crypto direct debit payments.
+This is a focused application for Web3 direct debit payments.
 
 ---
 
@@ -263,4 +263,4 @@ Proprietary
 **Port:** 3002
 **Network:** Base Sepolia Testnet (configurable)
 **Status:** Active Development
-**Last Updated:** January 8, 2026
+**Last Updated:** January 17, 2026

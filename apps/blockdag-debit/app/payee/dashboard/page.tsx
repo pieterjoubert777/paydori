@@ -14,6 +14,7 @@ import {
 } from '@/lib/web3-directdebit';
 import { getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 import { formatUnits } from 'ethers';
 
 export default function PayeeDashboard() {
@@ -163,7 +164,7 @@ export default function PayeeDashboard() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
         </div>
       </div>
     );
@@ -175,7 +176,7 @@ export default function PayeeDashboard() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Please connect your wallet to view your business dashboard
           </p>
           <button
@@ -217,7 +218,7 @@ export default function PayeeDashboard() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             You haven't registered as a business yet. Register to start receiving recurring payments.
           </p>
           <Link
@@ -255,7 +256,7 @@ export default function PayeeDashboard() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -282,32 +283,19 @@ export default function PayeeDashboard() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: 'white'
-              }}>
-                DD
-              </div>
-              <h1 style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Business Dashboard
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Business Dashboard
+            </h1>
 
             <Link
               href="/"
@@ -319,7 +307,7 @@ export default function PayeeDashboard() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
                 transition: 'all 0.2s ease'
               }}
@@ -378,7 +366,7 @@ export default function PayeeDashboard() {
               borderRadius: '12px',
               border: (walletError || status.includes('Error'))
                 ? '1px solid rgba(255, 68, 68, 0.3)'
-                : '1px solid rgba(6, 182, 212, 0.3)',
+                : '1px solid rgba(232, 228, 217, 0.3)',
               background: (walletError || status.includes('Error'))
                 ? 'rgba(255, 68, 68, 0.05)'
                 : 'rgba(6, 182, 212, 0.05)'
@@ -428,13 +416,13 @@ export default function PayeeDashboard() {
                 </div>
                 <div>
                   <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '4px' }}>{payeeDetails.legalName}</h2>
-                  <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '8px' }}>{payeeDetails.contactEmail}</p>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '8px' }}>{payeeDetails.contactEmail}</p>
                   {getStatusBadge(payeeDetails.isVerified, payeeDetails.isActive)}
                 </div>
               </div>
               <Link
                 href="/payee/settings"
-                style={{ color: '#06b6d4', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
+                style={{ color: '#e8e4d9', textDecoration: 'none', fontSize: '14px', fontWeight: '500' }}
               >
                 Settings
               </Link>
@@ -445,10 +433,10 @@ export default function PayeeDashboard() {
               <div style={{
                 padding: '16px',
                 borderRadius: '12px',
-                background: 'rgba(6, 182, 212, 0.1)',
-                border: '1px solid rgba(6, 182, 212, 0.3)'
+                background: 'rgba(232, 228, 217, 0.1)',
+                border: '1px solid rgba(232, 228, 217, 0.3)'
               }}>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '6px', fontWeight: '500' }}>
                   YOUR BUSINESS ID
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -456,7 +444,7 @@ export default function PayeeDashboard() {
                     fontFamily: 'monospace',
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     letterSpacing: '2px'
                   }}>
                     {businessId}
@@ -473,8 +461,8 @@ export default function PayeeDashboard() {
                       borderRadius: '8px',
                       fontSize: '13px',
                       fontWeight: '500',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
-                      color: '#00d4ff',
+                      border: '1px solid rgba(232, 228, 217, 0.3)',
+                      color: '#e8e4d9',
                       cursor: 'pointer',
                       background: 'rgba(6, 182, 212, 0.05)',
                       transition: 'all 0.2s ease',
@@ -550,7 +538,7 @@ export default function PayeeDashboard() {
                     <div style={{ fontSize: '13px', fontWeight: '600', color: '#ffb74d', marginBottom: '4px' }}>
                       Generate Your Business ID
                     </div>
-                    <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
                       Get a human-readable ID (BUS-XXXXXX) for easier tracking and customer service
                     </div>
                     <Link
@@ -589,7 +577,7 @@ export default function PayeeDashboard() {
               <Link
                 href="/mandates?view=payee"
                 style={{
-                  color: '#06b6d4',
+                  color: '#e8e4d9',
                   textDecoration: 'none',
                   fontSize: '14px',
                   fontWeight: '500'
@@ -602,7 +590,7 @@ export default function PayeeDashboard() {
             {loadingMandates ? (
               <div style={{ textAlign: 'center', padding: '48px 16px' }}>
                 <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '12px' }}>⏳</div>
-                <p style={{ color: '#9ca3af', fontSize: '14px' }}>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>
                   Loading mandate statistics...
                 </p>
               </div>
@@ -617,7 +605,7 @@ export default function PayeeDashboard() {
                     label: 'Total Mandates',
                     value: mandateCounts.total,
                     icon: '📝',
-                    color: '#06b6d4',
+                    color: '#e8e4d9',
                     filter: 'all'
                   },
                   {
@@ -674,7 +662,7 @@ export default function PayeeDashboard() {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                      <span style={{ color: '#9ca3af', fontSize: '13px', fontWeight: '500' }}>{stat.label}</span>
+                      <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '13px', fontWeight: '500' }}>{stat.label}</span>
                       <span style={{ fontSize: '24px' }}>{stat.icon}</span>
                     </div>
                     <div style={{
@@ -729,8 +717,8 @@ export default function PayeeDashboard() {
                   textDecoration: 'none',
                   display: 'block',
                   textAlign: 'center',
-                  border: '1px solid rgba(6, 182, 212, 0.3)',
-                  color: '#06b6d4',
+                  border: '1px solid rgba(232, 228, 217, 0.3)',
+                  color: '#e8e4d9',
                   fontWeight: '500',
                   fontSize: '14px'
                 }}
@@ -784,7 +772,7 @@ export default function PayeeDashboard() {
                 <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '4px' }}>
                   ⚙️ Business Settings
                 </h3>
-                <p style={{ fontSize: '13px', color: '#9ca3af' }}>
+                <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                   Manage your profile, accepted currencies, and account
                 </p>
               </div>

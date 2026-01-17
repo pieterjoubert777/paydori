@@ -10,6 +10,7 @@ import {
 } from '@/lib/web3-directdebit';
 import { registerPayee as registerPayeeInDb, getPayeeByAddress, getPayeeByBusinessNumber, logConsent } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
 // Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
@@ -311,7 +312,7 @@ export default function RegisterPayee() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
-          <p style={{ color: '#9ca3af', fontSize: '16px' }}>Checking registration status...</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>Checking registration status...</p>
         </div>
       </div>
     );
@@ -332,7 +333,7 @@ export default function RegisterPayee() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -358,34 +359,21 @@ export default function RegisterPayee() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
+            </Link>
+            <h1 style={{
+              fontSize: '20px',
               fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
             }}>
-              DD
-            </div>
-            <div>
-              <div style={{
-                fontSize: '20px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Business Registration
-              </div>
-            </div>
-          </Link>
+              Business Registration
+            </h1>
+          </div>
 
           {address ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -501,7 +489,7 @@ export default function RegisterPayee() {
               marginBottom: '16px'
             }}>
               <span style={{ fontSize: '20px' }}>🏢</span>
-              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', fontWeight: '500' }}>
                 Business Account
               </span>
             </div>
@@ -509,7 +497,7 @@ export default function RegisterPayee() {
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
               {isExistingUser ? 'Welcome Back' : 'Register as a Business'}
             </h1>
-            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
               {isExistingUser
                 ? 'Your business is already registered. Sync to get your Business ID.'
                 : 'Register your business to collect recurring crypto payments'}
@@ -531,28 +519,28 @@ export default function RegisterPayee() {
                   <h3 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#00ff88' }}>
                     Registration Complete!
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '20px', fontSize: '14px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '20px', fontSize: '14px' }}>
                     Your business has been registered on the blockchain and your unique ID has been generated.
                   </p>
 
                   {/* Business ID Badge */}
                   {generatedBusinessId && (
                     <div style={{ marginBottom: '20px' }}>
-                      <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '8px' }}>
+                      <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                         Your Business ID:
                       </div>
                       <div style={{
                         display: 'inline-flex',
                         padding: '12px 20px',
                         background: 'rgba(6, 182, 212, 0.15)',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
                         borderRadius: '8px'
                       }}>
                         <span style={{
                           fontFamily: 'monospace',
                           fontSize: '24px',
                           fontWeight: 'bold',
-                          color: '#00d4ff',
+                          color: '#e8e4d9',
                           letterSpacing: '2px'
                         }}>
                           {generatedBusinessId}
@@ -561,7 +549,7 @@ export default function RegisterPayee() {
                     </div>
                   )}
 
-                  <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '20px' }}>
+                  <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '20px' }}>
                     💡 Save this ID - you'll use it for all business operations
                   </div>
 
@@ -578,17 +566,17 @@ export default function RegisterPayee() {
                         borderRadius: '8px',
                         fontSize: '14px',
                         fontWeight: '500',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
-                        color: '#00d4ff',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
+                        color: '#e8e4d9',
                         cursor: 'pointer',
-                        background: 'rgba(6, 182, 212, 0.1)',
+                        background: 'rgba(232, 228, 217, 0.1)',
                         transition: 'all 0.2s ease'
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.background = 'rgba(6, 182, 212, 0.2)';
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(6, 182, 212, 0.1)';
+                        e.currentTarget.style.background = 'rgba(232, 228, 217, 0.1)';
                       }}
                     >
                       📋 Copy Details
@@ -630,7 +618,7 @@ export default function RegisterPayee() {
                   <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>
                     Connect Your Wallet
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
                     Connect your Web3 wallet to begin business registration
                   </p>
                   <button
@@ -664,10 +652,10 @@ export default function RegisterPayee() {
                   marginBottom: '24px'
                 }}>
                   <div>
-                    <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '11px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>
                       Connected Wallet
                     </div>
-                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', fontFamily: 'monospace' }}>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#e8e4d9', fontFamily: 'monospace' }}>
                       {address.slice(0, 6)}...{address.slice(-4)}
                     </div>
                   </div>
@@ -709,7 +697,7 @@ export default function RegisterPayee() {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Legal Business Name *
                         </label>
                         <input
@@ -731,7 +719,7 @@ export default function RegisterPayee() {
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Business Registration Number *
                         </label>
                         <input
@@ -753,7 +741,7 @@ export default function RegisterPayee() {
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Business Email *
                         </label>
                         <input
@@ -784,7 +772,7 @@ export default function RegisterPayee() {
                     </h3>
 
                     <div style={{ marginBottom: '20px' }}>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
                         Select currencies you accept *
                       </label>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
@@ -879,10 +867,10 @@ export default function RegisterPayee() {
                   marginBottom: '16px'
                 }}>
                   <div>
-                    <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '11px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>
                       Connected Wallet
                     </div>
-                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', fontFamily: 'monospace' }}>
+                    <div style={{ fontSize: '14px', fontWeight: '600', color: '#e8e4d9', fontFamily: 'monospace' }}>
                       {address.slice(0, 6)}...{address.slice(-4)}
                     </div>
                   </div>
@@ -923,7 +911,7 @@ export default function RegisterPayee() {
                   <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
                     {isVerified ? 'Business Verified' : 'Awaiting Verification'}
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
                     {isVerified
                       ? 'Your business account is verified and ready to accept payments.'
                       : 'Your registration is pending admin verification. You will be notified once approved.'
@@ -959,7 +947,7 @@ export default function RegisterPayee() {
                 ? '1px solid rgba(0, 255, 136, 0.3)'
                 : status.includes('❌') || status.includes('failed')
                 ? '1px solid rgba(255, 68, 68, 0.3)'
-                : '1px solid rgba(6, 182, 212, 0.3)',
+                : '1px solid rgba(232, 228, 217, 0.3)',
               background: status.includes('✅') || status.includes('successful')
                 ? 'rgba(0, 255, 136, 0.05)'
                 : status.includes('❌') || status.includes('failed')

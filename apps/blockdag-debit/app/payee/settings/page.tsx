@@ -13,6 +13,7 @@ import {
 import { getPayeeByAddress, softDeletePayee, updatePayeeContactEmail } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
+import Logo from '@/components/Logo';
 
 export default function PayeeSettings() {
   const router = useRouter();
@@ -165,7 +166,7 @@ export default function PayeeSettings() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>{isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
         </div>
       </div>
     );
@@ -177,7 +178,7 @@ export default function PayeeSettings() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Please connect your wallet to view your business settings
           </p>
           <button
@@ -206,7 +207,7 @@ export default function PayeeSettings() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             You haven't registered as a business yet.
           </p>
           <Link
@@ -271,7 +272,7 @@ export default function PayeeSettings() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -298,32 +299,19 @@ export default function PayeeSettings() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: 'white'
-              }}>
-                DD
-              </div>
-              <h1 style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Business Settings
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Business Settings
+            </h1>
 
             <Link
               href="/payee/dashboard"
@@ -335,7 +323,7 @@ export default function PayeeSettings() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
                 transition: 'all 0.2s ease'
               }}
@@ -394,7 +382,7 @@ export default function PayeeSettings() {
               borderRadius: '12px',
               border: (walletError || status.includes('Error') || status.includes('Failed'))
                 ? '1px solid rgba(255, 68, 68, 0.3)'
-                : '1px solid rgba(6, 182, 212, 0.3)',
+                : '1px solid rgba(232, 228, 217, 0.3)',
               background: (walletError || status.includes('Error') || status.includes('Failed'))
                 ? 'rgba(255, 68, 68, 0.05)'
                 : 'rgba(6, 182, 212, 0.05)'
@@ -445,10 +433,10 @@ export default function PayeeSettings() {
                 <div style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  background: 'rgba(6, 182, 212, 0.1)',
-                  border: '1px solid rgba(6, 182, 212, 0.3)'
+                  background: 'rgba(232, 228, 217, 0.1)',
+                  border: '1px solid rgba(232, 228, 217, 0.3)'
                 }}>
-                  <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '6px', fontWeight: '500' }}>
+                  <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '6px', fontWeight: '500' }}>
                     BUSINESS ID
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -456,7 +444,7 @@ export default function PayeeSettings() {
                       fontFamily: 'monospace',
                       fontSize: '20px',
                       fontWeight: 'bold',
-                      color: '#00d4ff',
+                      color: '#e8e4d9',
                       letterSpacing: '2px'
                     }}>
                       {businessId}
@@ -473,8 +461,8 @@ export default function PayeeSettings() {
                         borderRadius: '8px',
                         fontSize: '13px',
                         fontWeight: '500',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
-                        color: '#00d4ff',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
+                        color: '#e8e4d9',
                         cursor: 'pointer',
                         background: 'rgba(6, 182, 212, 0.05)',
                         transition: 'all 0.2s ease',
@@ -517,7 +505,7 @@ export default function PayeeSettings() {
                         flex: 1,
                         padding: '8px 12px',
                         borderRadius: '8px',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
                         background: 'rgba(0, 0, 0, 0.3)',
                         color: 'white',
                         fontSize: '14px',
@@ -549,7 +537,7 @@ export default function PayeeSettings() {
                         borderRadius: '8px',
                         border: '1px solid rgba(255, 255, 255, 0.2)',
                         background: 'transparent',
-                        color: '#9ca3af',
+                        color: 'rgba(232, 228, 217, 0.7)',
                         fontSize: '13px',
                         cursor: 'pointer'
                       }}
@@ -565,9 +553,9 @@ export default function PayeeSettings() {
                       style={{
                         padding: '4px 10px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
                         background: 'transparent',
-                        color: '#00d4ff',
+                        color: '#e8e4d9',
                         fontSize: '12px',
                         cursor: 'pointer'
                       }}
@@ -597,13 +585,13 @@ export default function PayeeSettings() {
               marginTop: '20px',
               padding: '12px 16px',
               borderRadius: '8px',
-              background: 'rgba(6, 182, 212, 0.1)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
+              background: 'rgba(232, 228, 217, 0.1)',
+              border: '1px solid rgba(232, 228, 217, 0.3)',
               fontSize: '12px',
-              color: '#00d4ff'
+              color: '#e8e4d9'
             }}>
               <strong>Editable:</strong> Contact email can be updated at any time.<br />
-              <span style={{ color: '#9ca3af' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)' }}>
                 <strong>Fixed:</strong> Legal name and business number are stored on the blockchain and cannot be modified after registration.
               </span>
             </div>
@@ -674,7 +662,7 @@ export default function PayeeSettings() {
             <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#ff4444' }}>
               Delete Profile
             </h3>
-            <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px', lineHeight: '1.5' }}>
+            <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px', lineHeight: '1.5' }}>
               You have the right to delete your profile and personal data (GDPR Article 17).
               This will remove your business information and prevent future payments.
             </p>
@@ -720,7 +708,7 @@ export default function PayeeSettings() {
                     <li>Delete your Business ID ({businessId || 'BUS-XXXXXX'})</li>
                     <li>Prevent new mandates from being created</li>
                   </ul>
-                  <p style={{ fontStyle: 'italic', color: '#9ca3af', marginBottom: '8px' }}>
+                  <p style={{ fontStyle: 'italic', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                     Note: Due to blockchain immutability, on-chain records cannot be deleted but will be marked as inactive.
                     Historical transaction records are retained for legal/audit purposes as required by financial regulations.
                   </p>
@@ -753,7 +741,7 @@ export default function PayeeSettings() {
                       fontWeight: '500',
                       background: 'transparent',
                       border: '1px solid rgba(255, 255, 255, 0.2)',
-                      color: '#9ca3af',
+                      color: 'rgba(232, 228, 217, 0.7)',
                       cursor: 'pointer'
                     }}
                   >
@@ -767,7 +755,7 @@ export default function PayeeSettings() {
           {/* Bottom Navigation */}
           <div style={{ marginTop: '48px', textAlign: 'center' }}>
             <Link href="/payee/dashboard" style={{
-              color: '#06b6d4',
+              color: '#e8e4d9',
               textDecoration: 'none',
               fontSize: '14px',
               fontWeight: '500'

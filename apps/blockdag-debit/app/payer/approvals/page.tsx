@@ -20,6 +20,7 @@ import {
 import { getPayeeByAddress, getPayerByAddress } from '@/lib/database';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 type MandateWithAddress = MandateDetails & { address: string };
 
@@ -320,7 +321,7 @@ export default function PayerApprovalsPage() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading...'}</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading...'}</p>
         </div>
       </div>
     );
@@ -332,7 +333,7 @@ export default function PayerApprovalsPage() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>-</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Connect your wallet to manage mandate approvals
           </p>
           <button
@@ -366,7 +367,7 @@ export default function PayerApprovalsPage() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>!</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             You need to register as a payer to manage mandates.
           </p>
           <Link
@@ -407,7 +408,7 @@ export default function PayerApprovalsPage() {
             left: '25%',
             width: '384px',
             height: '384px',
-            background: 'rgba(6, 182, 212, 0.1)',
+            background: 'rgba(232, 228, 217, 0.1)',
             borderRadius: '50%',
             filter: 'blur(80px)',
           }}
@@ -439,36 +440,21 @@ export default function PayerApprovalsPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 'bold',
-                  fontSize: '18px',
-                  color: 'white',
-                }}
-              >
-                DD
-              </div>
-              <h1
-                style={{
-                  fontSize: '24px',
-                  fontWeight: 'bold',
-                  background: 'linear-gradient(90deg, #facc15 0%, #ff8800 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                }}
-              >
-                Mandate Approvals
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1
+              style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                background: 'linear-gradient(90deg, #facc15 0%, #ff8800 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              Mandate Approvals
+            </h1>
 
             <Link
               href="/payer/dashboard"
@@ -480,7 +466,7 @@ export default function PayerApprovalsPage() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
               }}
             >
@@ -494,11 +480,11 @@ export default function PayerApprovalsPage() {
                 style={{
                   padding: '6px 12px',
                   borderRadius: '8px',
-                  background: 'rgba(6, 182, 212, 0.1)',
-                  border: '1px solid rgba(6, 182, 212, 0.3)',
+                  background: 'rgba(232, 228, 217, 0.1)',
+                  border: '1px solid rgba(232, 228, 217, 0.3)',
                   fontSize: '13px',
                   fontWeight: '600',
-                  color: '#00d4ff',
+                  color: '#e8e4d9',
                   fontFamily: 'monospace',
                 }}
               >
@@ -507,7 +493,7 @@ export default function PayerApprovalsPage() {
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="status-dot status-connected"></span>
-              <span style={{ color: '#9ca3af', fontSize: '14px' }}>{NETWORK_NAME}</span>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
             </div>
             <div
               className="glass-card"
@@ -573,7 +559,7 @@ export default function PayerApprovalsPage() {
               { label: 'Pending Approval', value: counts.pending, color: '#facc15', icon: '!' },
               { label: 'Active Mandates', value: counts.active, color: '#00ff88', icon: 'Y' },
               { label: 'Suspended', value: counts.suspended, color: '#ff8800', icon: '||' },
-              { label: 'Total Mandates', value: counts.all, color: '#06b6d4', icon: '#' },
+              { label: 'Total Mandates', value: counts.all, color: '#e8e4d9', icon: '#' },
             ].map((stat, idx) => (
               <div
                 key={idx}
@@ -587,7 +573,7 @@ export default function PayerApprovalsPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ color: '#9ca3af', fontSize: '13px' }}>{stat.label}</span>
+                  <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '13px' }}>{stat.label}</span>
                   <span style={{ fontSize: '20px', opacity: 0.7 }}>{stat.icon}</span>
                 </div>
                 <div
@@ -661,7 +647,7 @@ export default function PayerApprovalsPage() {
                 fontWeight: '500',
                 background: 'rgba(255, 255, 255, 0.02)',
                 border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 cursor: loadingMandates ? 'wait' : 'pointer',
               }}
             >
@@ -676,14 +662,14 @@ export default function PayerApprovalsPage() {
                 <div className="animate-pulse-slow" style={{ fontSize: '40px', marginBottom: '16px' }}>
                   ...
                 </div>
-                <p style={{ color: '#9ca3af', fontSize: '14px' }}>Loading mandates...</p>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>Loading mandates...</p>
               </div>
             ) : filteredMandates.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 16px' }}>
                 <div style={{ fontSize: '56px', marginBottom: '16px', opacity: 0.5 }}>
                   {activeTab === 'pending' ? '!' : activeTab === 'active' ? 'Y' : '#'}
                 </div>
-                <p style={{ color: '#9ca3af', fontSize: '16px', marginBottom: '8px' }}>
+                <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px', marginBottom: '8px' }}>
                   No {activeTab === 'all' ? '' : activeTab} mandates
                 </p>
                 <p style={{ color: '#6b7280', fontSize: '13px' }}>
@@ -734,8 +720,8 @@ export default function PayerApprovalsPage() {
                               borderRadius: '12px',
                               background:
                                 mandate.status === MandateStatus.ACTIVE
-                                  ? 'linear-gradient(135deg, #00ff88 0%, #06b6d4 100%)'
-                                  : 'linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%)',
+                                  ? 'linear-gradient(135deg, #00ff88 0%, #e8e4d9 100%)'
+                                  : 'linear-gradient(135deg, #8b5cf6 0%, #e8e4d9 100%)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -756,7 +742,7 @@ export default function PayerApprovalsPage() {
                                     border: '1px solid rgba(0, 212, 255, 0.3)',
                                     borderRadius: '6px',
                                     fontSize: '11px',
-                                    color: '#00d4ff',
+                                    color: '#e8e4d9',
                                     fontFamily: 'monospace',
                                   }}
                                 >
@@ -802,7 +788,7 @@ export default function PayerApprovalsPage() {
                         </div>
                         <div>
                           <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '4px' }}>Duration</div>
-                          <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                          <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                             {formatDate(mandate.startDate)} - {formatDate(mandate.endDate)}
                           </div>
                         </div>
@@ -919,7 +905,7 @@ export default function PayerApprovalsPage() {
                             fontWeight: '500',
                             background: 'rgba(255, 255, 255, 0.05)',
                             border: '1px solid rgba(255, 255, 255, 0.15)',
-                            color: '#9ca3af',
+                            color: 'rgba(232, 228, 217, 0.7)',
                             textDecoration: 'none',
                             display: 'inline-flex',
                             alignItems: 'center',

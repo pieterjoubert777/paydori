@@ -175,13 +175,13 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
     <body>
       <div class="container">
         <div class="header">
-          <h1>Direct Debit</h1>
+          <h1>Web3 Direct Debit</h1>
         </div>
         <div class="content">
           ${content}
         </div>
         <div class="footer">
-          <p>This is an automated message from the Direct Debit platform.</p>
+          <p>This is an automated message from the Web3 Direct Debit platform.</p>
           <p>If you did not expect this email, please contact the sender.</p>
         </div>
       </div>
@@ -214,7 +214,7 @@ ACTION REQUIRED: This mandate requires your authorization before any payments ca
 Review & Authorize: ${mandateUrl}
 
 ---
-Direct Debit Platform
+Web3 Direct Debit
       `.trim();
 
     case 'mandate_updated':
@@ -230,7 +230,7 @@ ${data.changes && data.changes.length > 0 ? `Changes made:\n${data.changes.map(c
 View Details: ${mandateUrl}
 
 ---
-Direct Debit Platform
+Web3 Direct Debit
       `.trim();
 
     case 'mandate_requires_reauth':
@@ -248,7 +248,7 @@ ACTION REQUIRED: Please review the changes and re-authorize this mandate.
 Review & Re-Authorize: ${mandateUrl}
 
 ---
-Direct Debit Platform
+Web3 Direct Debit
       `.trim();
 
     default:
@@ -301,7 +301,7 @@ export async function POST(request: NextRequest) {
         'Authorization': `Bearer ${resendApiKey}`,
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || 'Direct Debit <noreply@resend.dev>',
+        from: process.env.EMAIL_FROM || 'Web3 Direct Debit <noreply@resend.dev>',
         to: [to],
         subject: emailSubject,
         html: htmlContent,

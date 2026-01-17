@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import { migrateMyWallet, migrateAllPayees, getMigrationStatus, MigrationResult } from '@/lib/id-migration';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 export default function MigrateIDs() {
   const { address, provider, connect, connectSpecific, disconnect, showWalletSelector, setShowWalletSelector } = useWallet();
@@ -102,32 +103,21 @@ export default function MigrateIDs() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
-            }}>
-              DD
-            </div>
-            <div style={{
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
+            </Link>
+            <h1 style={{
               fontSize: '20px',
               fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+              color: '#e8e4d9',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text'
             }}>
               Migrate IDs
-            </div>
-          </Link>
+            </h1>
+          </div>
 
           {address ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -187,7 +177,7 @@ export default function MigrateIDs() {
               marginBottom: '16px'
             }}>
               <span style={{ fontSize: '20px' }}>🔄</span>
-              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', fontWeight: '500' }}>
                 ID Migration Tool
               </span>
             </div>
@@ -195,7 +185,7 @@ export default function MigrateIDs() {
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
               Assign IDs to Existing Registrations
             </h1>
-            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
               Sync blockchain registrations with human-readable IDs
             </p>
           </div>
@@ -211,22 +201,22 @@ export default function MigrateIDs() {
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#00d4ff' }}>
+                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#e8e4d9' }}>
                   {migrationStatus.payeeCount}
                 </div>
-                <div style={{ fontSize: '13px', color: '#9ca3af' }}>Payees with IDs</div>
+                <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>Payees with IDs</div>
               </div>
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#00d4ff' }}>
+                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#e8e4d9' }}>
                   {migrationStatus.payerCount}
                 </div>
-                <div style={{ fontSize: '13px', color: '#9ca3af' }}>Payers with IDs</div>
+                <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>Payers with IDs</div>
               </div>
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#00d4ff' }}>
+                <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#e8e4d9' }}>
                   {migrationStatus.mandateCount}
                 </div>
-                <div style={{ fontSize: '13px', color: '#9ca3af' }}>Tracked Mandates</div>
+                <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>Tracked Mandates</div>
               </div>
             </div>
           </div>
@@ -239,7 +229,7 @@ export default function MigrateIDs() {
                 <span style={{ fontSize: '24px' }}>👤</span>
                 Migrate My Wallet
               </h3>
-              <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '16px' }}>
                 If you previously registered as a payer or payee, click here to assign your human-readable ID (PAY-XXXXXX or BUS-XXXXXX).
               </p>
               <button
@@ -267,7 +257,7 @@ export default function MigrateIDs() {
                 <span style={{ fontSize: '24px' }}>⚙️</span>
                 Migrate All Registrations (Admin)
               </h3>
-              <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '16px' }}>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', marginBottom: '16px' }}>
                 ⚠️ <strong>Admin only:</strong> Scan the entire blockchain and assign IDs to ALL registered payees. This may take several minutes.
               </p>
               <button
@@ -332,14 +322,14 @@ export default function MigrateIDs() {
                 <div style={{ marginBottom: '16px' }}>
                   {migrationResult.payeeId && (
                     <div style={{ marginBottom: '12px' }}>
-                      <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '4px' }}>
+                      <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>
                         Your Business ID:
                       </div>
                       <div style={{
                         fontFamily: 'monospace',
                         fontSize: '20px',
                         fontWeight: 'bold',
-                        color: '#00d4ff',
+                        color: '#e8e4d9',
                         letterSpacing: '1px'
                       }}>
                         {migrationResult.payeeId}
@@ -348,14 +338,14 @@ export default function MigrateIDs() {
                   )}
                   {migrationResult.payerId && (
                     <div>
-                      <div style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '4px' }}>
+                      <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '4px' }}>
                         Your Payer ID:
                       </div>
                       <div style={{
                         fontFamily: 'monospace',
                         fontSize: '20px',
                         fontWeight: 'bold',
-                        color: '#00d4ff',
+                        color: '#e8e4d9',
                         letterSpacing: '1px'
                       }}>
                         {migrationResult.payerId}
@@ -373,13 +363,13 @@ export default function MigrateIDs() {
                       <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#00ff88' }}>
                         {migrationResult.payeesMigrated}
                       </div>
-                      <div style={{ fontSize: '13px', color: '#9ca3af' }}>Payees Migrated</div>
+                      <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>Payees Migrated</div>
                     </div>
                     <div>
                       <div style={{ fontSize: '24px', fontWeight: 'bold', color: migrationResult.errors.length > 0 ? '#ff4444' : '#00ff88' }}>
                         {migrationResult.errors.length}
                       </div>
-                      <div style={{ fontSize: '13px', color: '#9ca3af' }}>Errors</div>
+                      <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>Errors</div>
                     </div>
                   </div>
 
@@ -397,11 +387,11 @@ export default function MigrateIDs() {
                             marginBottom: '4px',
                             fontSize: '13px'
                           }}>
-                            <span style={{ fontFamily: 'monospace', color: '#00d4ff', fontWeight: 'bold' }}>
+                            <span style={{ fontFamily: 'monospace', color: '#e8e4d9', fontWeight: 'bold' }}>
                               {payee.id}
                             </span>
                             {' - '}
-                            <span style={{ color: '#9ca3af' }}>{payee.legalName}</span>
+                            <span style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{payee.legalName}</span>
                           </div>
                         ))}
                       </div>

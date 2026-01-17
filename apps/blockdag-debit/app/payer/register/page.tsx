@@ -7,6 +7,7 @@ import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import { registerPayer as registerPayerOnChain, isRegisteredPayer, getPayerDetails, updatePayerEmail, updatePayerPhone, updatePreferredCurrencies } from '@/lib/web3-directdebit';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import { registerPayer as registerPayerInDb, getPayerByAddress, logConsent } from '@/lib/database';
+import Logo from '@/components/Logo';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
 // Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
@@ -384,7 +385,7 @@ export default function RegisterPayer() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
-          <p style={{ color: '#9ca3af', fontSize: '16px' }}>Checking registration status...</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>Checking registration status...</p>
         </div>
       </div>
     );
@@ -405,7 +406,7 @@ export default function RegisterPayer() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -431,34 +432,21 @@ export default function RegisterPayer() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
+            </Link>
+            <h1 style={{
+              fontSize: '20px',
               fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
             }}>
-              DD
-            </div>
-            <div>
-              <div style={{
-                fontSize: '20px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Payer Registration
-              </div>
-            </div>
-          </Link>
+              Payer Registration
+            </h1>
+          </div>
 
           {address ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -471,7 +459,7 @@ export default function RegisterPayer() {
                 gap: '8px'
               }}>
                 <span className="status-dot status-connected"></span>
-                <span style={{ color: '#9ca3af' }}>{NETWORK_NAME}</span>
+                <span style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{NETWORK_NAME}</span>
               </div>
 
               {/* Dropdown Disconnect Menu */}
@@ -542,7 +530,7 @@ export default function RegisterPayer() {
                       }}
                     >
                       <div style={{ fontWeight: '500' }}>Disconnect</div>
-                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                      <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                         Disconnect from app only
                       </div>
                     </button>
@@ -574,7 +562,7 @@ export default function RegisterPayer() {
                       }}
                     >
                       <div style={{ fontWeight: '500' }}>Revoke Access</div>
-                      <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                      <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
                         Fully disconnect from wallet
                       </div>
                     </button>
@@ -613,7 +601,7 @@ export default function RegisterPayer() {
               marginBottom: '16px'
             }}>
               <span style={{ fontSize: '20px' }}>👤</span>
-              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', fontWeight: '500' }}>
                 Payer Account
               </span>
             </div>
@@ -621,7 +609,7 @@ export default function RegisterPayer() {
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
               {isExistingUser ? 'Update Your Profile' : 'Register as a Payer'}
             </h1>
-            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
               {isExistingUser
                 ? 'Update your contact details and payment preferences'
                 : 'Set up your account to authorize recurring crypto payments'}
@@ -634,19 +622,19 @@ export default function RegisterPayer() {
               padding: '16px 20px',
               borderRadius: '12px',
               marginBottom: '24px',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
+              border: '1px solid rgba(232, 228, 217, 0.3)',
               background: 'rgba(6, 182, 212, 0.05)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <span style={{ fontSize: '24px' }}>ℹ️</span>
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: '600', color: '#00d4ff', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: '600', color: '#e8e4d9', marginBottom: '4px' }}>
                     Welcome Back!
                   </div>
-                  <div style={{ fontSize: '13px', color: '#9ca3af' }}>
+                  <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)' }}>
                     You're already registered on the blockchain. Update your details below and click "Update Profile" to save changes.
                     {generatedPayerId && (
-                      <span style={{ marginLeft: '8px', color: '#00d4ff', fontWeight: '500' }}>
+                      <span style={{ marginLeft: '8px', color: '#e8e4d9', fontWeight: '500' }}>
                         Your ID: {generatedPayerId}
                       </span>
                     )}
@@ -680,16 +668,16 @@ export default function RegisterPayer() {
                       gap: '8px',
                       padding: '12px 20px',
                       background: 'rgba(6, 182, 212, 0.15)',
-                      border: '1px solid rgba(6, 182, 212, 0.3)',
+                      border: '1px solid rgba(232, 228, 217, 0.3)',
                       borderRadius: '8px',
                       marginBottom: '16px'
                     }}>
-                      <span style={{ fontSize: '14px', color: '#9ca3af' }}>Your Payer ID:</span>
+                      <span style={{ fontSize: '14px', color: 'rgba(232, 228, 217, 0.7)' }}>Your Payer ID:</span>
                       <span style={{
                         fontFamily: 'monospace',
                         fontSize: '18px',
                         fontWeight: 'bold',
-                        color: '#00d4ff',
+                        color: '#e8e4d9',
                         letterSpacing: '1px'
                       }}>
                         {generatedPayerId}
@@ -697,7 +685,7 @@ export default function RegisterPayer() {
                     </div>
                   )}
 
-                  <p style={{ color: '#9ca3af', marginBottom: '8px', fontSize: '14px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px', fontSize: '14px' }}>
                     Your registration has been submitted to the blockchain and is pending admin verification.
                   </p>
                   <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '13px' }}>
@@ -733,8 +721,8 @@ export default function RegisterPayer() {
                         padding: '12px 24px',
                         borderRadius: '8px',
                         fontWeight: '600',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
-                        color: '#00d4ff',
+                        border: '1px solid rgba(232, 228, 217, 0.3)',
+                        color: '#e8e4d9',
                         cursor: 'pointer',
                         background: 'transparent'
                       }}
@@ -760,7 +748,7 @@ export default function RegisterPayer() {
                   <h3 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>
                     Connect Your Wallet
                   </h3>
-                  <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+                  <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
                     Connect your Web3 wallet to begin registration
                   </p>
                   <button
@@ -793,7 +781,7 @@ export default function RegisterPayer() {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Full Name {!isExistingUser && '*'}
                         </label>
                         <input
@@ -822,7 +810,7 @@ export default function RegisterPayer() {
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Email Address *
                         </label>
                         <input
@@ -844,7 +832,7 @@ export default function RegisterPayer() {
                       </div>
 
                       <div>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                           Phone Number *
                         </label>
                         <input
@@ -875,7 +863,7 @@ export default function RegisterPayer() {
                     </h3>
 
                     <div style={{ marginBottom: '20px' }}>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
                         Select Currencies *
                       </label>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
@@ -920,7 +908,7 @@ export default function RegisterPayer() {
                     {/* Priority Order Section */}
                     {preferredCurrencies.length > 0 && (
                       <div style={{ marginTop: '24px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '12px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '12px' }}>
                           Priority Order (drag to reorder)
                         </label>
                         <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '12px' }}>
@@ -966,7 +954,7 @@ export default function RegisterPayer() {
                                   height: '28px',
                                   borderRadius: '50%',
                                   background: index === 0
-                                    ? 'linear-gradient(135deg, #00d4ff 0%, #3b82f6 100%)'
+                                    ? 'linear-gradient(135deg, #00d4ff 0%, #c4bfb2 100%)'
                                     : 'rgba(255, 255, 255, 0.1)',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -1091,7 +1079,7 @@ export default function RegisterPayer() {
                 ? '1px solid rgba(0, 255, 136, 0.3)'
                 : status.includes('❌') || status.includes('failed')
                 ? '1px solid rgba(255, 68, 68, 0.3)'
-                : '1px solid rgba(6, 182, 212, 0.3)',
+                : '1px solid rgba(232, 228, 217, 0.3)',
               background: status.includes('✅') || status.includes('successful')
                 ? 'rgba(0, 255, 136, 0.05)'
                 : status.includes('❌') || status.includes('failed')

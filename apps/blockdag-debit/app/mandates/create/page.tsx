@@ -14,6 +14,7 @@ import {
 import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandate } from '@/lib/database';
 import { notifyMandateCreated, formatFrequencyForEmail } from '@/lib/email';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
 // Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
@@ -447,7 +448,7 @@ export default function CreateMandate() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>Connecting wallet...</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Connecting wallet...</p>
         </div>
       </div>
     );
@@ -493,7 +494,7 @@ export default function CreateMandate() {
             <h1 style={{ fontSize: '28px', fontWeight: 'bold', marginBottom: '12px' }}>
               Connect Your Wallet
             </h1>
-            <p style={{ color: '#9ca3af', marginBottom: '32px', fontSize: '14px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '32px', fontSize: '14px' }}>
               Connect your wallet to create a recurring payment mandate
             </p>
             <button
@@ -524,7 +525,7 @@ export default function CreateMandate() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>...</div>
-          <p style={{ color: '#9ca3af' }}>Verifying payee status...</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Verifying payee status...</p>
         </div>
       </div>
     );
@@ -560,7 +561,7 @@ export default function CreateMandate() {
             <h1 style={{ fontSize: '28px', fontWeight: 'bold', marginBottom: '12px' }}>
               Verification Required
             </h1>
-            <p style={{ color: '#9ca3af', marginBottom: '32px', fontSize: '14px', lineHeight: '1.6' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '32px', fontSize: '14px', lineHeight: '1.6' }}>
               Only verified businesses can create payment mandates.
               Please register as a payee and get verified first.
             </p>
@@ -633,7 +634,7 @@ export default function CreateMandate() {
             <h1 style={{ fontSize: '28px', fontWeight: 'bold', marginBottom: '12px', color: '#00ff88' }}>
               Mandate Created!
             </h1>
-            <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
               Your recurring payment mandate has been created successfully.
             </p>
 
@@ -645,13 +646,13 @@ export default function CreateMandate() {
               background: 'rgba(0, 212, 255, 0.05)',
               border: '1px solid rgba(0, 212, 255, 0.2)'
             }}>
-              <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '8px' }}>
+              <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                 Mandate Address
               </div>
               <div style={{
                 fontFamily: 'monospace',
                 fontSize: '14px',
-                color: '#00d4ff',
+                color: '#e8e4d9',
                 wordBreak: 'break-all'
               }}>
                 {createdMandateAddress}
@@ -683,7 +684,7 @@ export default function CreateMandate() {
                   borderRadius: '12px',
                   fontWeight: '500',
                   fontSize: '14px',
-                  border: '1px solid rgba(6, 182, 212, 0.3)',
+                  border: '1px solid rgba(232, 228, 217, 0.3)',
                   cursor: 'pointer',
                   color: 'white'
                 }}
@@ -740,26 +741,21 @@ export default function CreateMandate() {
         maxWidth: '1280px',
         margin: '0 auto'
       }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-          <div className="token-icon" style={{
-            width: '36px',
-            height: '36px',
-            fontSize: '18px',
-            color: 'white'
-          }}>
-            DD
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <Link href="/" style={{ textDecoration: 'none' }}>
+            <Logo size="sm" />
+          </Link>
           <h1 style={{
             fontSize: '20px',
             fontWeight: 'bold',
-            background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+            color: '#e8e4d9',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text'
           }}>
             Create Mandate
           </h1>
-        </Link>
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Link
@@ -769,9 +765,9 @@ export default function CreateMandate() {
               borderRadius: '8px',
               fontSize: '13px',
               fontWeight: '500',
-              background: 'rgba(6, 182, 212, 0.1)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
-              color: '#00d4ff',
+              background: 'rgba(232, 228, 217, 0.1)',
+              border: '1px solid rgba(232, 228, 217, 0.3)',
+              color: '#e8e4d9',
               textDecoration: 'none',
               display: 'flex',
               alignItems: 'center',
@@ -814,7 +810,7 @@ export default function CreateMandate() {
         <div style={{ textAlign: 'center', marginBottom: '48px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', borderRadius: '20px', background: 'rgba(0, 212, 255, 0.1)', border: '1px solid rgba(0, 212, 255, 0.3)', marginBottom: '16px' }}>
             <span style={{ fontSize: '20px' }}>📝</span>
-            <span style={{ color: '#00d4ff', fontSize: '14px', fontWeight: '500' }}>
+            <span style={{ color: '#e8e4d9', fontSize: '14px', fontWeight: '500' }}>
               Recurring Payment
             </span>
           </div>
@@ -822,7 +818,7 @@ export default function CreateMandate() {
           <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
             Create New Mandate
           </h1>
-          <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
             Set up a recurring payment mandate for your customer
           </p>
         </div>
@@ -837,7 +833,7 @@ export default function CreateMandate() {
               ? '1px solid rgba(255, 68, 68, 0.3)'
               : status.includes('✅')
               ? '1px solid rgba(0, 255, 136, 0.3)'
-              : '1px solid rgba(6, 182, 212, 0.3)',
+              : '1px solid rgba(232, 228, 217, 0.3)',
             background: status.includes('❌') || walletError
               ? 'rgba(255, 68, 68, 0.05)'
               : status.includes('✅')
@@ -885,7 +881,7 @@ export default function CreateMandate() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Payee (Business) *
                 </label>
                 <input
@@ -899,7 +895,7 @@ export default function CreateMandate() {
                     borderRadius: '8px',
                     fontSize: '14px',
                     background: 'rgba(10, 14, 26, 0.8)',
-                    color: '#9ca3af',
+                    color: 'rgba(232, 228, 217, 0.7)',
                     fontFamily: 'monospace'
                   }}
                 />
@@ -914,12 +910,12 @@ export default function CreateMandate() {
                     alignItems: 'center',
                     gap: '8px'
                   }}>
-                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Business ID:</span>
+                    <span style={{ fontSize: '11px', color: 'rgba(232, 228, 217, 0.7)' }}>Business ID:</span>
                     <span style={{
                       fontFamily: 'monospace',
                       fontSize: '14px',
                       fontWeight: 'bold',
-                      color: '#00d4ff',
+                      color: '#e8e4d9',
                       letterSpacing: '0.5px'
                     }}>
                       {payeeId}
@@ -932,7 +928,7 @@ export default function CreateMandate() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Payer (Customer) *
                 </label>
                 <input
@@ -964,11 +960,11 @@ export default function CreateMandate() {
                     alignItems: 'center',
                     gap: '8px'
                   }}>
-                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Resolved Address:</span>
+                    <span style={{ fontSize: '11px', color: 'rgba(232, 228, 217, 0.7)' }}>Resolved Address:</span>
                     <span style={{
                       fontFamily: 'monospace',
                       fontSize: '12px',
-                      color: '#00d4ff'
+                      color: '#e8e4d9'
                     }}>
                       {resolvedPayerAddress.slice(0, 10)}...{resolvedPayerAddress.slice(-8)}
                     </span>
@@ -986,7 +982,7 @@ export default function CreateMandate() {
                     alignItems: 'center',
                     gap: '8px'
                   }}>
-                    <span style={{ fontSize: '11px', color: '#9ca3af' }}>Customer ID:</span>
+                    <span style={{ fontSize: '11px', color: 'rgba(232, 228, 217, 0.7)' }}>Customer ID:</span>
                     <span style={{
                       fontFamily: 'monospace',
                       fontSize: '14px',
@@ -1027,7 +1023,7 @@ export default function CreateMandate() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Collection Amount *
                 </label>
                 <input
@@ -1050,7 +1046,7 @@ export default function CreateMandate() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Maximum Amount *
                 </label>
                 <input
@@ -1074,7 +1070,7 @@ export default function CreateMandate() {
             </div>
 
             <div style={{ marginTop: '16px' }}>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                 Base Currency *
               </label>
               <select
@@ -1104,7 +1100,7 @@ export default function CreateMandate() {
               <span className="token-icon" style={{ width: '28px', height: '28px', fontSize: '14px' }}>3</span>
               Payment Currency
             </h3>
-            <p style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '16px' }}>
+            <p style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px' }}>
               Select the currency in which you will receive payments. Only currencies you've configured in your dashboard are shown.
             </p>
 
@@ -1120,7 +1116,7 @@ export default function CreateMandate() {
                 <div style={{ fontSize: '14px', color: '#ffb74d', marginBottom: '8px', fontWeight: '500' }}>
                   No Currencies Configured
                 </div>
-                <div style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '16px' }}>
+                <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px' }}>
                   Please configure your accepted currencies in the Payee Dashboard first.
                 </div>
                 <a
@@ -1176,7 +1172,7 @@ export default function CreateMandate() {
                       </div>
                       <div style={{
                         fontSize: '10px',
-                        color: '#9ca3af',
+                        color: 'rgba(232, 228, 217, 0.7)',
                         fontWeight: '500'
                       }}>
                         {currency.displayName}
@@ -1198,7 +1194,7 @@ export default function CreateMandate() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Start Date * <span style={{ fontSize: '11px', color: '#6b7280' }}>(Blockchain uses UTC)</span>
                 </label>
                 <input
@@ -1225,7 +1221,7 @@ export default function CreateMandate() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   End Date *
                 </label>
                 <input
@@ -1249,7 +1245,7 @@ export default function CreateMandate() {
             {/* Frequency Selection */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '16px', marginBottom: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Every *
                 </label>
                 <input
@@ -1271,7 +1267,7 @@ export default function CreateMandate() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Period *
                 </label>
                 <select
@@ -1299,7 +1295,7 @@ export default function CreateMandate() {
             {/* Dynamic schedule fields based on period type */}
             {periodType === PeriodType.MONTH && (
               <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Day of Month *
                 </label>
                 <input
@@ -1328,7 +1324,7 @@ export default function CreateMandate() {
 
             {periodType === PeriodType.WEEK && (
               <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   Day of Week *
                 </label>
                 <select
@@ -1362,7 +1358,7 @@ export default function CreateMandate() {
 
             {(periodType === PeriodType.DAY || periodType === PeriodType.YEAR) && (
               <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '8px' }}>
                   First Collection Date * <span style={{ fontSize: '11px', color: '#6b7280' }}>(Blockchain uses UTC)</span>
                 </label>
                 <input
@@ -1445,7 +1441,7 @@ export default function CreateMandate() {
         {/* Bottom Navigation */}
         <div style={{ marginTop: '48px', textAlign: 'center' }}>
           <Link href="/payee/dashboard" style={{
-            color: '#06b6d4',
+            color: '#e8e4d9',
             textDecoration: 'none',
             fontSize: '14px',
             fontWeight: '500'

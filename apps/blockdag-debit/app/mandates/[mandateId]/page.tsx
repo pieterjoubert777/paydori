@@ -19,6 +19,7 @@ import {
 import { formatUnits } from 'ethers';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 export default function MandateDetail() {
   const params = useParams();
@@ -234,7 +235,7 @@ export default function MandateDetail() {
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>Connecting wallet...</p>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Connecting wallet...</p>
         </div>
       </div>
     );
@@ -247,7 +248,7 @@ export default function MandateDetail() {
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
-          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+          <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
             Please connect your wallet to view mandate details
           </p>
           <button
@@ -291,7 +292,7 @@ export default function MandateDetail() {
           left: '25%',
           width: '384px',
           height: '384px',
-          background: 'rgba(6, 182, 212, 0.1)',
+          background: 'rgba(232, 228, 217, 0.1)',
           borderRadius: '50%',
           filter: 'blur(80px)'
         }}></div>
@@ -318,32 +319,19 @@ export default function MandateDetail() {
           alignItems: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: 'white'
-              }}>
-                DD
-              </div>
-              <h1 style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}>
-                Mandate Details
-              </h1>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
             </Link>
+            <h1 style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              color: '#e8e4d9',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text'
+            }}>
+              Mandate Details
+            </h1>
 
             <Link
               href="/mandates"
@@ -355,7 +343,7 @@ export default function MandateDetail() {
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontWeight: '500',
-                color: '#9ca3af',
+                color: 'rgba(232, 228, 217, 0.7)',
                 textDecoration: 'none',
               }}
             >
@@ -366,7 +354,7 @@ export default function MandateDetail() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="status-dot status-connected"></span>
-              <span style={{ color: '#9ca3af', fontSize: '14px' }}>{NETWORK_NAME}</span>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
             </div>
             <div className="glass-card" style={{
               padding: '8px 16px',
@@ -420,8 +408,8 @@ export default function MandateDetail() {
             <div className="slide-in" style={{
               marginBottom: '24px',
               padding: '16px',
-              background: status.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : status.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(6, 182, 212, 0.1)',
-              border: status.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : status.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(6, 182, 212, 0.3)',
+              background: status.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : status.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(232, 228, 217, 0.1)',
+              border: status.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : status.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(232, 228, 217, 0.3)',
               borderRadius: '12px',
               color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#00d4ff',
               fontSize: '14px'
@@ -433,7 +421,7 @@ export default function MandateDetail() {
           {isLoading && !mandate ? (
             <div className="glass-card" style={{ padding: '48px', borderRadius: '16px', textAlign: 'center' }}>
               <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-              <p style={{ color: '#9ca3af' }}>Loading mandate details...</p>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Loading mandate details...</p>
             </div>
           ) : mandate ? (
             <>
@@ -489,7 +477,7 @@ export default function MandateDetail() {
               }}>
                 {/* Parties */}
                 <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>👥 Parties</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#e8e4d9' }}>👥 Parties</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     <div>
                       <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Payer (Customer)</div>
@@ -497,7 +485,7 @@ export default function MandateDetail() {
                         {mandate.payer}
                       </div>
                       {payerInfo?.id && (
-                        <div style={{ fontSize: '12px', color: '#00d4ff', marginTop: '4px' }}>ID: {payerInfo.id}</div>
+                        <div style={{ fontSize: '12px', color: '#e8e4d9', marginTop: '4px' }}>ID: {payerInfo.id}</div>
                       )}
                     </div>
                     <div>
@@ -506,7 +494,7 @@ export default function MandateDetail() {
                         {mandate.payee}
                       </div>
                       {payeeInfo?.id && (
-                        <div style={{ fontSize: '12px', color: '#00d4ff', marginTop: '4px' }}>ID: {payeeInfo.id}</div>
+                        <div style={{ fontSize: '12px', color: '#e8e4d9', marginTop: '4px' }}>ID: {payeeInfo.id}</div>
                       )}
                     </div>
                   </div>
@@ -514,7 +502,7 @@ export default function MandateDetail() {
 
                 {/* Payment Terms */}
                 <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>💰 Payment Terms</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#e8e4d9' }}>💰 Payment Terms</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div>
                       <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Collection Amount</div>
@@ -537,7 +525,7 @@ export default function MandateDetail() {
 
                 {/* Schedule */}
                 <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>📅 Schedule</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#e8e4d9' }}>📅 Schedule</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div>
                       <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Frequency</div>
@@ -562,7 +550,7 @@ export default function MandateDetail() {
 
                 {/* Metadata */}
                 <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>📋 Metadata</h3>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#e8e4d9' }}>📋 Metadata</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div>
                       <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Created</div>
@@ -677,9 +665,9 @@ export default function MandateDetail() {
                           borderRadius: '8px',
                           fontSize: '13px',
                           fontWeight: '500',
-                          background: 'rgba(6, 182, 212, 0.1)',
-                          border: '1px solid rgba(6, 182, 212, 0.3)',
-                          color: '#00d4ff',
+                          background: 'rgba(232, 228, 217, 0.1)',
+                          border: '1px solid rgba(232, 228, 217, 0.3)',
+                          color: '#e8e4d9',
                           cursor: 'pointer'
                         }}
                       >
@@ -687,7 +675,7 @@ export default function MandateDetail() {
                       </button>
                     )}
                   </div>
-                  <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px' }}>
+                  <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px' }}>
                     Since this mandate is still pending approval, you can modify it before the payer authorizes it.
                   </p>
 
@@ -760,7 +748,7 @@ export default function MandateDetail() {
                             fontWeight: '500',
                             background: 'rgba(255, 255, 255, 0.05)',
                             border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#9ca3af',
+                            color: 'rgba(232, 228, 217, 0.7)',
                             cursor: 'pointer'
                           }}
                         >
@@ -784,7 +772,7 @@ export default function MandateDetail() {
                   <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '8px', color: '#ffaa00' }}>
                     ⚠️ Amendment Notice
                   </h3>
-                  <p style={{ fontSize: '13px', color: '#9ca3af', lineHeight: '1.6' }}>
+                  <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', lineHeight: '1.6' }}>
                     This mandate is already active. Any amendments will require the payer to re-authorize the mandate.
                     The payer will be notified via email when you submit changes.
                   </p>
@@ -811,7 +799,7 @@ export default function MandateDetail() {
               <div style={{ marginTop: '32px', textAlign: 'center' }}>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
                   <Link href="/mandates" style={{
-                    color: '#06b6d4',
+                    color: '#e8e4d9',
                     textDecoration: 'none',
                     fontSize: '14px',
                     fontWeight: '500'
@@ -820,7 +808,7 @@ export default function MandateDetail() {
                   </Link>
                   {isRegisteredPayee && (
                     <Link href="/payee/dashboard" style={{
-                      color: '#06b6d4',
+                      color: '#e8e4d9',
                       textDecoration: 'none',
                       fontSize: '14px',
                       fontWeight: '500'
@@ -830,7 +818,7 @@ export default function MandateDetail() {
                   )}
                   {isRegisteredPayer && (
                     <Link href="/payer/dashboard" style={{
-                      color: '#06b6d4',
+                      color: '#e8e4d9',
                       textDecoration: 'none',
                       fontSize: '14px',
                       fontWeight: '500'
@@ -845,7 +833,7 @@ export default function MandateDetail() {
             <div className="glass-card" style={{ padding: '48px', borderRadius: '16px', textAlign: 'center' }}>
               <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
               <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>Mandate Not Found</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '24px' }}>
+              <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px' }}>
                 The mandate you're looking for doesn't exist or couldn't be loaded.
               </p>
               <Link href="/mandates" className="btn-primary" style={{

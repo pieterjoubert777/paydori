@@ -6,6 +6,7 @@ import { useWallet } from '@/contexts/WalletContext';
 import { Contract } from 'ethers';
 import { DIRECT_DEBIT_CONTRACTS, PAYEE_REGISTRY_ABI } from '@/lib/web3-directdebit';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import Logo from '@/components/Logo';
 
 export default function VerifyPayeePage() {
   const { address, provider, connect, connectSpecific, disconnect, showWalletSelector, setShowWalletSelector } = useWallet();
@@ -112,32 +113,21 @@ export default function VerifyPayeePage() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 'bold',
-              fontSize: '18px',
-              color: 'white'
-            }}>
-              DD
-            </div>
-            <div style={{
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Link href="/" style={{ textDecoration: 'none' }}>
+              <Logo size="sm" />
+            </Link>
+            <h1 style={{
               fontSize: '20px',
               fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+              color: '#e8e4d9',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text'
             }}>
               Verify Payee (Admin)
-            </div>
-          </Link>
+            </h1>
+          </div>
 
           {address ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -197,7 +187,7 @@ export default function VerifyPayeePage() {
               marginBottom: '16px'
             }}>
               <span style={{ fontSize: '20px' }}>🔐</span>
-              <span style={{ color: '#9ca3af', fontSize: '14px', fontWeight: '500' }}>
+              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px', fontWeight: '500' }}>
                 Admin Tool
               </span>
             </div>
@@ -205,7 +195,7 @@ export default function VerifyPayeePage() {
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px' }}>
               Verify Payee
             </h1>
-            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+            <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>
               Verify a business/payee account to allow mandate creation
             </p>
           </div>
@@ -224,7 +214,7 @@ export default function VerifyPayeePage() {
                 <div style={{ fontSize: '14px', fontWeight: '600', color: '#ffb74d', marginBottom: '8px' }}>
                   Admin Access Required
                 </div>
-                <div style={{ fontSize: '13px', color: '#9ca3af', lineHeight: '1.6' }}>
+                <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', lineHeight: '1.6' }}>
                   <p style={{ margin: '0 0 8px 0' }}>
                     Only the <strong>contract owner</strong> can verify payees. This is a security feature to prevent unauthorized businesses from creating mandates.
                   </p>
@@ -252,7 +242,7 @@ export default function VerifyPayeePage() {
                   display: 'block',
                   fontSize: '13px',
                   fontWeight: '500',
-                  color: '#9ca3af',
+                  color: 'rgba(232, 228, 217, 0.7)',
                   marginBottom: '8px'
                 }}>
                   Payee Wallet Address *
@@ -291,7 +281,7 @@ export default function VerifyPayeePage() {
                     fontSize: '13px',
                     fontWeight: '500',
                     border: '1px solid rgba(6, 182, 212, 0.3)',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     cursor: 'pointer',
                     marginBottom: '20px',
                     background: 'rgba(6, 182, 212, 0.05)'
@@ -355,12 +345,12 @@ export default function VerifyPayeePage() {
             borderRadius: '16px',
             marginTop: '24px'
           }}>
-            <div style={{ fontSize: '13px', color: '#9ca3af', lineHeight: '1.8' }}>
+            <div style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', lineHeight: '1.8' }}>
               <p style={{ marginTop: 0, marginBottom: '12px', fontWeight: '600', color: '#ffffff' }}>
                 📋 How Verification Works:
               </p>
               <ol style={{ margin: 0, paddingLeft: '20px' }}>
-                <li style={{ marginBottom: '8px' }}>Business registers as a payee using the <Link href="/payee/register" style={{ color: '#00d4ff' }}>registration form</Link></li>
+                <li style={{ marginBottom: '8px' }}>Business registers as a payee using the <Link href="/payee/register" style={{ color: '#e8e4d9' }}>registration form</Link></li>
                 <li style={{ marginBottom: '8px' }}>Admin verifies the payee using this page (blockchain transaction)</li>
                 <li style={{ marginBottom: '8px' }}>Once verified, the business can create mandates</li>
                 <li>Payers can then approve mandates and payments can be collected</li>
