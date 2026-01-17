@@ -3,11 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import {
-  connectWallet,
-  switchToAwakeningNetwork,
-  NETWORK_NAME,
-} from '@/lib/web3-universal';
+import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
   getMandateDetails,
   authorizeMandate,
@@ -15,132 +11,96 @@ import {
   cancelMandate,
   formatMandateStatus,
   formatTransactionType,
+  formatPeriodType,
   MandateStatus,
+  MandateType,
+  PeriodType,
 } from '@/lib/web3-directdebit';
 import { formatUnits } from 'ethers';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
+import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 export default function MandateDetail() {
   const params = useParams();
   const mandateId = params.mandateId as string;
 
+  const { address, provider, connect, connectSpecific, switchNetwork, showWalletSelector, setShowWalletSelector, isInitializing, error: walletError } = useWallet();
+
   const [mounted, setMounted] = useState(false);
-  const [address, setAddress] = useState<string | null>(null);
   const [signer, setSigner] = useState<any>(null);
-  const [provider, setProvider] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isAutoConnecting, setIsAutoConnecting] = useState(true);
   const [status, setStatus] = useState('');
-  const [showNetworkError, setShowNetworkError] = useState(false);
 
   const [mandate, setMandate] = useState<any>(null);
   const [isPayer, setIsPayer] = useState(false);
   const [isPayee, setIsPayee] = useState(false);
   const [isRegisteredPayer, setIsRegisteredPayer] = useState(false);
   const [isRegisteredPayee, setIsRegisteredPayee] = useState(false);
+  const [payerInfo, setPayerInfo] = useState<{ id: string | null; email: string | null } | null>(null);
+  const [payeeInfo, setPayeeInfo] = useState<{ id: string | null; email: string | null } | null>(null);
 
-  // Prevent hydration flash and auto-reconnect
+  // Editing states
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    collectionAmount: '',
+    maxAmount: '',
+    endDate: '',
+    paymentDay: '',
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Prevent hydration flash
   useEffect(() => {
     setMounted(true);
+  }, []);
 
-    // Try to auto-reconnect if wallet was previously connected
-    const autoReconnect = async () => {
-      const savedWalletType = localStorage.getItem('connectedWalletType');
-      if (savedWalletType) {
-        try {
-          const { provider, signer, address } = await connectWallet();
-          setProvider(provider);
-          setSigner(signer);
-          setAddress(address);
-          // Load mandate after connecting
-          const details = await getMandateDetails(provider, mandateId);
-          setMandate(details);
-          setIsPayer(details.payer.toLowerCase() === address.toLowerCase());
-          setIsPayee(details.payee.toLowerCase() === address.toLowerCase());
-
-          // Check registration status
-          const payerData = await getPayerByAddress(address);
-          const payeeData = await getPayeeByAddress(address);
-          setIsRegisteredPayer(!!payerData?.payer_id);
-          setIsRegisteredPayee(!!payeeData?.payee_id);
-        } catch (err) {
-          console.log('Auto-reconnect failed:', err);
-        }
-      }
-      setIsAutoConnecting(false);
-    };
-
-    autoReconnect();
-  }, [mandateId]);
-
-  const handleConnect = async () => {
-    setStatus('');
-    setShowNetworkError(false);
-
-    try {
-      const { provider, signer, address } = await connectWallet();
-      setProvider(provider);
-      setSigner(signer);
-      setAddress(address);
-      setStatus('Loading mandate...');
-
-      await loadMandate(provider, address);
-    } catch (err: any) {
-      console.error('Connection error:', err);
-
-      if (err.message.includes('Wrong Network') || err.message.includes('Chain ID')) {
-        setShowNetworkError(true);
-        setStatus(err.message);
-      } else if (err.message.includes('MetaMask not found')) {
-        setStatus('MetaMask not detected. Please install MetaMask extension.');
-      } else {
-        setStatus(err.message);
-      }
+  // Get signer when provider/address changes
+  useEffect(() => {
+    if (provider && address) {
+      provider.getSigner().then(setSigner);
     }
-  };
+  }, [provider, address]);
 
-  const handleSwitchNetwork = async () => {
-    try {
-      setStatus('Switching network...');
-      await switchToAwakeningNetwork();
-      setStatus('Network switched! Reconnecting...');
-      setShowNetworkError(false);
-      setTimeout(() => handleConnect(), 1000);
-    } catch (err: any) {
-      console.error('Network switch error:', err);
-      setStatus(err.message);
+  // Load mandate when address/provider available
+  useEffect(() => {
+    if (address && provider && mandateId) {
+      loadMandate();
     }
-  };
+  }, [address, provider, mandateId]);
 
-  const loadMandate = async (prov: any, addr: string) => {
+  const loadMandate = async () => {
+    if (!provider || !address) return;
+
     setIsLoading(true);
-    setStatus('Loading mandate details...');
+    setStatus('');
 
     try {
-      const details = await getMandateDetails(prov, mandateId);
+      const details = await getMandateDetails(provider, mandateId);
       setMandate(details);
 
-      setIsPayer(details.payer.toLowerCase() === addr.toLowerCase());
-      setIsPayee(details.payee.toLowerCase() === addr.toLowerCase());
+      setIsPayer(details.payer.toLowerCase() === address.toLowerCase());
+      setIsPayee(details.payee.toLowerCase() === address.toLowerCase());
 
       // Check registration status
-      const payerData = await getPayerByAddress(addr);
-      const payeeData = await getPayeeByAddress(addr);
-      const isPayerReg = !!payerData?.payer_id;
-      const isPayeeReg = !!payeeData?.payee_id;
+      const payerData = await getPayerByAddress(address);
+      const payeeData = await getPayeeByAddress(address);
+      setIsRegisteredPayer(!!payerData?.payer_id);
+      setIsRegisteredPayee(!!payeeData?.payee_id);
 
-      console.log('Registration check:', {
-        address: addr,
-        payerData,
-        payeeData,
-        isPayerReg,
-        isPayeeReg
+      // Get payer/payee info for display
+      const mandatePayerData = await getPayerByAddress(details.payer);
+      const mandatePayeeData = await getPayeeByAddress(details.payee);
+      setPayerInfo(mandatePayerData ? { id: mandatePayerData.payer_id, email: mandatePayerData.email || null } : null);
+      setPayeeInfo(mandatePayeeData ? { id: mandatePayeeData.payee_id, email: mandatePayeeData.contact_email || null } : null);
+
+      // Initialize edit form
+      setEditForm({
+        collectionAmount: formatUnits(details.collectionAmount, 8),
+        maxAmount: formatUnits(details.maxAmount, 8),
+        endDate: details.endDate > 0n ? new Date(Number(details.endDate) * 1000).toISOString().split('T')[0] : '',
+        paymentDay: String(details.paymentDay || ''),
       });
 
-      setIsRegisteredPayer(isPayerReg);
-      setIsRegisteredPayee(isPayeeReg);
-
-      setStatus('');
     } catch (err: any) {
       console.error('Error loading mandate:', err);
       setStatus('Error loading mandate details');
@@ -149,7 +109,7 @@ export default function MandateDetail() {
     }
   };
 
-  const handleActivate = async () => {
+  const handleAuthorize = async () => {
     if (!signer) return;
 
     setIsLoading(true);
@@ -157,11 +117,15 @@ export default function MandateDetail() {
 
     try {
       await authorizeMandate(signer, mandateId);
-      setStatus('Mandate authorized successfully!');
-      await loadMandate(provider, address!);
+      setStatus('✅ Mandate authorized successfully!');
+      await loadMandate();
     } catch (err: any) {
       console.error('Authorization error:', err);
-      setStatus(err.message);
+      if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
+        setStatus('❌ Transaction cancelled');
+      } else {
+        setStatus(`❌ ${err.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -170,366 +134,742 @@ export default function MandateDetail() {
   const handleSuspend = async () => {
     if (!signer) return;
 
+    if (!confirm('Are you sure you want to suspend this mandate?')) return;
+
     setIsLoading(true);
     setStatus('Suspending mandate...');
 
     try {
       await suspendMandate(signer, mandateId);
-      setStatus('Mandate suspended successfully!');
-      await loadMandate(provider, address!);
+      setStatus('✅ Mandate suspended successfully!');
+      await loadMandate();
     } catch (err: any) {
       console.error('Suspension error:', err);
-      setStatus(err.message);
+      if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
+        setStatus('❌ Transaction cancelled');
+      } else {
+        setStatus(`❌ ${err.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-
   const handleCancel = async () => {
     if (!signer) return;
 
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel this mandate? This action cannot be undone.'
-    );
-
-    if (!confirmed) return;
+    if (!confirm('Are you sure you want to cancel this mandate? This action cannot be undone.')) return;
 
     setIsLoading(true);
     setStatus('Cancelling mandate...');
 
     try {
       await cancelMandate(signer, mandateId);
-      setStatus('Mandate cancelled successfully!');
-      await loadMandate(provider, address!);
+      setStatus('✅ Mandate cancelled successfully!');
+      await loadMandate();
     } catch (err: any) {
       console.error('Cancellation error:', err);
-      setStatus(err.message);
+      if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
+        setStatus('❌ Transaction cancelled');
+      } else {
+        setStatus(`❌ ${err.message}`);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-
-  const getStatusColor = (status: MandateStatus) => {
-    switch (status) {
-      case MandateStatus.ACTIVE:
-        return 'text-green-400 bg-green-900/30 border-green-500';
-      case MandateStatus.PENDING:
-        return 'text-yellow-400 bg-yellow-900/30 border-yellow-500';
-      case MandateStatus.SUSPENDED:
-        return 'text-orange-400 bg-orange-900/30 border-orange-500';
-      case MandateStatus.CANCELLED:
-        return 'text-red-400 bg-red-900/30 border-red-500';
-      default:
-        return 'text-gray-400 bg-gray-900/30 border-gray-500';
-    }
+  const handleSaveChanges = async () => {
+    // TODO: Implement mandate amendment via smart contract
+    // For now, show a message that this feature is coming soon
+    setStatus('⚠️ Mandate amendments will be available in a future update. Smart contract support required.');
+    setIsEditing(false);
   };
 
-  // Show loading screen during initialization
-  if (!mounted || isAutoConnecting) {
+  const getStatusBadge = (s: MandateStatus) => {
+    const badges: Record<MandateStatus, { text: string; color: string }> = {
+      [MandateStatus.PENDING]: { text: 'Pending Approval', color: '#facc15' },
+      [MandateStatus.ACTIVE]: { text: 'Active', color: '#00ff88' },
+      [MandateStatus.SUSPENDED]: { text: 'Suspended', color: '#ff8800' },
+      [MandateStatus.CANCELLED]: { text: 'Cancelled', color: '#ff4444' },
+    };
+    const badge = badges[s] || { text: 'Unknown', color: '#6b7280' };
+
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-5xl mb-4 animate-pulse">⏳</div>
-          <p className="text-gray-400">Connecting wallet...</p>
+      <span style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '6px 14px',
+        background: `${badge.color}20`,
+        border: `1px solid ${badge.color}40`,
+        borderRadius: '12px',
+        fontSize: '14px',
+        fontWeight: '600',
+        color: badge.color
+      }}>
+        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: badge.color }}></span>
+        {badge.text}
+      </span>
+    );
+  };
+
+  const formatDate = (timestamp: bigint): string => {
+    if (timestamp === 0n) return 'N/A';
+    return new Date(Number(timestamp) * 1000).toLocaleDateString();
+  };
+
+  const formatDateTime = (timestamp: bigint): string => {
+    if (timestamp === 0n) return 'N/A';
+    return new Date(Number(timestamp) * 1000).toLocaleString();
+  };
+
+  const formatAmount = (amount: bigint): string => {
+    return parseFloat(formatUnits(amount, 8)).toFixed(2);
+  };
+
+  // Show loading while initializing
+  if (!mounted || isInitializing) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+          <p style={{ color: '#9ca3af' }}>Connecting wallet...</p>
         </div>
       </div>
     );
   }
 
+  // Not connected
+  if (!address) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
+          <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
+          <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
+          <p style={{ color: '#9ca3af', marginBottom: '24px', fontSize: '14px' }}>
+            Please connect your wallet to view mandate details
+          </p>
+          <button
+            onClick={connect}
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '12px',
+              fontWeight: '600',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'white'
+            }}
+          >
+            Connect Wallet
+          </button>
+        </div>
+
+        <WalletSelectorModal
+          isOpen={showWalletSelector}
+          onClose={() => setShowWalletSelector(false)}
+          onSelectWallet={connectSpecific}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
-      {/* Header */}
-      <header className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                BdagSwap Direct Debit
-              </Link>
-              <p className="text-sm text-gray-400 mt-1">Mandate Details</p>
-            </div>
-            {!address ? (
-              <button
-                onClick={handleConnect}
-                className="px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all"
-              >
-                Connect Wallet
-              </button>
-            ) : (
-              <div className="text-right">
-                <div className="text-sm text-gray-400">Connected</div>
-                <div className="text-sm font-mono">
-                  {address.slice(0, 6)}...{address.slice(-4)}
-                </div>
+    <div style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+      {/* Background */}
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        background: '#0a0e1a',
+        zIndex: 0
+      }}>
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(6, 182, 212, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
+        <div style={{
+          position: 'absolute',
+          bottom: 0,
+          right: '25%',
+          width: '384px',
+          height: '384px',
+          background: 'rgba(59, 130, 246, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }}></div>
+      </div>
+
+      <div style={{ position: 'relative', zIndex: 10 }}>
+        {/* Navigation */}
+        <nav style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '24px 16px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', textDecoration: 'none' }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                fontSize: '18px',
+                color: 'white'
+              }}>
+                DD
               </div>
-            )}
+              <h1 style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                background: 'linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text'
+              }}>
+                Mandate Details
+              </h1>
+            </Link>
+
+            <Link
+              href="/mandates"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: '500',
+                color: '#9ca3af',
+                textDecoration: 'none',
+              }}
+            >
+              ← Back to Mandates
+            </Link>
           </div>
-        </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-5xl mx-auto px-6 py-12">
-        {/* Top Navigation */}
-        <div className="mb-6 flex flex-wrap gap-4 text-sm">
-          <Link href="/mandates" className="text-purple-400 hover:text-purple-300 transition-colors">
-            ← Back to Mandates
-          </Link>
-          {isRegisteredPayee && (
-            <>
-              <span className="text-gray-600">|</span>
-              <Link href="/payee/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
-                Business Dashboard
-              </Link>
-            </>
-          )}
-          {isRegisteredPayer && (
-            <>
-              <span className="text-gray-600">|</span>
-              <Link href="/payer/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
-                Payer Dashboard
-              </Link>
-            </>
-          )}
-        </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className="status-dot status-connected"></span>
+              <span style={{ color: '#9ca3af', fontSize: '14px' }}>{NETWORK_NAME}</span>
+            </div>
+            <div className="glass-card" style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontFamily: 'monospace',
+              fontSize: '14px'
+            }}>
+              {address.slice(0, 6)}...{address.slice(-4)}
+            </div>
+          </div>
+        </nav>
 
-        {/* Network Error Alert */}
-        {showNetworkError && (
-          <div className="mb-6 p-4 bg-red-900/30 border border-red-500 rounded-lg">
-            <div className="flex items-start justify-between">
+        {/* Main Content */}
+        <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 16px 48px' }}>
+          {/* Network Error */}
+          {walletError?.includes('Wrong Network') && (
+            <div style={{
+              marginBottom: '24px',
+              padding: '16px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.5)',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
               <div>
-                <h3 className="font-semibold text-red-400 mb-1">Wrong Network</h3>
-                <p className="text-sm text-gray-300">{status}</p>
+                <h3 style={{ fontWeight: '600', color: '#f87171', marginBottom: '4px' }}>Wrong Network</h3>
+                <p style={{ fontSize: '14px', color: '#d1d5db' }}>{walletError}</p>
               </div>
               <button
-                onClick={handleSwitchNetwork}
-                className="px-4 py-2 bg-red-500 rounded-lg text-sm font-semibold hover:bg-red-600 transition-all"
+                onClick={switchNetwork}
+                style={{
+                  padding: '8px 16px',
+                  background: '#ef4444',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  color: 'white',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
               >
                 Switch to {NETWORK_NAME}
               </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {!address ? (
-          <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-12 text-center">
-            <div className="text-6xl mb-4">🔌</div>
-            <h3 className="text-xl font-semibold mb-2">Connect Your Wallet</h3>
-            <p className="text-gray-400 mb-6">
-              Connect your wallet to view mandate details
-            </p>
-            <button
-              onClick={handleConnect}
-              className="px-8 py-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all"
-            >
-              Connect Wallet
-            </button>
-          </div>
-        ) : isLoading && !mandate ? (
-          <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-12 text-center">
-            <div className="text-4xl mb-4">⏳</div>
-            <p className="text-gray-400">Loading mandate details...</p>
-          </div>
-        ) : mandate ? (
-          <>
-            {/* Mandate Header */}
-            <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 mb-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <div className="text-sm text-gray-400 mb-1">Mandate Reference</div>
-                  <div className="text-2xl font-bold">{mandate.mandateReference}</div>
-                  <div className="text-xs font-mono text-gray-500 mt-2">{mandateId}</div>
-                </div>
-                <div className={`px-4 py-2 rounded-lg border text-sm font-semibold ${getStatusColor(mandate.status)}`}>
-                  {formatMandateStatus(mandate.status)}
-                </div>
-              </div>
-
-              {isPayer && (
-                <div className="text-sm text-blue-400 bg-blue-900/30 px-3 py-1 rounded inline-block">
-                  You are the Payer
-                </div>
-              )}
-              {isPayee && (
-                <div className="text-sm text-green-400 bg-green-900/30 px-3 py-1 rounded inline-block">
-                  You are the Payee
-                </div>
-              )}
+          {/* Status Message */}
+          {status && (
+            <div className="slide-in" style={{
+              marginBottom: '24px',
+              padding: '16px',
+              background: status.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : status.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(6, 182, 212, 0.1)',
+              border: status.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : status.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: '12px',
+              color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#00d4ff',
+              fontSize: '14px'
+            }}>
+              {status}
             </div>
+          )}
 
-            {/* Mandate Details Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {/* Parties */}
-              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6">
-                <h3 className="text-lg font-semibold mb-4">Parties</h3>
-                <div className="space-y-3">
+          {isLoading && !mandate ? (
+            <div className="glass-card" style={{ padding: '48px', borderRadius: '16px', textAlign: 'center' }}>
+              <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+              <p style={{ color: '#9ca3af' }}>Loading mandate details...</p>
+            </div>
+          ) : mandate ? (
+            <>
+              {/* Mandate Header */}
+              <div className="glass-card" style={{
+                padding: '24px',
+                borderRadius: '16px',
+                marginBottom: '24px'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px', flexWrap: 'wrap', gap: '16px' }}>
                   <div>
-                    <div className="text-sm text-gray-400 mb-1">Payer</div>
-                    <div className="font-mono text-sm">{mandate.payer}</div>
+                    <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>MANDATE REFERENCE</div>
+                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'white', marginBottom: '8px' }}>{mandate.mandateReference}</div>
+                    <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#6b7280' }}>{mandateId}</div>
                   </div>
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Payee</div>
-                    <div className="font-mono text-sm">{mandate.payee}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Creditor Scheme ID</div>
-                    <div className="text-sm">{mandate.creditorSchemeId || 'N/A'}</div>
-                  </div>
+                  {getStatusBadge(mandate.status)}
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  {isPayer && (
+                    <div style={{
+                      padding: '6px 12px',
+                      background: 'rgba(59, 130, 246, 0.2)',
+                      border: '1px solid rgba(59, 130, 246, 0.4)',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      color: '#60a5fa'
+                    }}>
+                      👤 You are the Payer
+                    </div>
+                  )}
+                  {isPayee && (
+                    <div style={{
+                      padding: '6px 12px',
+                      background: 'rgba(0, 255, 136, 0.2)',
+                      border: '1px solid rgba(0, 255, 136, 0.4)',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      color: '#00ff88'
+                    }}>
+                      🏢 You are the Payee (Business)
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Payment Terms */}
-              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6">
-                <h3 className="text-lg font-semibold mb-4">Payment Terms</h3>
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Transaction Type</div>
-                    <div className="font-semibold">{formatTransactionType(mandate.txType)}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Maximum Amount</div>
-                    <div className="text-lg font-bold text-purple-400">
-                      {formatUnits(mandate.maxAmount, 18)} tokens
+              {/* Details Grid */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: '24px',
+                marginBottom: '24px'
+              }}>
+                {/* Parties */}
+                <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>👥 Parties</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Payer (Customer)</div>
+                      <div style={{ fontFamily: 'monospace', fontSize: '13px', color: '#d1d5db', wordBreak: 'break-all' }}>
+                        {mandate.payer}
+                      </div>
+                      {payerInfo?.id && (
+                        <div style={{ fontSize: '12px', color: '#00d4ff', marginTop: '4px' }}>ID: {payerInfo.id}</div>
+                      )}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Payee (Business)</div>
+                      <div style={{ fontFamily: 'monospace', fontSize: '13px', color: '#d1d5db', wordBreak: 'break-all' }}>
+                        {mandate.payee}
+                      </div>
+                      {payeeInfo?.id && (
+                        <div style={{ fontSize: '12px', color: '#00d4ff', marginTop: '4px' }}>ID: {payeeInfo.id}</div>
+                      )}
                     </div>
                   </div>
-                  {mandate.recurringAmount > BigInt(0) && (
+                </div>
+
+                {/* Payment Terms */}
+                <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>💰 Payment Terms</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div>
-                      <div className="text-sm text-gray-400 mb-1">Recurring Amount</div>
-                      <div className="font-semibold">
-                        {formatUnits(mandate.recurringAmount, 18)} tokens
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Collection Amount</div>
+                      <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#00ff88' }}>
+                        ${formatAmount(mandate.collectionAmount)} {mandate.baseCurrency}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Maximum Amount</div>
+                      <div style={{ fontSize: '16px', fontWeight: '600', color: 'white' }}>
+                        ${formatAmount(mandate.maxAmount)} {mandate.baseCurrency}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Transaction Type</div>
+                      <div style={{ fontSize: '14px', color: '#d1d5db' }}>{formatTransactionType(mandate.txType)}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Schedule */}
+                <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>📅 Schedule</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Frequency</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>
+                        {mandate.mandateType === MandateType.ONCE_OFF ? 'One-time' : `Every ${mandate.periodUnit} ${formatPeriodType(mandate.periodType).toLowerCase()}(s)`}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Payment Day</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>{mandate.paymentDay > 0 ? `Day ${mandate.paymentDay}` : 'N/A'}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Start Date</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>{formatDate(mandate.startDate)}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>End Date</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>{mandate.endDate > 0n ? formatDate(mandate.endDate) : 'Indefinite'}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metadata */}
+                <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: '#06b6d4' }}>📋 Metadata</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Created</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>{formatDateTime(mandate.createdAt)}</div>
+                    </div>
+                    {mandate.authorizedAt > 0n && (
+                      <div>
+                        <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Authorized</div>
+                        <div style={{ fontSize: '14px', color: 'white' }}>{formatDateTime(mandate.authorizedAt)}</div>
+                      </div>
+                    )}
+                    <div>
+                      <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Version</div>
+                      <div style={{ fontSize: '14px', color: 'white' }}>{Number(mandate.version)}</div>
+                    </div>
+                    {mandate.creditorSchemeId && (
+                      <div>
+                        <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Creditor Scheme ID</div>
+                        <div style={{ fontSize: '13px', fontFamily: 'monospace', color: '#d1d5db' }}>{mandate.creditorSchemeId}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Payer Actions */}
+              {isPayer && mandate.status !== MandateStatus.CANCELLED && (
+                <div className="glass-card" style={{
+                  padding: '24px',
+                  borderRadius: '16px',
+                  marginBottom: '24px',
+                  border: '1px solid rgba(59, 130, 246, 0.3)'
+                }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px' }}>🔐 Payer Actions</h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                    {mandate.status === MandateStatus.PENDING && (
+                      <button
+                        onClick={handleAuthorize}
+                        disabled={isLoading}
+                        className="btn-primary"
+                        style={{
+                          padding: '12px 24px',
+                          borderRadius: '10px',
+                          fontSize: '14px',
+                          fontWeight: '600',
+                          border: 'none',
+                          cursor: isLoading ? 'wait' : 'pointer',
+                          opacity: isLoading ? 0.7 : 1,
+                          color: 'white'
+                        }}
+                      >
+                        ✅ Authorize Mandate
+                      </button>
+                    )}
+
+                    {mandate.status === MandateStatus.ACTIVE && (
+                      <button
+                        onClick={handleSuspend}
+                        disabled={isLoading}
+                        style={{
+                          padding: '12px 24px',
+                          borderRadius: '10px',
+                          fontSize: '14px',
+                          fontWeight: '600',
+                          background: 'rgba(255, 136, 0, 0.2)',
+                          border: '1px solid rgba(255, 136, 0, 0.5)',
+                          color: '#ff8800',
+                          cursor: isLoading ? 'wait' : 'pointer',
+                          opacity: isLoading ? 0.7 : 1
+                        }}
+                      >
+                        ⏸️ Suspend
+                      </button>
+                    )}
+
+                    <button
+                      onClick={handleCancel}
+                      disabled={isLoading}
+                      style={{
+                        padding: '12px 24px',
+                        borderRadius: '10px',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        background: 'rgba(255, 68, 68, 0.1)',
+                        border: '1px solid rgba(255, 68, 68, 0.5)',
+                        color: '#ff4444',
+                        cursor: isLoading ? 'wait' : 'pointer',
+                        opacity: isLoading ? 0.7 : 1
+                      }}
+                    >
+                      ❌ Cancel Mandate
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Payee Actions - Edit Mandate */}
+              {isPayee && mandate.status === MandateStatus.PENDING && (
+                <div className="glass-card" style={{
+                  padding: '24px',
+                  borderRadius: '16px',
+                  marginBottom: '24px',
+                  border: '1px solid rgba(0, 255, 136, 0.3)'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: '600' }}>✏️ Edit Mandate (Pending)</h3>
+                    {!isEditing && (
+                      <button
+                        onClick={() => setIsEditing(true)}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: '500',
+                          background: 'rgba(6, 182, 212, 0.1)',
+                          border: '1px solid rgba(6, 182, 212, 0.3)',
+                          color: '#00d4ff',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                  <p style={{ fontSize: '13px', color: '#9ca3af', marginBottom: '16px' }}>
+                    Since this mandate is still pending approval, you can modify it before the payer authorizes it.
+                  </p>
+
+                  {isEditing && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
+                            Collection Amount ({mandate.baseCurrency})
+                          </label>
+                          <input
+                            type="number"
+                            value={editForm.collectionAmount}
+                            onChange={(e) => setEditForm({ ...editForm, collectionAmount: e.target.value })}
+                            style={{
+                              width: '100%',
+                              padding: '10px 14px',
+                              borderRadius: '8px',
+                              fontSize: '14px',
+                              background: 'rgba(10, 14, 26, 0.8)',
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              color: 'white'
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
+                            Maximum Amount ({mandate.baseCurrency})
+                          </label>
+                          <input
+                            type="number"
+                            value={editForm.maxAmount}
+                            onChange={(e) => setEditForm({ ...editForm, maxAmount: e.target.value })}
+                            style={{
+                              width: '100%',
+                              padding: '10px 14px',
+                              borderRadius: '8px',
+                              fontSize: '14px',
+                              background: 'rgba(10, 14, 26, 0.8)',
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              color: 'white'
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <button
+                          onClick={handleSaveChanges}
+                          disabled={isSaving}
+                          className="btn-primary"
+                          style={{
+                            padding: '12px 24px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            border: 'none',
+                            cursor: isSaving ? 'wait' : 'pointer',
+                            opacity: isSaving ? 0.7 : 1,
+                            color: 'white'
+                          }}
+                        >
+                          {isSaving ? 'Saving...' : 'Save Changes'}
+                        </button>
+                        <button
+                          onClick={() => setIsEditing(false)}
+                          style={{
+                            padding: '12px 24px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            fontWeight: '500',
+                            background: 'rgba(255, 255, 255, 0.05)',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            color: '#9ca3af',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Cancel
+                        </button>
                       </div>
                     </div>
                   )}
                 </div>
-              </div>
+              )}
 
-              {/* Schedule */}
-              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6">
-                <h3 className="text-lg font-semibold mb-4">Schedule</h3>
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Start Date</div>
-                    <div>{new Date(Number(mandate.startDate) * 1000).toLocaleDateString()}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">End Date</div>
-                    <div>
-                      {mandate.endDate > BigInt(0)
-                        ? new Date(Number(mandate.endDate) * 1000).toLocaleDateString()
-                        : 'Indefinite'
-                      }
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Frequency</div>
-                    <div>
-                      {mandate.frequency === BigInt(0)
-                        ? 'One-time'
-                        : `Every ${Number(mandate.frequency)} seconds`
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Metadata */}
-              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6">
-                <h3 className="text-lg font-semibold mb-4">Metadata</h3>
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-sm text-gray-400 mb-1">Created</div>
-                    <div>{new Date(Number(mandate.createdAt) * 1000).toLocaleString()}</div>
-                  </div>
-                  {mandate.activatedAt > BigInt(0) && (
-                    <div>
-                      <div className="text-sm text-gray-400 mb-1">Activated</div>
-                      <div>{new Date(Number(mandate.activatedAt) * 1000).toLocaleString()}</div>
-                    </div>
-                  )}
-                  {mandate.mac && (
-                    <div>
-                      <div className="text-sm text-gray-400 mb-1">MAC</div>
-                      <div className="font-mono text-sm">{mandate.mac}</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            {isPayer && mandate.status !== MandateStatus.CANCELLED && (
-              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 mb-6">
-                <h3 className="text-lg font-semibold mb-4">Actions</h3>
-                <div className="flex flex-wrap gap-3">
-                  {mandate.status === MandateStatus.PENDING && (
-                    <button
-                      onClick={handleActivate}
-                      disabled={isLoading}
-                      className="px-6 py-2 bg-green-600 rounded-lg font-semibold hover:bg-green-700 transition-all disabled:opacity-50"
-                    >
-                      Activate Mandate
-                    </button>
-                  )}
-
-                  {mandate.status === MandateStatus.ACTIVE && (
-                    <button
-                      onClick={handleSuspend}
-                      disabled={isLoading}
-                      className="px-6 py-2 bg-orange-600 rounded-lg font-semibold hover:bg-orange-700 transition-all disabled:opacity-50"
-                    >
-                      Suspend
-                    </button>
-                  )}
-
+              {/* Notice for Active mandates - amendment requires re-authorization */}
+              {isPayee && mandate.status === MandateStatus.ACTIVE && (
+                <div className="glass-card" style={{
+                  padding: '24px',
+                  borderRadius: '16px',
+                  marginBottom: '24px',
+                  border: '1px solid rgba(255, 170, 0, 0.3)',
+                  background: 'rgba(255, 170, 0, 0.05)'
+                }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '8px', color: '#ffaa00' }}>
+                    ⚠️ Amendment Notice
+                  </h3>
+                  <p style={{ fontSize: '13px', color: '#9ca3af', lineHeight: '1.6' }}>
+                    This mandate is already active. Any amendments will require the payer to re-authorize the mandate.
+                    The payer will be notified via email when you submit changes.
+                  </p>
                   <button
-                    onClick={handleCancel}
-                    disabled={isLoading}
-                    className="px-6 py-2 bg-red-600 rounded-lg font-semibold hover:bg-red-700 transition-all disabled:opacity-50"
+                    onClick={() => setStatus('⚠️ Amendment feature for active mandates coming soon.')}
+                    style={{
+                      marginTop: '16px',
+                      padding: '12px 24px',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      background: 'rgba(255, 170, 0, 0.1)',
+                      border: '1px solid rgba(255, 170, 0, 0.4)',
+                      color: '#ffaa00',
+                      cursor: 'pointer'
+                    }}
                   >
-                    Cancel Mandate
+                    Request Amendment
                   </button>
                 </div>
+              )}
+
+              {/* Navigation */}
+              <div style={{ marginTop: '32px', textAlign: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                  <Link href="/mandates" style={{
+                    color: '#06b6d4',
+                    textDecoration: 'none',
+                    fontSize: '14px',
+                    fontWeight: '500'
+                  }}>
+                    ← Back to Mandates
+                  </Link>
+                  {isRegisteredPayee && (
+                    <Link href="/payee/dashboard" style={{
+                      color: '#06b6d4',
+                      textDecoration: 'none',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}>
+                      Business Dashboard
+                    </Link>
+                  )}
+                  {isRegisteredPayer && (
+                    <Link href="/payer/dashboard" style={{
+                      color: '#06b6d4',
+                      textDecoration: 'none',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}>
+                      Payer Dashboard
+                    </Link>
+                  )}
+                </div>
               </div>
-            )}
-
-          </>
-        ) : null}
-
-        {/* Status Message */}
-        {status && !showNetworkError && (
-          <div className="mt-6 p-4 bg-gray-800/50 border border-gray-700 rounded-lg">
-            <p className="text-center text-sm text-gray-300">{status}</p>
-          </div>
-        )}
-
-        {/* Navigation */}
-        <div className="mt-8 text-center space-x-4">
-          <Link href="/mandates" className="text-purple-400 hover:text-purple-300 transition-colors">
-            ← Back to Mandates
-          </Link>
-          {isRegisteredPayee && (
-            <>
-              <span className="text-gray-600">|</span>
-              <Link href="/payee/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
-                Business Dashboard
-              </Link>
             </>
-          )}
-          {isRegisteredPayer && (
-            <>
-              <span className="text-gray-600">|</span>
-              <Link href="/payer/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
-                Payer Dashboard
+          ) : (
+            <div className="glass-card" style={{ padding: '48px', borderRadius: '16px', textAlign: 'center' }}>
+              <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>Mandate Not Found</h3>
+              <p style={{ color: '#9ca3af', marginBottom: '24px' }}>
+                The mandate you're looking for doesn't exist or couldn't be loaded.
+              </p>
+              <Link href="/mandates" className="btn-primary" style={{
+                display: 'inline-block',
+                padding: '12px 24px',
+                borderRadius: '10px',
+                fontSize: '14px',
+                fontWeight: '600',
+                textDecoration: 'none',
+                color: 'white'
+              }}>
+                Back to Mandates
               </Link>
-            </>
+            </div>
           )}
-          <span className="text-gray-600">|</span>
-          <Link href="/" className="text-purple-400 hover:text-purple-300 transition-colors">
-            Home
-          </Link>
-        </div>
-      </main>
+        </main>
+      </div>
+
+      {/* Wallet Selector Modal */}
+      <WalletSelectorModal
+        isOpen={showWalletSelector}
+        onClose={() => setShowWalletSelector(false)}
+        onSelectWallet={connectSpecific}
+      />
     </div>
   );
 }
