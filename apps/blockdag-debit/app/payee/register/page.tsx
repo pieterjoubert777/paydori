@@ -624,21 +624,39 @@ export default function RegisterPayee() {
                   <p style={{ color: 'rgba(232, 228, 217, 0.7)', marginBottom: '24px', fontSize: '14px' }}>
                     Connect your Web3 wallet to begin business registration
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleConnect}
-                    className="btn-primary"
-                    style={{
-                      padding: '12px 32px',
-                      borderRadius: '12px',
-                      fontWeight: '600',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'white'
-                    }}
-                  >
-                    Connect Wallet
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={handleConnect}
+                      className="btn-primary"
+                      style={{
+                        padding: '12px 32px',
+                        borderRadius: '12px',
+                        fontWeight: '600',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: '#1a2634'
+                      }}
+                    >
+                      Connect Wallet
+                    </button>
+                    <Link
+                      href="/"
+                      style={{
+                        color: 'rgba(232, 228, 217, 0.7)',
+                        fontSize: '14px',
+                        textDecoration: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        transition: 'color 0.2s'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.color = '#e8e4d9'}
+                      onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(232, 228, 217, 0.7)'}
+                    >
+                      ← Back to Home
+                    </Link>
+                  </div>
                 </div>
               )}
 
