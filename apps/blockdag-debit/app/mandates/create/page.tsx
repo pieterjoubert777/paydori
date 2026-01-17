@@ -11,7 +11,7 @@ import {
   isVerifiedPayee,
   getPayeeDetails,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandateID } from '@/lib/id-system';
+import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandate } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
@@ -54,7 +54,8 @@ const SUPPORTED_CURRENCIES = [
 const BASE_CURRENCIES = ['USD', 'EUR', 'GBP'];
 
 export default function CreateMandate() {
-  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError, isInitializing } = useWallet();
+  const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
@@ -66,15 +67,61 @@ export default function CreateMandate() {
   const [allowedCurrencies, setAllowedCurrencies] = useState<string[]>([]);
   const [collectionAmount, setCollectionAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  // Helper function to format date in local timezone as YYYY-MM-DD
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Calculate minimum valid start date
+  // Contract validates: startDate (midnight local) > block.timestamp (current UTC)
+  const calculateMinStartDate = (): Date => {
+    const now = new Date();
+
+    // Get current UTC time in milliseconds
+    const nowUtc = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      now.getUTCHours(),
+      now.getUTCMinutes(),
+      now.getUTCSeconds()
+    );
+
+    // Get today midnight local time in UTC milliseconds
+    const todayMidnightLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    const todayMidnightUtc = todayMidnightLocal.getTime();
+
+    // If today's midnight (local) is still in the future (UTC), we can use today
+    if (todayMidnightUtc > nowUtc) {
+      return todayMidnightLocal;
+    }
+
+    // Otherwise, use tomorrow
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 0, 0, 0);
+  };
+
+  const [minStartDate, setMinStartDate] = useState<string>('');
+  const safeStartDate = calculateMinStartDate();
+  const startDateStr = formatDateLocal(safeStartDate);
+  const [startDate, setStartDate] = useState(startDateStr);
+
+  // Default to one year from start date in LOCAL timezone
+  const oneYearFromStart = new Date(safeStartDate);
+  oneYearFromStart.setFullYear(oneYearFromStart.getFullYear() + 1);
+  const endDateStr = formatDateLocal(oneYearFromStart);
+  const [endDate, setEndDate] = useState(endDateStr);
 
   // Recurring schedule fields
   const [paymentDay, setPaymentDay] = useState('1');
   const [periodUnit, setPeriodUnit] = useState('1');
   const [periodType, setPeriodType] = useState<PeriodType>(PeriodType.MONTH);
   const [dayOfWeek, setDayOfWeek] = useState('1'); // 0=Sunday, 1=Monday, etc.
-  const [firstCollectionDate, setFirstCollectionDate] = useState('');
+  const [firstCollectionDate, setFirstCollectionDate] = useState(startDateStr); // Default to same as start date
 
   // Optional fields
   const [mandateReference, setMandateReference] = useState('');
@@ -96,29 +143,28 @@ export default function CreateMandate() {
   const [createdMandateAddress, setCreatedMandateAddress] = useState<string | null>(null);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     // Generate unique mandate reference
     const ref = `MNDT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
     setMandateReference(ref);
 
-    // Set default start date to tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setStartDate(tomorrow.toISOString().split('T')[0]);
-    setFirstCollectionDate(tomorrow.toISOString().split('T')[0]);
-
-    // Set default end date to 1 year from now
-    const nextYear = new Date();
-    nextYear.setFullYear(nextYear.getFullYear() + 1);
-    setEndDate(nextYear.toISOString().split('T')[0]);
+    // Set minimum start date (for form validation)
+    setMinStartDate(startDateStr);
   }, []);
 
   useEffect(() => {
-    if (address && provider) {
-      checkPayeeStatus();
-      // Fetch payee ID (the logged-in business)
-      const payee = getPayeeByAddress(address);
-      setPayeeId(payee?.payeeId || null);
-    }
+    const loadPayeeId = async () => {
+      if (address && provider) {
+        checkPayeeStatus();
+        // Fetch payee ID (the logged-in business)
+        const payee = await getPayeeByAddress(address);
+        setPayeeId(payee?.payee_id || null);
+      }
+    };
+    loadPayeeId();
   }, [address, provider]);
 
   // Filter currencies based on payee's accepted currencies
@@ -141,47 +187,51 @@ export default function CreateMandate() {
 
   // Fetch payer ID when payer input changes (handles both PAY-ID and wallet address)
   useEffect(() => {
-    if (!payer) {
+    const lookupPayer = async () => {
+      if (!payer) {
+        setPayerId(null);
+        setResolvedPayerAddress('');
+        setPayerLookupError('');
+        return;
+      }
+
+      // Check if PAY-ID format (PAY-XXXXXX)
+      if (payer.match(/^PAY-\d{6}$/i)) {
+        const payerData = await getPayerById(payer.toUpperCase());
+        if (payerData) {
+          setPayerId(payer.toUpperCase());
+          setResolvedPayerAddress(payerData.address);
+          setPayerLookupError('');
+        } else {
+          setPayerId(null);
+          setResolvedPayerAddress('');
+          setPayerLookupError('⚠️ Payer ID not found. Please check the ID and try again.');
+        }
+        return;
+      }
+
+      // Check if wallet address format
+      if (payer.match(/^0x[a-fA-F0-9]{40}$/)) {
+        setResolvedPayerAddress(payer);
+        // Look up payer ID
+        const payerData = await getPayerByAddress(payer);
+        if (payerData) {
+          setPayerId(payerData.payer_id);
+          setPayerLookupError('');
+        } else {
+          setPayerId(null);
+          setPayerLookupError('⚠️ Customer not registered yet. They can still use this mandate after registering.');
+        }
+        return;
+      }
+
+      // Invalid format - partial entry or typo
       setPayerId(null);
       setResolvedPayerAddress('');
       setPayerLookupError('');
-      return;
-    }
+    };
 
-    // Check if PAY-ID format (PAY-XXXXXX)
-    if (payer.match(/^PAY-\d{6}$/i)) {
-      const payerData = getPayerById(payer.toUpperCase());
-      if (payerData) {
-        setPayerId(payer.toUpperCase());
-        setResolvedPayerAddress(payerData.address);
-        setPayerLookupError('');
-      } else {
-        setPayerId(null);
-        setResolvedPayerAddress('');
-        setPayerLookupError('⚠️ Payer ID not found. Please check the ID and try again.');
-      }
-      return;
-    }
-
-    // Check if wallet address format
-    if (payer.match(/^0x[a-fA-F0-9]{40}$/)) {
-      setResolvedPayerAddress(payer);
-      // Look up payer ID
-      const payerData = getPayerByAddress(payer);
-      if (payerData) {
-        setPayerId(payerData.payerId);
-        setPayerLookupError('');
-      } else {
-        setPayerId(null);
-        setPayerLookupError('⚠️ Customer not registered yet. They can still use this mandate after registering.');
-      }
-      return;
-    }
-
-    // Invalid format - partial entry or typo
-    setPayerId(null);
-    setResolvedPayerAddress('');
-    setPayerLookupError('');
+    lookupPayer();
   }, [payer]);
 
   useEffect(() => {
@@ -244,6 +294,12 @@ export default function CreateMandate() {
     );
   };
 
+  // Helper function to parse date string as midnight in LOCAL timezone
+  const parseDateLocal = (dateString: string): Date => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day, 0, 0, 0, 0);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -285,7 +341,7 @@ export default function CreateMandate() {
         effectivePaymentDay = parseInt(dayOfWeek);
       } else if (periodType === PeriodType.DAY || periodType === PeriodType.YEAR) {
         // Daily or Yearly: use first collection date
-        effectiveFirstPaymentDate = new Date(firstCollectionDate);
+        effectiveFirstPaymentDate = parseDateLocal(firstCollectionDate);
         effectivePaymentDay = effectiveFirstPaymentDate.getDate(); // Use day for compatibility
       }
 
@@ -297,8 +353,8 @@ export default function CreateMandate() {
         allowedCurrencies: allowedCurrencies,
         collectionAmount: collectionAmount,
         maxAmount: maxAmount || collectionAmount, // Use collection amount as max if not specified
-        startDate: new Date(startDate),
-        endDate: endDate ? new Date(endDate) : null,
+        startDate: parseDateLocal(startDate),
+        endDate: endDate ? parseDateLocal(endDate) : null,
         paymentDay: effectivePaymentDay,
         periodUnit: parseInt(periodUnit),
         periodType: periodType,
@@ -313,18 +369,18 @@ export default function CreateMandate() {
 
       const { receipt, mandateAddress } = await createMandate(signer, mandateData);
 
-      // Register mandate with ID system
+      // Register mandate in database
       if (mandateAddress) {
         try {
-          registerMandateID({
+          await registerMandate({
             mandateAddress,
             mandateReference,
             payerAddress: resolvedPayerAddress,
             payeeAddress: address,
           });
-          console.log('✅ Mandate registered in ID system');
+          console.log('✅ Mandate registered in database');
         } catch (err) {
-          console.error('Failed to register mandate in ID system:', err);
+          console.error('Failed to register mandate in database:', err);
           // Non-critical error, continue
         }
       }
@@ -350,6 +406,18 @@ export default function CreateMandate() {
       setIsLoading(false);
     }
   };
+
+  // Show loading while initializing
+  if (!mounted || isInitializing) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+          <p style={{ color: '#9ca3af' }}>Connecting wallet...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Wallet not connected
   if (!address) {
@@ -1097,12 +1165,13 @@ export default function CreateMandate() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                  Start Date *
+                  Start Date * <span style={{ fontSize: '11px', color: '#6b7280' }}>(Blockchain uses UTC)</span>
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
+                  min={minStartDate}
                   className="input-field"
                   style={{
                     width: '100%',
@@ -1114,6 +1183,11 @@ export default function CreateMandate() {
                   }}
                   required
                 />
+                {minStartDate && (
+                  <div style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>
+                    Minimum date: {minStartDate}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1255,12 +1329,13 @@ export default function CreateMandate() {
             {(periodType === PeriodType.DAY || periodType === PeriodType.YEAR) && (
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#9ca3af', marginBottom: '8px' }}>
-                  First Collection Date *
+                  First Collection Date * <span style={{ fontSize: '11px', color: '#6b7280' }}>(Blockchain uses UTC)</span>
                 </label>
                 <input
                   type="date"
                   value={firstCollectionDate}
                   onChange={(e) => setFirstCollectionDate(e.target.value)}
+                  min={minStartDate}
                   className="input-field"
                   style={{
                     width: '100%',
@@ -1332,6 +1407,18 @@ export default function CreateMandate() {
             )}
           </div>
         </form>
+
+        {/* Bottom Navigation */}
+        <div style={{ marginTop: '48px', textAlign: 'center' }}>
+          <Link href="/payee/dashboard" style={{
+            color: '#06b6d4',
+            textDecoration: 'none',
+            fontSize: '14px',
+            fontWeight: '500'
+          }}>
+            ← Back to Dashboard
+          </Link>
+        </div>
       </main>
 
       {/* Wallet Selector Modal */}

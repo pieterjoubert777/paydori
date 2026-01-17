@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
-import { getPayerByAddress, getPayeeByAddress } from '@/lib/id-system';
+import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 
 export default function Home() {
   const { address, error, connect, connectSpecific, disconnect, connectedWalletType, showWalletSelector, setShowWalletSelector, switchNetwork, provider } = useWallet();
@@ -20,33 +20,42 @@ export default function Home() {
   const [payerId, setPayerId] = useState<string | null>(null);
   const [payeeId, setPayeeId] = useState<string | null>(null);
 
+  // Debug: Monitor showWalletSelector changes
+  useEffect(() => {
+    console.log('[Landing Page] showWalletSelector changed to:', showWalletSelector);
+  }, [showWalletSelector]);
+
   // Check registration status when wallet connects
   useEffect(() => {
-    if (address) {
-      const payerData = getPayerByAddress(address);
-      const payeeData = getPayeeByAddress(address);
+    const checkRegistration = async () => {
+      if (address) {
+        const payerData = await getPayerByAddress(address);
+        const payeeData = await getPayeeByAddress(address);
 
-      if (payerData) {
-        setIsRegisteredPayer(true);
-        setPayerId(payerData.payerId);
+        if (payerData) {
+          setIsRegisteredPayer(true);
+          setPayerId(payerData.payer_id);
+        } else {
+          setIsRegisteredPayer(false);
+          setPayerId(null);
+        }
+
+        if (payeeData) {
+          setIsRegisteredPayee(true);
+          setPayeeId(payeeData.payee_id);
+        } else {
+          setIsRegisteredPayee(false);
+          setPayeeId(null);
+        }
       } else {
         setIsRegisteredPayer(false);
-        setPayerId(null);
-      }
-
-      if (payeeData) {
-        setIsRegisteredPayee(true);
-        setPayeeId(payeeData.payeeId);
-      } else {
         setIsRegisteredPayee(false);
+        setPayerId(null);
         setPayeeId(null);
       }
-    } else {
-      setIsRegisteredPayer(false);
-      setIsRegisteredPayee(false);
-      setPayerId(null);
-      setPayeeId(null);
-    }
+    };
+
+    checkRegistration();
   }, [address]);
 
   // Close dropdown when clicking outside
@@ -68,7 +77,10 @@ export default function Home() {
 
   const handleConnect = () => {
     // This now shows the wallet selector modal
+    console.log('[Landing Page] Connect button clicked');
+    console.log('[Landing Page] showWalletSelector before connect():', showWalletSelector);
     connect();
+    console.log('[Landing Page] connect() called');
   };
 
   const handleSwitchNetwork = async () => {

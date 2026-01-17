@@ -24,7 +24,7 @@ import {
   updatePayerEmail,
   updatePayerPhone,
 } from '@/lib/web3-directdebit';
-import { getPayerByAddress, getPayeeByAddress, removePayer } from '@/lib/id-system';
+import { getPayerByAddress, getPayeeByAddress, softDeletePayer } from '@/lib/database';
 import { Contract } from 'ethers';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 import CurrencyManager from '@/components/CurrencyManager';
@@ -32,9 +32,15 @@ import MandateApprovalModal from '@/components/MandateApprovalModal';
 
 export default function PayerDashboard() {
   const router = useRouter();
-  const { address, provider, connect, connectSpecific, showWalletSelector, setShowWalletSelector, disconnect, connectedWalletType } = useWallet();
+  const { address, provider, connect, connectSpecific, showWalletSelector, setShowWalletSelector, disconnect, connectedWalletType, isInitializing } = useWallet();
+  const [mounted, setMounted] = useState(false);
   const [signer, setSigner] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Prevent hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [status, setStatus] = useState('');
   const [payerDetails, setPayerDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
@@ -107,10 +113,10 @@ export default function PayerDashboard() {
       const verified = await isVerifiedPayer(provider, address);
       setIsVerified(verified);
 
-      // Load ID system data
-      const payerIdData = getPayerByAddress(address);
+      // Load database data
+      const payerIdData = await getPayerByAddress(address);
       if (payerIdData) {
-        setPayerId(payerIdData.payerId);
+        setPayerId(payerIdData.payer_id);
       }
 
       setIsLoading(false);
@@ -269,14 +275,40 @@ export default function PayerDashboard() {
     return new Date(Number(timestamp) * 1000).toLocaleDateString();
   };
 
-  // Helper to get payee display info
+  // State to cache payee info
+  const [payeeInfoCache, setPayeeInfoCache] = useState<Record<string, { id: string | null; shortAddress: string }>>({});
+
+  // Helper to get payee display info from cache
   const getPayeeInfo = (payeeAddress: string): { id: string | null; shortAddress: string } => {
-    const payee = getPayeeByAddress(payeeAddress);
+    if (payeeInfoCache[payeeAddress.toLowerCase()]) {
+      return payeeInfoCache[payeeAddress.toLowerCase()];
+    }
     return {
-      id: payee?.payeeId || null,
+      id: null,
       shortAddress: `${payeeAddress.slice(0, 6)}...${payeeAddress.slice(-4)}`
     };
   };
+
+  // Load payee info for all mandates
+  useEffect(() => {
+    const loadPayeeInfos = async () => {
+      const uniquePayeeAddresses = [...new Set(allMandates.map(m => m.payee.toLowerCase()))];
+      const cache: Record<string, { id: string | null; shortAddress: string }> = {};
+
+      for (const addr of uniquePayeeAddresses) {
+        const payee = await getPayeeByAddress(addr);
+        cache[addr] = {
+          id: payee?.payee_id || null,
+          shortAddress: `${addr.slice(0, 6)}...${addr.slice(-4)}`
+        };
+      }
+      setPayeeInfoCache(cache);
+    };
+
+    if (allMandates.length > 0) {
+      loadPayeeInfos();
+    }
+  }, [allMandates]);
 
   // Filter mandates by status
   const pendingMandates = allMandates.filter(m => m.status === MandateStatus.PENDING);
@@ -324,10 +356,10 @@ export default function PayerDashboard() {
     setRedirectMessage('Deleting profile data...');
 
     try {
-      // Remove from local ID system (GDPR - delete personal data)
+      // Soft delete from database (GDPR compliant - marks as deleted, retains for compliance period)
       // Note: On-chain data cannot be deleted due to blockchain immutability,
-      // but we remove all locally stored personal information
-      removePayer(address);
+      // but personal information is marked for deletion after retention period
+      await softDeletePayer(address, 'User requested account deactivation');
 
       // Clear any other local storage related to this address
       localStorage.removeItem(`payer_currency_order_${address.toLowerCase()}`);
@@ -388,12 +420,12 @@ export default function PayerDashboard() {
     return parseFloat(ethers.formatUnits(amount, decimals)).toFixed(2);
   };
 
-  if (isLoading) {
+  if (!mounted || isInitializing || isLoading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>Loading dashboard...</p>
+          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
         </div>
       </div>
     );

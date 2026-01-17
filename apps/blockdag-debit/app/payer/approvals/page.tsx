@@ -17,7 +17,7 @@ import {
   formatPeriodType,
   isVerifiedPayer,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress, getPayerByAddress } from '@/lib/id-system';
+import { getPayeeByAddress, getPayerByAddress } from '@/lib/database';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
@@ -25,10 +25,16 @@ type MandateWithAddress = MandateDetails & { address: string };
 
 export default function PayerApprovalsPage() {
   const router = useRouter();
-  const { address, provider, connect, connectSpecific, showWalletSelector, setShowWalletSelector, disconnect } = useWallet();
+  const { address, provider, connect, connectSpecific, showWalletSelector, setShowWalletSelector, disconnect, isInitializing } = useWallet();
+  const [mounted, setMounted] = useState(false);
   const [signer, setSigner] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
+
+  // Prevent hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Mandate states
   const [allMandates, setAllMandates] = useState<MandateWithAddress[]>([]);
@@ -47,15 +53,21 @@ export default function PayerApprovalsPage() {
   // Payer ID
   const [payerId, setPayerId] = useState<string | null>(null);
 
+  // Cache for payee info
+  const [payeeInfoCache, setPayeeInfoCache] = useState<Record<string, string | null>>({});
+
   useEffect(() => {
-    if (address && provider) {
-      checkPayerStatus();
-      provider.getSigner().then(setSigner);
-      const payer = getPayerByAddress(address);
-      setPayerId(payer?.payerId || null);
-    } else {
-      setIsLoading(false);
-    }
+    const initPage = async () => {
+      if (address && provider) {
+        checkPayerStatus();
+        provider.getSigner().then(setSigner);
+        const payer = await getPayerByAddress(address);
+        setPayerId(payer?.payer_id || null);
+      } else {
+        setIsLoading(false);
+      }
+    };
+    initPage();
   }, [address, provider]);
 
   const checkPayerStatus = async () => {
@@ -241,10 +253,27 @@ export default function PayerApprovalsPage() {
     return new Date(Number(timestamp) * 1000).toLocaleDateString();
   };
 
+  // Load payee info for all mandates
+  useEffect(() => {
+    const loadPayeeInfos = async () => {
+      const uniquePayeeAddresses = [...new Set(allMandates.map(m => m.payee.toLowerCase()))];
+      const cache: Record<string, string | null> = {};
+
+      for (const addr of uniquePayeeAddresses) {
+        const payee = await getPayeeByAddress(addr);
+        cache[addr] = payee?.payee_id || null;
+      }
+      setPayeeInfoCache(cache);
+    };
+
+    if (allMandates.length > 0) {
+      loadPayeeInfos();
+    }
+  }, [allMandates]);
+
   const getPayeeInfo = (payeeAddress: string) => {
-    const payee = getPayeeByAddress(payeeAddress);
     return {
-      id: payee?.payeeId || null,
+      id: payeeInfoCache[payeeAddress.toLowerCase()] || null,
       shortAddress: `${payeeAddress.slice(0, 6)}...${payeeAddress.slice(-4)}`,
     };
   };
@@ -286,12 +315,12 @@ export default function PayerApprovalsPage() {
     all: allMandates.filter((m) => m.status !== MandateStatus.CANCELLED).length,
   };
 
-  if (isLoading) {
+  if (!mounted || isInitializing || isLoading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
-          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>...</div>
-          <p style={{ color: '#9ca3af' }}>Loading...</p>
+          <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading...'}</p>
         </div>
       </div>
     );
@@ -497,6 +526,17 @@ export default function PayerApprovalsPage() {
 
         {/* Main Content */}
         <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
+          {/* Top Navigation */}
+          <div style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '14px' }}>
+            <Link href="/payer/dashboard" style={{
+              color: '#06b6d4',
+              textDecoration: 'none',
+              fontWeight: '500'
+            }}>
+              ← Back to Dashboard
+            </Link>
+          </div>
+
           {/* Error/Success Messages */}
           {error && (
             <div

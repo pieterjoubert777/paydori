@@ -4,9 +4,9 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { parseUnits } from 'ethers';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
-import { registerPayer, isRegisteredPayer, getPayerDetails, updatePayerEmail, updatePayerPhone, updatePreferredCurrencies } from '@/lib/web3-directdebit';
+import { registerPayer as registerPayerOnChain, isRegisteredPayer, getPayerDetails, updatePayerEmail, updatePayerPhone, updatePreferredCurrencies } from '@/lib/web3-directdebit';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
-import { registerPayerID, getPayerByAddress } from '@/lib/id-system';
+import { registerPayer as registerPayerInDb, getPayerByAddress, logConsent } from '@/lib/database';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
 // Note: wETH is displayed as "ETH" for user simplicity (it's wrapped ETH under the hood)
@@ -125,10 +125,10 @@ export default function RegisterPayer() {
             setIsExistingUser(true);
             setExistingDetails(details);
 
-            // Check if we have a local PAY-ID
-            const existingPayer = getPayerByAddress(address);
+            // Check if we have a PAY-ID in database
+            const existingPayer = await getPayerByAddress(address);
             if (existingPayer) {
-              setGeneratedPayerId(existingPayer.payerId);
+              setGeneratedPayerId(existingPayer.payer_id);
             }
 
             setStatus('ℹ️ You are already registered. Update your details below and click "Update Profile".');
@@ -233,22 +233,31 @@ export default function RegisterPayer() {
         // SYNC existing profile (blockchain updates require admin, so we only sync locally)
         setStatus('⏳ Syncing your profile...');
 
-        // Register in local ID system (creates new PAY-ID if not exists)
-        const payerID = registerPayerID({
+        // Register in database (creates new PAY-ID if not exists)
+        const payerRecord = await registerPayerInDb({
           address: address,
-          name: name.trim(), // Name from blockchain
+          name: name.trim(),
           email: email.trim(),
         });
 
-        // Save currency priority order to localStorage
+        // Log consent for terms and privacy
+        await logConsent({
+          userAddress: address,
+          userType: 'payer',
+          consentType: 'terms_of_service',
+          consentVersion: '1.0',
+          consentGiven: true,
+        });
+
+        // Save currency priority order to localStorage (can migrate later)
         localStorage.setItem(
           `payer_currency_order_${address.toLowerCase()}`,
           JSON.stringify(preferredCurrencies)
         );
 
-        setGeneratedPayerId(payerID.payerId);
+        setGeneratedPayerId(payerRecord.payer_id);
         setRegistrationSuccess(true);
-        setStatus(`✅ Profile synced! Your Payer ID: ${payerID.payerId}`);
+        setStatus(`✅ Profile synced! Your Payer ID: ${payerRecord.payer_id}`);
       } else {
         // NEW registration
         setStatus('⏳ Submitting registration to blockchain...');
@@ -256,7 +265,7 @@ export default function RegisterPayer() {
         // Set a high default limit - actual limits are enforced at mandate level
         const maxLimit = parseUnits('1000000', 8); // $1M default cap
 
-        await registerPayer(signer, {
+        await registerPayerOnChain(signer, {
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim(),
@@ -264,11 +273,20 @@ export default function RegisterPayer() {
           maxSpendingLimit: maxLimit,
         });
 
-        // Register in ID system
-        const payerID = registerPayerID({
+        // Register in database
+        const payerRecord = await registerPayerInDb({
           address: address,
           name: name.trim(),
           email: email.trim(),
+        });
+
+        // Log consent for terms and privacy
+        await logConsent({
+          userAddress: address,
+          userType: 'payer',
+          consentType: 'terms_of_service',
+          consentVersion: '1.0',
+          consentGiven: true,
         });
 
         // Save currency priority order to localStorage
@@ -277,8 +295,8 @@ export default function RegisterPayer() {
           JSON.stringify(preferredCurrencies)
         );
 
-        setGeneratedPayerId(payerID.payerId);
-        setStatus(`✅ Registration successful! Your Payer ID: ${payerID.payerId}`);
+        setGeneratedPayerId(payerRecord.payer_id);
+        setStatus(`✅ Registration successful! Your Payer ID: ${payerRecord.payer_id}`);
         setRegistrationSuccess(true);
       }
     } catch (err: any) {

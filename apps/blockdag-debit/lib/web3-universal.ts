@@ -251,21 +251,44 @@ export async function connectWalletSpecific(walletType: WalletType) {
     const provider = new BrowserProvider(walletProvider);
     console.log('[web3-universal] BrowserProvider created successfully');
 
+    // Check if wallet is locked by trying to get existing accounts
+    try {
+      const existingAccounts = await walletProvider.request({ method: 'eth_accounts' });
+      console.log('[web3-universal] Existing accounts check:', existingAccounts);
+      if (existingAccounts && existingAccounts.length > 0) {
+        console.log('[web3-universal] ⚠️ Wallet already has connected accounts:', existingAccounts);
+      }
+    } catch (err) {
+      console.log('[web3-universal] Could not check existing accounts (wallet might be locked):', err);
+    }
+
     console.log('[web3-universal] Requesting accounts (this opens wallet popup)...');
 
     // Add timeout for Trust Wallet which sometimes hangs
-    const accountsPromise = provider.send("eth_requestAccounts", []);
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => {
-        const errorMsg = walletType === 'trust'
-          ? 'Trust Wallet did not respond. Please try:\n1. Close and reopen Trust Wallet extension\n2. Click "Connect Wallet" again\n3. If issue persists, refresh the page'
-          : 'Connection timeout - wallet did not respond';
-        reject(new Error(errorMsg));
-      }, 15000) // Increased to 15 seconds for Trust Wallet
+    const accountsPromise = provider.send("eth_requestAccounts", []).then(
+      (result) => {
+        console.log('[web3-universal] eth_requestAccounts resolved:', result);
+        return result;
+      },
+      (error) => {
+        console.error('[web3-universal] eth_requestAccounts rejected:', error);
+        throw error;
+      }
     );
 
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => {
+        console.warn('[web3-universal] Connection timeout - 45 seconds elapsed (this may be normal if wallet connected via another method)');
+        const errorMsg = walletType === 'trust'
+          ? 'Trust Wallet connection timed out. If you are already connected, please ignore this message.'
+          : 'MetaMask connection timed out. If you are already connected, please ignore this message.';
+        reject(new Error(errorMsg));
+      }, 45000) // 45 seconds timeout
+    );
+
+    console.log('[web3-universal] Waiting for user to approve in wallet...');
     const accounts = await Promise.race([accountsPromise, timeoutPromise]);
-    console.log('[web3-universal] Accounts requested successfully:', accounts);
+    console.log('[web3-universal] Accounts received:', accounts);
 
     console.log('[web3-universal] Getting network info...');
     const network = await provider.getNetwork();
@@ -308,6 +331,33 @@ export async function connectWalletSpecific(walletType: WalletType) {
     });
     throw error;
   }
+}
+
+/**
+ * Fast reconnect for already-connected wallets (no user prompt, no timeout)
+ * Use this when eth_accounts already returned accounts
+ */
+export async function reconnectWallet(walletType: WalletType): Promise<{ provider: BrowserProvider; address: string }> {
+  console.log('[web3-universal] Fast reconnecting to', walletType);
+
+  const walletProvider = getWalletProvider(walletType);
+  if (!walletProvider) {
+    throw new Error(`${walletType} wallet not available`);
+  }
+
+  // Create provider - no eth_requestAccounts needed since already connected
+  const provider = new BrowserProvider(walletProvider);
+
+  // Get the already-connected accounts (no prompt)
+  const accounts = await walletProvider.request({ method: 'eth_accounts' });
+  if (!accounts || accounts.length === 0) {
+    throw new Error('No accounts available');
+  }
+
+  const address = accounts[0];
+  console.log('[web3-universal] Fast reconnect successful:', address);
+
+  return { provider, address };
 }
 
 // Legacy function - connects to default provider (backward compatibility)

@@ -4,11 +4,11 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useWallet, NETWORK_NAME } from '@/contexts/WalletContext';
 import {
-  registerPayee,
+  registerPayee as registerPayeeOnChain,
   getPayeeDetails,
   isVerifiedPayee,
 } from '@/lib/web3-directdebit';
-import { registerPayeeID, getPayeeByAddress, getPayeeByBusinessNumber } from '@/lib/id-system';
+import { registerPayee as registerPayeeInDb, getPayeeByAddress, getPayeeByBusinessNumber, logConsent } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
@@ -124,10 +124,10 @@ export default function RegisterPayee() {
           const verified = await isVerifiedPayee(provider, address);
           setIsVerified(verified);
 
-          // Check if we have a local Business ID
-          const existingPayee = getPayeeByAddress(address);
+          // Check if we have a Business ID in database
+          const existingPayee = await getPayeeByAddress(address);
           if (existingPayee) {
-            setGeneratedBusinessId(existingPayee.payeeId);
+            setGeneratedBusinessId(existingPayee.payee_id);
           }
 
           setStatus('ℹ️ You are already registered. Click "Sync Profile" to get your Business ID.');
@@ -194,9 +194,9 @@ export default function RegisterPayee() {
     }
 
     // For existing users, skip business number uniqueness check for their own number
-    const existingBusiness = getPayeeByBusinessNumber(businessNumber.trim());
+    const existingBusiness = await getPayeeByBusinessNumber(businessNumber.trim());
     if (existingBusiness && existingBusiness.address.toLowerCase() !== address.toLowerCase()) {
-      setStatus(`❌ Business number ${businessNumber} is already registered to ${existingBusiness.legalName}`);
+      setStatus(`❌ Business number ${businessNumber} is already registered to ${existingBusiness.legal_name}`);
       return;
     }
 
@@ -210,19 +210,29 @@ export default function RegisterPayee() {
         // Generate creditor scheme ID (format: XX12ZZZ12345678901)
         const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
 
-        // Check if already in ID system
-        let existingPayee = getPayeeByAddress(address);
+        // Check if already in database
+        let existingPayee = await getPayeeByAddress(address);
         if (!existingPayee) {
-          // Register in ID system
-          const payeeID = registerPayeeID({
+          // Register in database
+          const payeeRecord = await registerPayeeInDb({
             address: address,
             legalName: legalName.trim(),
             businessNumber: businessNumber.trim(),
             creditorSchemeId: creditorSchemeId,
           });
-          setGeneratedBusinessId(payeeID.payeeId);
+
+          // Log consent
+          await logConsent({
+            userAddress: address,
+            userType: 'payee',
+            consentType: 'terms_of_service',
+            consentVersion: '1.0',
+            consentGiven: true,
+          });
+
+          setGeneratedBusinessId(payeeRecord.payee_id);
         } else {
-          setGeneratedBusinessId(existingPayee.payeeId);
+          setGeneratedBusinessId(existingPayee.payee_id);
         }
 
         setStatus('✅ Profile synced! Your business ID has been retrieved.');
@@ -233,7 +243,7 @@ export default function RegisterPayee() {
         setStatus('Submitting registration to blockchain...');
 
         const signer = await provider.getSigner();
-        await registerPayee(
+        await registerPayeeOnChain(
           signer,
           legalName.trim(),
           businessNumber.trim(),
@@ -246,15 +256,24 @@ export default function RegisterPayee() {
         // Generate creditor scheme ID (format: XX12ZZZ12345678901)
         const creditorSchemeId = `ZZ00${businessNumber.trim().padStart(14, '0')}`;
 
-        // Register in ID system
-        const payeeID = registerPayeeID({
+        // Register in database
+        const payeeRecord = await registerPayeeInDb({
           address: address,
           legalName: legalName.trim(),
           businessNumber: businessNumber.trim(),
           creditorSchemeId: creditorSchemeId,
         });
 
-        setGeneratedBusinessId(payeeID.payeeId);
+        // Log consent
+        await logConsent({
+          userAddress: address,
+          userType: 'payee',
+          consentType: 'terms_of_service',
+          consentVersion: '1.0',
+          consentGiven: true,
+        });
+
+        setGeneratedBusinessId(payeeRecord.payee_id);
         setStatus('✅ Registration complete! Your business ID has been generated.');
         setRegistrationSuccess(true);
         setIsRegistered(true);

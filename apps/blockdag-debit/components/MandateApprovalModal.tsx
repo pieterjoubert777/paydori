@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import {
   MandateDetails,
@@ -11,7 +11,7 @@ import {
   formatPeriodType,
   DIRECT_DEBIT_CONTRACTS,
 } from '@/lib/web3-directdebit';
-import { getPayeeByAddress } from '@/lib/id-system';
+import { getPayeeByAddress, DbPayee } from '@/lib/database';
 
 interface MandateApprovalModalProps {
   isOpen: boolean;
@@ -40,6 +40,18 @@ export default function MandateApprovalModal({
 }: MandateApprovalModalProps) {
   const [confirmChecked, setConfirmChecked] = useState(false);
   const [showRejectConfirm, setShowRejectConfirm] = useState(false);
+  const [payeeInfo, setPayeeInfo] = useState<DbPayee | null>(null);
+
+  // Load payee info when mandate changes
+  useEffect(() => {
+    const loadPayeeInfo = async () => {
+      if (mandate?.payee) {
+        const info = await getPayeeByAddress(mandate.payee);
+        setPayeeInfo(info);
+      }
+    };
+    loadPayeeInfo();
+  }, [mandate?.payee]);
 
   if (!isOpen || !mandate) return null;
 
@@ -74,8 +86,6 @@ export default function MandateApprovalModal({
     };
     return names[type] || 'Unknown';
   };
-
-  const payeeInfo = getPayeeByAddress(mandate.payee);
 
   const handleApprove = async () => {
     if (!confirmChecked) return;
@@ -200,7 +210,7 @@ export default function MandateApprovalModal({
                   fontSize: '18px',
                 }}
               >
-                {payeeInfo?.payeeId ? payeeInfo.payeeId.charAt(4) : 'B'}
+                {payeeInfo?.payee_id ? payeeInfo?.payee_id.charAt(4) : 'B'}
               </div>
               <div>
                 {payeeInfo && (
@@ -219,7 +229,7 @@ export default function MandateApprovalModal({
                       marginBottom: '4px',
                     }}
                   >
-                    {payeeInfo.payeeId}
+                    {payeeInfo?.payee_id}
                   </div>
                 )}
                 <div style={{ fontSize: '13px', color: '#9ca3af', fontFamily: 'monospace' }}>
@@ -354,7 +364,7 @@ export default function MandateApprovalModal({
                   What approving means
                 </div>
                 <ul style={{ fontSize: '12px', color: '#d4d4d4', margin: 0, paddingLeft: '16px', lineHeight: '1.6' }}>
-                  <li>You authorize {payeeInfo?.payeeId || 'this business'} to debit your wallet</li>
+                  <li>You authorize {payeeInfo?.payee_id || 'this business'} to debit your wallet</li>
                   <li>Payments will be automatically collected on schedule</li>
                   <li>You can suspend or cancel this mandate at any time</li>
                   <li>You must have sufficient token balance for payments</li>

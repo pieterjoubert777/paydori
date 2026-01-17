@@ -21,8 +21,14 @@ import { formatUnits } from 'ethers';
 
 export default function PayeeDashboard() {
   const router = useRouter();
-  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, isInitializing, error: walletError } = useWallet();
+  const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Prevent hydration mismatch - only render after mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [status, setStatus] = useState('');
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
   const [isVerified, setIsVerified] = useState(false);
@@ -155,12 +161,12 @@ export default function PayeeDashboard() {
     );
   };
 
-  if (isLoading) {
+  if (!mounted || isInitializing || isLoading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>Loading dashboard...</p>
+          <p style={{ color: '#9ca3af' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
         </div>
       </div>
     );

@@ -2,13 +2,14 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { BrowserProvider } from 'ethers';
-import { connectWallet, connectWalletSpecific, switchToTargetNetwork, NETWORK_NAME, WalletType, getWalletProvider } from '@/lib/web3-universal';
+import { connectWallet, connectWalletSpecific, reconnectWallet, switchToTargetNetwork, NETWORK_NAME, WalletType, getWalletProvider } from '@/lib/web3-universal';
 
 interface WalletContextType {
   address: string | null;
   provider: BrowserProvider | null;
   connectedWalletType: WalletType | null;
   isConnecting: boolean;
+  isInitializing: boolean;
   error: string | null;
   showWalletSelector: boolean;
   connect: () => void;
@@ -25,6 +26,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
   const [connectedWalletType, setConnectedWalletType] = useState<WalletType | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showWalletSelector, setShowWalletSelector] = useState(false);
 
@@ -36,12 +38,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Auto-reconnect on page load if user was previously connected
   useEffect(() => {
     const autoReconnect = async () => {
-      if (typeof window === 'undefined') return;
+      if (typeof window === 'undefined') {
+        setIsInitializing(false);
+        return;
+      }
 
       // Check if user was previously connected
       const savedWalletType = localStorage.getItem('connectedWalletType') as WalletType | null;
       if (!savedWalletType) {
         console.log('[WalletContext] No saved wallet type, skipping auto-reconnect');
+        setIsInitializing(false);
         return;
       }
 
@@ -50,6 +56,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!supportedTypes.includes(savedWalletType)) {
         console.log('[WalletContext] Unsupported wallet type, clearing:', savedWalletType);
         localStorage.removeItem('connectedWalletType');
+        setIsInitializing(false);
         return;
       }
 
@@ -60,6 +67,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!walletProvider) {
         console.log('[WalletContext] Saved wallet provider not available:', savedWalletType);
         localStorage.removeItem('connectedWalletType');
+        setIsInitializing(false);
         return;
       }
 
@@ -68,13 +76,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const accounts = await walletProvider.request({ method: 'eth_accounts' });
 
         if (accounts && accounts.length > 0) {
-          console.log('[WalletContext] Wallet already connected, auto-reconnecting...');
-          // Silently reconnect without showing modal
-          const { address: addr, provider: prov } = await connectWalletSpecific(savedWalletType);
+          console.log('[WalletContext] Wallet already connected, fast reconnecting...');
+          // Use fast reconnect (no timeout, no user prompt)
+          const { address: addr, provider: prov } = await reconnectWallet(savedWalletType);
           setAddress(addr);
           setProvider(prov);
           setConnectedWalletType(savedWalletType);
-          console.log('[WalletContext] Auto-reconnect successful:', addr);
+          console.log('[WalletContext] Fast reconnect successful:', addr);
         } else {
           console.log('[WalletContext] No accounts available, clearing saved wallet type');
           localStorage.removeItem('connectedWalletType');
@@ -82,6 +90,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         console.log('[WalletContext] Auto-reconnect failed:', err);
         localStorage.removeItem('connectedWalletType');
+      } finally {
+        setIsInitializing(false);
       }
     };
 
@@ -150,6 +160,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } catch (err: any) {
       console.log('[WalletContext] Connection error caught:', err);
 
+      // Handle timeout gracefully - wallet may have connected via another method
+      if (err.message?.includes('timed out') || err.message?.includes('timeout')) {
+        console.log('[WalletContext] Connection timed out, checking if wallet connected anyway...');
+        // Try fast reconnect as fallback
+        try {
+          const { address: addr, provider: prov } = await reconnectWallet(walletType);
+          setAddress(addr);
+          setProvider(prov);
+          setConnectedWalletType(walletType);
+          localStorage.setItem('connectedWalletType', walletType);
+          console.log('[WalletContext] Fallback reconnect successful:', addr);
+          return;
+        } catch {
+          // Truly failed, continue to error handling below
+        }
+      }
+
       // Handle user rejection gracefully (they closed the popup)
       if (err.code === 4001 || err.code === 'ACTION_REJECTED' || err.message?.includes('user rejected') || err.message?.includes('User rejected')) {
         console.log('[WalletContext] User cancelled wallet connection');
@@ -203,6 +230,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         provider,
         connectedWalletType,
         isConnecting,
+        isInitializing,
         error,
         showWalletSelector,
         connect,

@@ -16,7 +16,7 @@ import CurrencyManager from '@/components/CurrencyManager';
 
 export default function PayeeSettings() {
   const router = useRouter();
-  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, error: walletError } = useWallet();
+  const { address, provider, connect, connectSpecific, disconnect, switchNetwork, showWalletSelector, setShowWalletSelector, isInitializing, error: walletError } = useWallet();
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [payeeDetails, setPayeeDetails] = useState<any>(null);
@@ -160,12 +160,12 @@ export default function PayeeSettings() {
     );
   };
 
-  if (isLoading) {
+  if (isLoading || isInitializing) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-          <p style={{ color: '#9ca3af' }}>Loading settings...</p>
+          <p style={{ color: '#9ca3af' }}>{isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
         </div>
       </div>
     );
@@ -762,6 +762,18 @@ export default function PayeeSettings() {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Bottom Navigation */}
+          <div style={{ marginTop: '48px', textAlign: 'center' }}>
+            <Link href="/payee/dashboard" style={{
+              color: '#06b6d4',
+              textDecoration: 'none',
+              fontSize: '14px',
+              fontWeight: '500'
+            }}>
+              ← Back to Dashboard
+            </Link>
           </div>
         </main>
       </div>

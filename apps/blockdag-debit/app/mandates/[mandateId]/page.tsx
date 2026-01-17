@@ -18,21 +18,60 @@ import {
   MandateStatus,
 } from '@/lib/web3-directdebit';
 import { formatUnits } from 'ethers';
+import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 
 export default function MandateDetail() {
   const params = useParams();
   const mandateId = params.mandateId as string;
 
+  const [mounted, setMounted] = useState(false);
   const [address, setAddress] = useState<string | null>(null);
   const [signer, setSigner] = useState<any>(null);
   const [provider, setProvider] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAutoConnecting, setIsAutoConnecting] = useState(true);
   const [status, setStatus] = useState('');
   const [showNetworkError, setShowNetworkError] = useState(false);
 
   const [mandate, setMandate] = useState<any>(null);
   const [isPayer, setIsPayer] = useState(false);
   const [isPayee, setIsPayee] = useState(false);
+  const [isRegisteredPayer, setIsRegisteredPayer] = useState(false);
+  const [isRegisteredPayee, setIsRegisteredPayee] = useState(false);
+
+  // Prevent hydration flash and auto-reconnect
+  useEffect(() => {
+    setMounted(true);
+
+    // Try to auto-reconnect if wallet was previously connected
+    const autoReconnect = async () => {
+      const savedWalletType = localStorage.getItem('connectedWalletType');
+      if (savedWalletType) {
+        try {
+          const { provider, signer, address } = await connectWallet();
+          setProvider(provider);
+          setSigner(signer);
+          setAddress(address);
+          // Load mandate after connecting
+          const details = await getMandateDetails(provider, mandateId);
+          setMandate(details);
+          setIsPayer(details.payer.toLowerCase() === address.toLowerCase());
+          setIsPayee(details.payee.toLowerCase() === address.toLowerCase());
+
+          // Check registration status
+          const payerData = await getPayerByAddress(address);
+          const payeeData = await getPayeeByAddress(address);
+          setIsRegisteredPayer(!!payerData?.payer_id);
+          setIsRegisteredPayee(!!payeeData?.payee_id);
+        } catch (err) {
+          console.log('Auto-reconnect failed:', err);
+        }
+      }
+      setIsAutoConnecting(false);
+    };
+
+    autoReconnect();
+  }, [mandateId]);
 
   const handleConnect = async () => {
     setStatus('');
@@ -83,6 +122,23 @@ export default function MandateDetail() {
 
       setIsPayer(details.payer.toLowerCase() === addr.toLowerCase());
       setIsPayee(details.payee.toLowerCase() === addr.toLowerCase());
+
+      // Check registration status
+      const payerData = await getPayerByAddress(addr);
+      const payeeData = await getPayeeByAddress(addr);
+      const isPayerReg = !!payerData?.payer_id;
+      const isPayeeReg = !!payeeData?.payee_id;
+
+      console.log('Registration check:', {
+        address: addr,
+        payerData,
+        payeeData,
+        isPayerReg,
+        isPayeeReg
+      });
+
+      setIsRegisteredPayer(isPayerReg);
+      setIsRegisteredPayee(isPayeeReg);
 
       setStatus('');
     } catch (err: any) {
@@ -170,6 +226,18 @@ export default function MandateDetail() {
     }
   };
 
+  // Show loading screen during initialization
+  if (!mounted || isAutoConnecting) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-5xl mb-4 animate-pulse">⏳</div>
+          <p className="text-gray-400">Connecting wallet...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
       {/* Header */}
@@ -203,6 +271,29 @@ export default function MandateDetail() {
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-6 py-12">
+        {/* Top Navigation */}
+        <div className="mb-6 flex flex-wrap gap-4 text-sm">
+          <Link href="/mandates" className="text-purple-400 hover:text-purple-300 transition-colors">
+            ← Back to Mandates
+          </Link>
+          {isRegisteredPayee && (
+            <>
+              <span className="text-gray-600">|</span>
+              <Link href="/payee/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
+                Business Dashboard
+              </Link>
+            </>
+          )}
+          {isRegisteredPayer && (
+            <>
+              <span className="text-gray-600">|</span>
+              <Link href="/payer/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
+                Payer Dashboard
+              </Link>
+            </>
+          )}
+        </div>
+
         {/* Network Error Alert */}
         {showNetworkError && (
           <div className="mb-6 p-4 bg-red-900/30 border border-red-500 rounded-lg">
@@ -417,6 +508,22 @@ export default function MandateDetail() {
           <Link href="/mandates" className="text-purple-400 hover:text-purple-300 transition-colors">
             ← Back to Mandates
           </Link>
+          {isRegisteredPayee && (
+            <>
+              <span className="text-gray-600">|</span>
+              <Link href="/payee/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
+                Business Dashboard
+              </Link>
+            </>
+          )}
+          {isRegisteredPayer && (
+            <>
+              <span className="text-gray-600">|</span>
+              <Link href="/payer/dashboard" className="text-purple-400 hover:text-purple-300 transition-colors">
+                Payer Dashboard
+              </Link>
+            </>
+          )}
           <span className="text-gray-600">|</span>
           <Link href="/" className="text-purple-400 hover:text-purple-300 transition-colors">
             Home
