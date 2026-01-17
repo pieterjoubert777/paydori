@@ -247,32 +247,53 @@ export default function Mandates() {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <Link href="/" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            textDecoration: 'none'
-          }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <Link href="/" style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px'
+              gap: '12px',
+              textDecoration: 'none'
             }}>
-              💳
-            </div>
-            <span style={{
-              fontSize: '24px',
-              fontWeight: '700',
-              color: 'white'
-            }}>
-              Direct Debit
-            </span>
-          </Link>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '20px'
+              }}>
+                💳
+              </div>
+              <span style={{
+                fontSize: '24px',
+                fontWeight: '700',
+                color: 'white'
+              }}>
+                Direct Debit
+              </span>
+            </Link>
+
+            {address && (
+              <Link
+                href={view === 'payee' ? '/payee/dashboard' : '/payer/dashboard'}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  color: '#9ca3af',
+                  textDecoration: 'none',
+                }}
+              >
+                ← Back to Dashboard
+              </Link>
+            )}
+          </div>
 
           {address && (
             <div style={{
@@ -310,19 +331,6 @@ export default function Mandates() {
 
         {/* Main Content */}
         <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 16px 48px' }}>
-          {/* Top Navigation */}
-          {address && (
-            <div style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '14px' }}>
-              <Link href={view === 'payee' ? '/payee/dashboard' : '/payer/dashboard'} style={{
-                color: '#06b6d4',
-                textDecoration: 'none',
-                fontWeight: '500'
-              }}>
-                ← Back to Dashboard
-              </Link>
-            </div>
-          )}
-
           {/* Network Error Alert */}
           {error && error.includes('Wrong Network') && (
             <div style={{

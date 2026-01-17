@@ -526,17 +526,6 @@ export default function PayerApprovalsPage() {
 
         {/* Main Content */}
         <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
-          {/* Top Navigation */}
-          <div style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '14px' }}>
-            <Link href="/payer/dashboard" style={{
-              color: '#06b6d4',
-              textDecoration: 'none',
-              fontWeight: '500'
-            }}>
-              ← Back to Dashboard
-            </Link>
-          </div>
-
           {/* Error/Success Messages */}
           {error && (
             <div
