@@ -163,7 +163,7 @@ export default function PayeeSettings() {
 
   if (isLoading || isInitializing) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{isInitializing ? 'Connecting wallet...' : 'Loading settings...'}</p>
@@ -174,7 +174,7 @@ export default function PayeeSettings() {
 
   if (!address) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
@@ -203,7 +203,7 @@ export default function PayeeSettings() {
 
   if (!payeeDetails || !payeeDetails.legalName) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634', padding: '24px' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
@@ -263,7 +263,7 @@ export default function PayeeSettings() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -328,7 +328,7 @@ export default function PayeeSettings() {
                 transition: 'all 0.2s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#00d4ff';
+                e.currentTarget.style.color = '#e8e4d9';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.color = '#9ca3af';
@@ -389,7 +389,7 @@ export default function PayeeSettings() {
             }}>
               <p style={{
                 fontSize: '14px',
-                color: (walletError || status.includes('Error') || status.includes('Failed')) ? '#ff4444' : '#00d4ff'
+                color: (walletError || status.includes('Error') || status.includes('Failed')) ? '#ff4444' : '#e8e4d9'
               }}>
                 {walletError || status}
               </p>
@@ -519,8 +519,8 @@ export default function PayeeSettings() {
                         padding: '8px 16px',
                         borderRadius: '8px',
                         border: 'none',
-                        background: '#00d4ff',
-                        color: '#0a0e1a',
+                        background: '#e8e4d9',
+                        color: '#1a2634',
                         fontSize: '13px',
                         fontWeight: '600',
                         cursor: isSavingEmail ? 'wait' : 'pointer',

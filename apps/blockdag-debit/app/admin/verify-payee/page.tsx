@@ -88,7 +88,7 @@ export default function VerifyPayeePage() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{

@@ -78,7 +78,7 @@ export default function MigrateIDs() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -298,7 +298,7 @@ export default function MigrateIDs() {
                 ? 'rgba(255, 68, 68, 0.05)'
                 : 'rgba(6, 182, 212, 0.05)'
             }}>
-              <p style={{ fontSize: '14px', margin: 0, color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#00d4ff' }}>
+              <p style={{ fontSize: '14px', margin: 0, color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#e8e4d9' }}>
                 {status}
               </p>
             </div>

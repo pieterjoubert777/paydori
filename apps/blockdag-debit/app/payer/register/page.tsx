@@ -382,7 +382,7 @@ export default function RegisterPayer() {
   // Show loading while checking registration status
   if (address && isCheckingRegistration) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>Checking registration status...</p>
@@ -397,7 +397,7 @@ export default function RegisterPayer() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -877,7 +877,7 @@ export default function RegisterPayer() {
                               padding: '12px',
                               borderRadius: '12px',
                               border: preferredCurrencies.includes(currency.address)
-                                ? '2px solid #00d4ff'
+                                ? '2px solid #e8e4d9'
                                 : '1px solid rgba(0, 212, 255, 0.1)',
                               background: preferredCurrencies.includes(currency.address)
                                 ? 'rgba(0, 212, 255, 0.1)'
@@ -893,7 +893,7 @@ export default function RegisterPayer() {
                             <div style={{
                               fontSize: '14px',
                               fontWeight: 'bold',
-                              color: preferredCurrencies.includes(currency.address) ? '#00d4ff' : 'white'
+                              color: preferredCurrencies.includes(currency.address) ? '#e8e4d9' : 'white'
                             }}>
                               {currency.displayName}
                             </div>
@@ -941,7 +941,7 @@ export default function RegisterPayer() {
                                     ? 'rgba(0, 212, 255, 0.2)'
                                     : 'rgba(19, 24, 35, 0.8)',
                                   border: isDropTarget
-                                    ? '2px dashed #00d4ff'
+                                    ? '2px dashed #e8e4d9'
                                     : '1px solid rgba(255, 255, 255, 0.1)',
                                   cursor: 'grab',
                                   opacity: isDragging ? 0.5 : 1,
@@ -954,7 +954,7 @@ export default function RegisterPayer() {
                                   height: '28px',
                                   borderRadius: '50%',
                                   background: index === 0
-                                    ? 'linear-gradient(135deg, #00d4ff 0%, #c4bfb2 100%)'
+                                    ? 'linear-gradient(135deg, #e8e4d9 0%, #c4bfb2 100%)'
                                     : 'rgba(255, 255, 255, 0.1)',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -1092,7 +1092,7 @@ export default function RegisterPayer() {
                   ? '#00ff88'
                   : status.includes('❌') || status.includes('failed')
                   ? '#ff4444'
-                  : '#00d4ff'
+                  : '#e8e4d9'
               }}>
                 {status}
               </p>

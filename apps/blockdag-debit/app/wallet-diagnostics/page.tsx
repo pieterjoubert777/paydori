@@ -65,7 +65,7 @@ export default function WalletDiagnosticsPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0a0e1a 0%, #1a1f35 100%)',
+      background: 'linear-gradient(135deg, #1a2634 0%, #1a1f35 100%)',
       padding: '40px 20px'
     }}>
       <div style={{
@@ -86,7 +86,7 @@ export default function WalletDiagnosticsPage() {
               marginBottom: '16px',
               transition: 'color 0.2s'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.color = '#00d4ff'}
+            onMouseEnter={(e) => e.currentTarget.style.color = '#e8e4d9'}
             onMouseLeave={(e) => e.currentTarget.style.color = '#9ca3af'}
           >
             ← Back to Home
@@ -121,7 +121,7 @@ export default function WalletDiagnosticsPage() {
               <h2 style={{
                 fontSize: '20px',
                 fontWeight: 'bold',
-                color: '#00d4ff',
+                color: '#e8e4d9',
                 marginBottom: '16px'
               }}>
                 Window.ethereum Status
@@ -149,7 +149,7 @@ export default function WalletDiagnosticsPage() {
                   <h2 style={{
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     marginBottom: '16px'
                   }}>
                     window.ethereum Flags
@@ -178,7 +178,7 @@ export default function WalletDiagnosticsPage() {
                   <h2 style={{
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     marginBottom: '16px'
                   }}>
                     Providers Array
@@ -233,7 +233,7 @@ export default function WalletDiagnosticsPage() {
                   <h2 style={{
                     fontSize: '20px',
                     fontWeight: 'bold',
-                    color: '#00d4ff',
+                    color: '#e8e4d9',
                     marginBottom: '16px'
                   }}>
                     Available Properties

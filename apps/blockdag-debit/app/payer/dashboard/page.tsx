@@ -366,7 +366,7 @@ export default function PayerDashboard() {
 
   if (!mounted || isInitializing || isLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading dashboard...'}</p>
@@ -377,7 +377,7 @@ export default function PayerDashboard() {
 
   if (!address) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
@@ -432,7 +432,7 @@ export default function PayerDashboard() {
   // Only show "not registered" if we're done loading and truly not registered
   if (!isLoading && (!payerDetails || payerDetails.status === PayerStatus.UNVERIFIED)) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634', padding: '24px' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>⚠️</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
@@ -465,7 +465,7 @@ export default function PayerDashboard() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -530,7 +530,7 @@ export default function PayerDashboard() {
                 transition: 'all 0.2s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#00d4ff';
+                e.currentTarget.style.color = '#e8e4d9';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.color = '#9ca3af';

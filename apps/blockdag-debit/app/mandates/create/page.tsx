@@ -445,7 +445,7 @@ export default function CreateMandate() {
   // Show loading while initializing
   if (!mounted || isInitializing) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Connecting wallet...</p>
@@ -462,7 +462,7 @@ export default function CreateMandate() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: '#0a0e1a',
+          background: '#1a2634',
           zIndex: 0
         }}>
           <div style={{
@@ -522,7 +522,7 @@ export default function CreateMandate() {
   // Show loading state while checking payee status
   if (isCheckingPayee) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>...</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Verifying payee status...</p>
@@ -539,7 +539,7 @@ export default function CreateMandate() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: '#0a0e1a',
+          background: '#1a2634',
           zIndex: 0
         }}>
           <div style={{
@@ -612,7 +612,7 @@ export default function CreateMandate() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: '#0a0e1a',
+          background: '#1a2634',
           zIndex: 0
         }}>
           <div style={{
@@ -705,7 +705,7 @@ export default function CreateMandate() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -842,7 +842,7 @@ export default function CreateMandate() {
           }}>
             <p style={{
               fontSize: '14px',
-              color: status.includes('❌') || walletError ? '#ff4444' : status.includes('✅') ? '#00ff88' : '#00d4ff'
+              color: status.includes('❌') || walletError ? '#ff4444' : status.includes('✅') ? '#00ff88' : '#e8e4d9'
             }}>
               {walletError || status}
             </p>
@@ -1147,7 +1147,7 @@ export default function CreateMandate() {
                     padding: '16px',
                     borderRadius: '12px',
                     border: allowedCurrencies.includes(currency.address)
-                      ? '2px solid #00d4ff'
+                      ? '2px solid #e8e4d9'
                       : '1px solid rgba(0, 212, 255, 0.1)',
                     background: allowedCurrencies.includes(currency.address)
                       ? 'rgba(0, 212, 255, 0.1)'
@@ -1165,7 +1165,7 @@ export default function CreateMandate() {
                       <div style={{
                         fontSize: '16px',
                         fontWeight: 'bold',
-                        color: allowedCurrencies.includes(currency.address) ? '#00d4ff' : 'white',
+                        color: allowedCurrencies.includes(currency.address) ? '#e8e4d9' : 'white',
                         marginBottom: '2px'
                       }}>
                         {currency.userDisplayName || currency.displayName}

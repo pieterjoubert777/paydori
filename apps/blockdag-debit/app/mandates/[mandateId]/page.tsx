@@ -232,7 +232,7 @@ export default function MandateDetail() {
   // Show loading while initializing
   if (!mounted || isInitializing) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>Connecting wallet...</p>
@@ -244,7 +244,7 @@ export default function MandateDetail() {
   // Not connected
   if (!address) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>🔐</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
@@ -283,7 +283,7 @@ export default function MandateDetail() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -411,7 +411,7 @@ export default function MandateDetail() {
               background: status.includes('✅') ? 'rgba(0, 255, 136, 0.1)' : status.includes('❌') ? 'rgba(255, 68, 68, 0.1)' : 'rgba(232, 228, 217, 0.1)',
               border: status.includes('✅') ? '1px solid rgba(0, 255, 136, 0.3)' : status.includes('❌') ? '1px solid rgba(255, 68, 68, 0.3)' : '1px solid rgba(232, 228, 217, 0.3)',
               borderRadius: '12px',
-              color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#00d4ff',
+              color: status.includes('✅') ? '#00ff88' : status.includes('❌') ? '#ff4444' : '#e8e4d9',
               fontSize: '14px'
             }}>
               {status}

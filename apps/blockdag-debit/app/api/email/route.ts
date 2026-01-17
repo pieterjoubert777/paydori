@@ -29,7 +29,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
   const styles = `
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; }
     .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-    .header { background: linear-gradient(135deg, #06b6d4, #3b82f6); padding: 30px; border-radius: 12px 12px 0 0; text-align: center; }
+    .header { background: linear-gradient(135deg, #1a2634, #243447); padding: 30px; border-radius: 12px 12px 0 0; text-align: center; }
     .header h1 { color: white; margin: 0; font-size: 24px; }
     .content { background: #f9fafb; padding: 30px; border-radius: 0 0 12px 12px; }
     .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
@@ -37,7 +37,7 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
     .details-row:last-child { border-bottom: none; }
     .details-label { color: #6b7280; font-size: 14px; }
     .details-value { font-weight: 600; color: #111827; }
-    .btn { display: inline-block; background: linear-gradient(135deg, #06b6d4, #3b82f6); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }
+    .btn { display: inline-block; background: linear-gradient(135deg, #1a2634, #243447); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }
     .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 12px; }
     .warning { background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 15px 0; }
     .changes-list { background: #fff7ed; border: 1px solid #fb923c; padding: 15px; border-radius: 8px; margin: 15px 0; }

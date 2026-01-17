@@ -318,7 +318,7 @@ export default function PayerApprovalsPage() {
 
   if (!mounted || isInitializing || isLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)' }}>{!mounted || isInitializing ? 'Connecting wallet...' : 'Loading...'}</p>
@@ -329,7 +329,7 @@ export default function PayerApprovalsPage() {
 
   if (!address) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '400px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>-</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Connect Your Wallet</h2>
@@ -363,7 +363,7 @@ export default function PayerApprovalsPage() {
 
   if (!isVerified) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a', padding: '24px' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634', padding: '24px' }}>
         <div className="glass-card" style={{ padding: '48px', borderRadius: '24px', textAlign: 'center', maxWidth: '500px' }}>
           <div style={{ fontSize: '64px', marginBottom: '24px' }}>!</div>
           <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px' }}>Not Registered</h2>
@@ -397,7 +397,7 @@ export default function PayerApprovalsPage() {
         style={{
           position: 'fixed',
           inset: 0,
-          background: '#0a0e1a',
+          background: '#1a2634',
           zIndex: 0,
         }}
       >
@@ -609,7 +609,7 @@ export default function PayerApprovalsPage() {
                   fontWeight: '500',
                   background: activeTab === tab ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255, 255, 255, 0.02)',
                   border: activeTab === tab ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255, 255, 255, 0.1)',
-                  color: activeTab === tab ? '#00d4ff' : '#9ca3af',
+                  color: activeTab === tab ? '#e8e4d9' : '#9ca3af',
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                 }}

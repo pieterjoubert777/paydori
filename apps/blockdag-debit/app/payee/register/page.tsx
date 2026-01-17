@@ -309,7 +309,7 @@ export default function RegisterPayee() {
   // Show loading screen while checking registration status
   if (address && isCheckingRegistration) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0e1a' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a2634' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="animate-pulse-slow" style={{ fontSize: '48px', marginBottom: '16px' }}>🔍</div>
           <p style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '16px' }}>Checking registration status...</p>
@@ -324,7 +324,7 @@ export default function RegisterPayee() {
       <div style={{
         position: 'fixed',
         inset: 0,
-        background: '#0a0e1a',
+        background: '#1a2634',
         zIndex: 0
       }}>
         <div style={{
@@ -786,7 +786,7 @@ export default function RegisterPayee() {
                               padding: '16px',
                               borderRadius: '12px',
                               border: acceptedCurrencies.includes(currency.address)
-                                ? '2px solid #00d4ff'
+                                ? '2px solid #e8e4d9'
                                 : '1px solid rgba(0, 212, 255, 0.1)',
                               background: acceptedCurrencies.includes(currency.address)
                                 ? 'rgba(0, 212, 255, 0.1)'
@@ -802,7 +802,7 @@ export default function RegisterPayee() {
                             <div style={{
                               fontSize: '14px',
                               fontWeight: 'bold',
-                              color: acceptedCurrencies.includes(currency.address) ? '#00d4ff' : 'white',
+                              color: acceptedCurrencies.includes(currency.address) ? '#e8e4d9' : 'white',
                               marginBottom: '4px'
                             }}>
                               {currency.displayName}
@@ -960,7 +960,7 @@ export default function RegisterPayee() {
                   ? '#00ff88'
                   : status.includes('❌') || status.includes('failed')
                   ? '#ff4444'
-                  : '#00d4ff'
+                  : '#e8e4d9'
               }}>
                 {status}
               </p>
