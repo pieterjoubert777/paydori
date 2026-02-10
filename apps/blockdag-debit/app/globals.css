@@ -52,8 +52,8 @@ body {
 
 /* Button animations */
 .btn-primary {
-  background: #e8e4d9;
-  color: #1a2634;
+  background: linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%);
+  color: white;
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
@@ -61,8 +61,8 @@ body {
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 40px rgba(232, 228, 217, 0.3);
-  background: #f5f2eb;
+  box-shadow: 0 10px 40px rgba(74, 143, 127, 0.3);
+  background: linear-gradient(135deg, #5a9f8f 0%, #4d8a7a 100%);
 }
 
 .btn-primary:active:not(:disabled) {

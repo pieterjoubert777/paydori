@@ -48,14 +48,44 @@ const WALLET_OPTIONS: WalletOption[] = [
       if (typeof window === 'undefined') return false;
 
       const ethereum = window.ethereum as any;
+      const trustwallet = (window as any).trustwallet;
+
+      // Check for dedicated trustwallet object (newer Trust Wallet versions)
+      if (trustwallet?.ethereum) {
+        console.log('[WalletSelectorModal] Trust Wallet detected via window.trustwallet.ethereum');
+        return true;
+      }
+
+      // Also check window.trustwallet directly
+      if (trustwallet) {
+        console.log('[WalletSelectorModal] Trust Wallet detected via window.trustwallet');
+        return true;
+      }
 
       // Check providers array first (Trust is usually here with multiple wallets)
       if (ethereum?.providers) {
-        return ethereum.providers.some((p: any) => p.isTrust);
+        const found = ethereum.providers.some((p: any) => p.isTrust || p.isTrustWallet);
+        if (found) {
+          console.log('[WalletSelectorModal] Trust Wallet detected in providers array');
+          return true;
+        }
       }
 
       // Fallback: Check window.ethereum directly
-      return !!(ethereum?.isTrust);
+      if (ethereum?.isTrust || ethereum?.isTrustWallet) {
+        console.log('[WalletSelectorModal] Trust Wallet detected via window.ethereum flags');
+        return true;
+      }
+
+      // Additional check: Trust Wallet may inject as isMetaMask:true but have Trust-specific methods
+      // This is a heuristic - if there's an ethereum provider but MetaMask is NOT in providers array
+      // and window.trustwallet exists in any form, consider it detected
+      if (ethereum && !ethereum.isMetaMask && (window as any).trustWallet) {
+        console.log('[WalletSelectorModal] Trust Wallet detected via heuristic (non-MetaMask provider with trustWallet)');
+        return true;
+      }
+
+      return false;
     }
   },
   {
@@ -109,6 +139,34 @@ export default function WalletSelectorModal({ isOpen, onClose, onSelectWallet }:
   };
 
   const getAvailableWallets = () => {
+    // Debug: Log what's available in window
+    if (typeof window !== 'undefined') {
+      const ethereum = window.ethereum as any;
+      const trustwallet = (window as any).trustwallet;
+      console.log('[WalletSelectorModal] Debug - window.ethereum:', {
+        exists: !!ethereum,
+        isMetaMask: ethereum?.isMetaMask,
+        isTrust: ethereum?.isTrust,
+        isTrustWallet: ethereum?.isTrustWallet,
+        isCoinbaseWallet: ethereum?.isCoinbaseWallet,
+        hasProviders: !!ethereum?.providers,
+        providersCount: ethereum?.providers?.length
+      });
+      console.log('[WalletSelectorModal] Debug - window.trustwallet:', {
+        exists: !!trustwallet,
+        hasEthereum: !!trustwallet?.ethereum
+      });
+      if (ethereum?.providers) {
+        console.log('[WalletSelectorModal] Debug - providers:', ethereum.providers.map((p: any, i: number) => ({
+          index: i,
+          isMetaMask: p.isMetaMask,
+          isTrust: p.isTrust,
+          isTrustWallet: p.isTrustWallet,
+          isCoinbaseWallet: p.isCoinbaseWallet
+        })));
+      }
+    }
+
     const wallets = WALLET_OPTIONS.map(wallet => ({
       ...wallet,
       isInstalled: wallet.detectFunction()
@@ -211,35 +269,29 @@ export default function WalletSelectorModal({ isOpen, onClose, onSelectWallet }:
             <button
               key={wallet.id}
               onClick={() => handleWalletClick(wallet.id)}
-              disabled={!wallet.isInstalled}
+              disabled={false}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '16px',
                 padding: '16px',
-                background: wallet.isInstalled || wallet.id === 'walletconnect'
-                  ? 'rgba(255, 255, 255, 0.05)'
-                  : 'rgba(255, 255, 255, 0.02)',
+                background: 'rgba(255, 255, 255, 0.05)',
                 border: '1px solid rgba(255, 255, 255, 0.1)',
                 borderRadius: '12px',
-                cursor: wallet.isInstalled ? 'pointer' : 'not-allowed',
+                cursor: 'pointer',
                 transition: 'all 0.2s',
                 textAlign: 'left',
-                opacity: wallet.isInstalled ? 1 : 0.5
+                opacity: wallet.isInstalled ? 1 : 0.7
               }}
               onMouseEnter={(e) => {
-                if (wallet.isInstalled) {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                  e.currentTarget.style.borderColor = 'rgba(0, 212, 255, 0.5)';
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                }
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
+                e.currentTarget.style.borderColor = 'rgba(0, 212, 255, 0.5)';
+                e.currentTarget.style.transform = 'translateY(-2px)';
               }}
               onMouseLeave={(e) => {
-                if (wallet.isInstalled) {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                }
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
               {/* Icon */}
@@ -302,14 +354,12 @@ export default function WalletSelectorModal({ isOpen, onClose, onSelectWallet }:
               </div>
 
               {/* Arrow */}
-              {wallet.isInstalled && (
-                <div style={{
-                  fontSize: '20px',
-                  color: '#00d4ff'
-                }}>
-                  →
-                </div>
-              )}
+              <div style={{
+                fontSize: '20px',
+                color: '#00d4ff'
+              }}>
+                →
+              </div>
             </button>
           ))}
         </div>

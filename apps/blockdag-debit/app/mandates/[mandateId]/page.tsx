@@ -19,6 +19,7 @@ import {
 import { formatUnits } from 'ethers';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import WalletDropdown from '@/components/WalletDropdown';
 import Logo from '@/components/Logo';
 
 export default function MandateDetail() {
@@ -70,14 +71,25 @@ export default function MandateDetail() {
   }, [address, provider, mandateId]);
 
   const loadMandate = async () => {
-    if (!provider || !address) return;
+    if (!provider || !address) {
+      console.log('[loadMandate] Skipping - no provider or address');
+      return;
+    }
 
+    console.log('[loadMandate] Starting to load mandate:', mandateId);
     setIsLoading(true);
     setStatus('');
 
     try {
       const details = await getMandateDetails(provider, mandateId);
+      console.log('[loadMandate] Got mandate details:', {
+        status: details.status,
+        statusNumber: Number(details.status),
+        reference: details.mandateReference
+      });
+
       setMandate(details);
+      console.log('[loadMandate] setMandate called with status:', Number(details.status));
 
       setIsPayer(details.payer.toLowerCase() === address.toLowerCase());
       setIsPayee(details.payee.toLowerCase() === address.toLowerCase());
@@ -103,10 +115,11 @@ export default function MandateDetail() {
       });
 
     } catch (err: any) {
-      console.error('Error loading mandate:', err);
+      console.error('[loadMandate] Error loading mandate:', err);
       setStatus('Error loading mandate details');
     } finally {
       setIsLoading(false);
+      console.log('[loadMandate] Finished loading');
     }
   };
 
@@ -114,12 +127,15 @@ export default function MandateDetail() {
     if (!signer) return;
 
     setIsLoading(true);
-    setStatus('Authorizing mandate...');
+    setStatus('Authorizing mandate... Please confirm in your wallet.');
 
     try {
       await authorizeMandate(signer, mandateId);
-      setStatus('✅ Mandate authorized successfully!');
-      await loadMandate();
+      setStatus('✅ Mandate authorized successfully! Refreshing page...');
+
+      // Wait for blockchain propagation then reload
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      window.location.reload();
     } catch (err: any) {
       console.error('Authorization error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
@@ -127,7 +143,6 @@ export default function MandateDetail() {
       } else {
         setStatus(`❌ ${err.message}`);
       }
-    } finally {
       setIsLoading(false);
     }
   };
@@ -138,12 +153,15 @@ export default function MandateDetail() {
     if (!confirm('Are you sure you want to suspend this mandate?')) return;
 
     setIsLoading(true);
-    setStatus('Suspending mandate...');
+    setStatus('Suspending mandate... Please confirm in your wallet.');
 
     try {
       await suspendMandate(signer, mandateId);
-      setStatus('✅ Mandate suspended successfully!');
-      await loadMandate();
+      setStatus('✅ Mandate suspended successfully! Refreshing page...');
+
+      // Wait for blockchain propagation then reload
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      window.location.reload();
     } catch (err: any) {
       console.error('Suspension error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
@@ -151,27 +169,56 @@ export default function MandateDetail() {
       } else {
         setStatus(`❌ ${err.message}`);
       }
-    } finally {
       setIsLoading(false);
     }
   };
 
   const handleCancel = async () => {
-    if (!signer) return;
+    if (!signer) {
+      setStatus('❌ No signer available. Please reconnect your wallet.');
+      return;
+    }
 
-    if (!confirm('Are you sure you want to cancel this mandate? This action cannot be undone.')) return;
+    if (!mandate) {
+      setStatus('❌ Mandate not loaded.');
+      return;
+    }
+
+    // Log diagnostic info
+    const signerAddress = await signer.getAddress();
+    console.log('[handleCancel] Diagnostic info:', {
+      mandateAddress: mandateId,
+      mandateStatus: mandate.status,
+      mandatePayer: mandate.payer,
+      mandatePayee: mandate.payee,
+      connectedWallet: signerAddress,
+      isPayer: mandate.payer.toLowerCase() === signerAddress.toLowerCase(),
+      isPayee: mandate.payee.toLowerCase() === signerAddress.toLowerCase()
+    });
+
+    if (!confirm(`Are you sure you want to cancel this mandate?\n\nYour wallet: ${signerAddress}\nMandate payer: ${mandate.payer}\nMandate payee: ${mandate.payee}\n\nThis action cannot be undone.`)) return;
 
     setIsLoading(true);
-    setStatus('Cancelling mandate...');
+    setStatus('Cancelling mandate... Please confirm in your wallet.');
 
     try {
-      await cancelMandate(signer, mandateId);
-      setStatus('✅ Mandate cancelled successfully!');
-      await loadMandate();
+      console.log('[handleCancel] Starting cancel for mandate:', mandateId);
+      const receipt = await cancelMandate(signer, mandateId);
+      console.log('[handleCancel] Cancel completed, receipt:', receipt);
+
+      setStatus(`✅ Mandate cancelled successfully! (Block: ${receipt.blockNumber}) - Refreshing page...`);
+
+      // Wait a moment for blockchain state to propagate, then reload the page
+      console.log('[handleCancel] Waiting for blockchain propagation before page reload...');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Force page reload to ensure fresh data
+      window.location.reload();
+      return; // Won't reach here due to reload
     } catch (err: any) {
-      console.error('Cancellation error:', err);
+      console.error('[handleCancel] Cancellation error:', err);
       if (err.message?.includes('user rejected') || err.code === 'ACTION_REJECTED') {
-        setStatus('❌ Transaction cancelled');
+        setStatus('❌ Transaction cancelled by user');
       } else {
         setStatus(`❌ ${err.message}`);
       }
@@ -351,20 +398,7 @@ export default function MandateDetail() {
             </Link>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="status-dot status-connected"></span>
-              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
-            </div>
-            <div className="glass-card" style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '14px'
-            }}>
-              {address.slice(0, 6)}...{address.slice(-4)}
-            </div>
-          </div>
+          <WalletDropdown />
         </nav>
 
         {/* Main Content */}
@@ -530,7 +564,7 @@ export default function MandateDetail() {
                     <div>
                       <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Frequency</div>
                       <div style={{ fontSize: '14px', color: 'white' }}>
-                        {mandate.mandateType === MandateType.ONCE_OFF ? 'One-time' : `Every ${mandate.periodUnit} ${formatPeriodType(mandate.periodType).toLowerCase()}(s)`}
+                        {mandate.mandateType === MandateType.ONCE_OFF ? 'One-time' : `Every ${Number(mandate.periodUnit)} ${formatPeriodType(mandate.periodType).toLowerCase()}${Number(mandate.periodUnit) !== 1 ? 's' : ''}`}
                       </div>
                     </div>
                     <div>
@@ -792,6 +826,40 @@ export default function MandateDetail() {
                   >
                     Request Amendment
                   </button>
+                </div>
+              )}
+
+              {/* Payee Actions - Cancel Mandate */}
+              {isPayee && mandate.status !== MandateStatus.CANCELLED && (
+                <div className="glass-card" style={{
+                  padding: '24px',
+                  borderRadius: '16px',
+                  marginBottom: '24px',
+                  border: '1px solid rgba(0, 255, 136, 0.3)'
+                }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px' }}>🏢 Payee Actions</h3>
+                  <p style={{ fontSize: '13px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px' }}>
+                    As the payee (business), you can cancel this mandate if you no longer wish to collect payments from this payer.
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                    <button
+                      onClick={handleCancel}
+                      disabled={isLoading}
+                      style={{
+                        padding: '12px 24px',
+                        borderRadius: '10px',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        background: 'rgba(255, 68, 68, 0.1)',
+                        border: '1px solid rgba(255, 68, 68, 0.5)',
+                        color: '#ff4444',
+                        cursor: isLoading ? 'wait' : 'pointer',
+                        opacity: isLoading ? 0.7 : 1
+                      }}
+                    >
+                      ❌ Cancel Mandate
+                    </button>
+                  </div>
                 </div>
               )}
 

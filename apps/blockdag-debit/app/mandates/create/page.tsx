@@ -14,6 +14,7 @@ import {
 import { getPayeeByAddress, getPayerByAddress, getPayerById, registerMandate } from '@/lib/database';
 import { notifyMandateCreated, formatFrequencyForEmail } from '@/lib/email';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import WalletDropdown from '@/components/WalletDropdown';
 import Logo from '@/components/Logo';
 
 // Supported currencies: widely-used, widely-understood, low-fee tokens on Base
@@ -66,7 +67,7 @@ export default function CreateMandate() {
   const [payer, setPayer] = useState('');
   const [mandateType, setMandateType] = useState<MandateType>(MandateType.RECURRING);
   const [baseCurrency, setBaseCurrency] = useState('USD');
-  const [allowedCurrencies, setAllowedCurrencies] = useState<string[]>([]);
+  const [selectedCurrency, setSelectedCurrency] = useState<string>('');
   const [collectionAmount, setCollectionAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
   // Helper function to format date in local timezone as YYYY-MM-DD
@@ -178,9 +179,9 @@ export default function CreateMandate() {
         )
       );
       setPayeeCurrencies(filtered);
-      // Clear any previously selected currencies that are no longer valid
-      setAllowedCurrencies(prev =>
-        prev.filter(addr => filtered.some(c => c.address.toLowerCase() === addr.toLowerCase()))
+      // Clear selected currency if it's no longer valid
+      setSelectedCurrency(prev =>
+        filtered.some(c => c.address.toLowerCase() === prev.toLowerCase()) ? prev : ''
       );
     } else {
       setPayeeCurrencies([]);
@@ -288,12 +289,8 @@ export default function CreateMandate() {
     }
   };
 
-  const toggleCurrency = (currencyAddress: string) => {
-    setAllowedCurrencies(prev =>
-      prev.includes(currencyAddress)
-        ? prev.filter(addr => addr !== currencyAddress)
-        : [...prev, currencyAddress]
-    );
+  const selectCurrency = (currencyAddress: string) => {
+    setSelectedCurrency(currencyAddress);
   };
 
   // Helper function to parse date string as midnight in LOCAL timezone
@@ -315,8 +312,8 @@ export default function CreateMandate() {
       return;
     }
 
-    if (allowedCurrencies.length === 0) {
-      setStatus('Please select at least one accepted currency');
+    if (!selectedCurrency) {
+      setStatus('Please select a payment currency');
       return;
     }
 
@@ -352,7 +349,7 @@ export default function CreateMandate() {
         payee: address, // PAYEE = Your business wallet (verified payee)
         mandateType: mandateType,
         baseCurrency: baseCurrency,
-        allowedCurrencies: allowedCurrencies,
+        allowedCurrencies: [selectedCurrency],
         collectionAmount: collectionAmount,
         maxAmount: maxAmount || collectionAmount, // Use collection amount as max if not specified
         startDate: parseDateLocal(startDate),
@@ -402,11 +399,13 @@ export default function CreateMandate() {
             payeeName: payeeData?.legal_name || 'A Business',
             payerName: payerData.name || undefined,
             amount: collectionAmount,
+            maxAmount: maxAmount || collectionAmount,
             currency: baseCurrency,
             frequency: mandateType === MandateType.ONCE_OFF
               ? 'One-time payment'
               : formatFrequencyForEmail(parseInt(periodUnit) || 1, periodType),
             startDate: startDate,
+            endDate: endDate || undefined,
           });
 
           if (emailResult.success) {
@@ -428,7 +427,7 @@ export default function CreateMandate() {
       setResolvedPayerAddress('');
       setCollectionAmount('');
       setMaxAmount('');
-      setAllowedCurrencies([]);
+      setSelectedCurrency('');
 
     } catch (err: any) {
       console.error('Mandate creation error:', err);
@@ -761,46 +760,21 @@ export default function CreateMandate() {
           <Link
             href="/payee/dashboard"
             style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: '500',
-              background: 'rgba(232, 228, 217, 0.1)',
-              border: '1px solid rgba(232, 228, 217, 0.3)',
-              color: '#e8e4d9',
-              textDecoration: 'none',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
+              padding: '8px 16px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              color: 'rgba(232, 228, 217, 0.7)',
+              textDecoration: 'none',
               transition: 'all 0.2s ease'
             }}
           >
             ← Back to Dashboard
           </Link>
-          <div className="glass-card" style={{
-            padding: '8px 16px',
-            borderRadius: '8px',
-            fontFamily: 'monospace',
-            fontSize: '14px'
-          }}>
-            {address.slice(0, 6)}...{address.slice(-4)}
-          </div>
-          <button
-            onClick={disconnect}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: '500',
-              background: 'rgba(255, 68, 68, 0.1)',
-              border: '1px solid rgba(255, 68, 68, 0.3)',
-              color: '#ff4444',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Disconnect
-          </button>
+          <WalletDropdown />
         </div>
       </nav>
 
@@ -1101,7 +1075,7 @@ export default function CreateMandate() {
               Payment Currency
             </h3>
             <p style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)', marginBottom: '16px' }}>
-              Select the currency in which you will receive payments. Only currencies you've configured in your dashboard are shown.
+              Select the currency in which you will receive payments for this mandate.
             </p>
 
             {payeeCurrencies.length === 0 ? (
@@ -1137,50 +1111,72 @@ export default function CreateMandate() {
               </div>
             ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-              {payeeCurrencies.map((currency) => (
-                <button
-                  key={currency.address}
-                  type="button"
-                  onClick={() => toggleCurrency(currency.address)}
-                  className="glass-card"
-                  style={{
-                    padding: '16px',
-                    borderRadius: '12px',
-                    border: allowedCurrencies.includes(currency.address)
-                      ? '2px solid #e8e4d9'
-                      : '1px solid rgba(0, 212, 255, 0.1)',
-                    background: allowedCurrencies.includes(currency.address)
-                      ? 'rgba(0, 212, 255, 0.1)'
-                      : 'rgba(19, 24, 35, 0.6)',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textAlign: 'left'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                    <div style={{ fontSize: '24px' }}>
-                      {currency.icon}
+              {payeeCurrencies.map((currency) => {
+                const isSelected = selectedCurrency.toLowerCase() === currency.address.toLowerCase();
+                return (
+                  <button
+                    key={currency.address}
+                    type="button"
+                    onClick={() => selectCurrency(currency.address)}
+                    className="glass-card"
+                    style={{
+                      padding: '16px',
+                      borderRadius: '12px',
+                      border: isSelected
+                        ? '2px solid #e8e4d9'
+                        : '1px solid rgba(0, 212, 255, 0.1)',
+                      background: isSelected
+                        ? 'rgba(0, 212, 255, 0.1)'
+                        : 'rgba(19, 24, 35, 0.6)',
+                      cursor: 'pointer',
+                      transition: 'all 0.3s ease',
+                      textAlign: 'left',
+                      position: 'relative'
+                    }}
+                  >
+                    {/* Selection indicator */}
+                    <div style={{
+                      position: 'absolute',
+                      top: '12px',
+                      right: '12px',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      border: isSelected ? '2px solid #e8e4d9' : '2px solid rgba(232, 228, 217, 0.3)',
+                      background: isSelected ? '#e8e4d9' : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {isSelected && (
+                        <span style={{ color: '#1a2634', fontSize: '12px', fontWeight: 'bold' }}>✓</span>
+                      )}
                     </div>
-                    <div>
-                      <div style={{
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                        color: allowedCurrencies.includes(currency.address) ? '#e8e4d9' : 'white',
-                        marginBottom: '2px'
-                      }}>
-                        {currency.userDisplayName || currency.displayName}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ fontSize: '24px' }}>
+                        {currency.icon}
                       </div>
-                      <div style={{
-                        fontSize: '10px',
-                        color: 'rgba(232, 228, 217, 0.7)',
-                        fontWeight: '500'
-                      }}>
-                        {currency.displayName}
+                      <div>
+                        <div style={{
+                          fontSize: '16px',
+                          fontWeight: 'bold',
+                          color: isSelected ? '#e8e4d9' : 'white',
+                          marginBottom: '2px'
+                        }}>
+                          {currency.userDisplayName || currency.displayName}
+                        </div>
+                        <div style={{
+                          fontSize: '10px',
+                          color: 'rgba(232, 228, 217, 0.7)',
+                          fontWeight: '500'
+                        }}>
+                          {currency.displayName}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
             )}
           </div>
@@ -1406,18 +1402,19 @@ export default function CreateMandate() {
           <div style={{ paddingTop: '24px', borderTop: '1px solid rgba(156, 163, 175, 0.2)' }}>
             <button
               type="submit"
-              disabled={isLoading || allowedCurrencies.length === 0}
-              className="btn-primary"
+              disabled={isLoading || !selectedCurrency}
               style={{
                 width: '100%',
                 padding: '16px',
                 borderRadius: '12px',
-                fontWeight: 'bold',
+                fontWeight: '600',
                 fontSize: '16px',
                 border: 'none',
                 cursor: 'pointer',
-                opacity: (isLoading || allowedCurrencies.length === 0) ? 0.5 : 1,
-                color: 'white'
+                opacity: (isLoading || !selectedCurrency) ? 0.5 : 1,
+                background: 'linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%)',
+                color: 'white',
+                transition: 'all 0.2s ease'
               }}
             >
               {isLoading ? (
@@ -1430,9 +1427,9 @@ export default function CreateMandate() {
               )}
             </button>
 
-            {allowedCurrencies.length === 0 && (
+            {!selectedCurrency && payeeCurrencies.length > 0 && (
               <div style={{ fontSize: '12px', color: '#ff4444', marginTop: '8px', textAlign: 'center' }}>
-                Please select at least one accepted currency
+                Please select a payment currency
               </div>
             )}
           </div>

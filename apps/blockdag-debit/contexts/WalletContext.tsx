@@ -171,9 +171,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           setConnectedWalletType(walletType);
           localStorage.setItem('connectedWalletType', walletType);
           console.log('[WalletContext] Fallback reconnect successful:', addr);
+          return; // Success! Don't show any error
+        } catch (reconnectErr) {
+          console.log('[WalletContext] Fallback reconnect also failed:', reconnectErr);
+          // Don't show timeout as error - it's confusing to users
+          // Just silently fail and let them try again
           return;
-        } catch {
-          // Truly failed, continue to error handling below
         }
       }
 
@@ -182,6 +185,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         console.log('[WalletContext] User cancelled wallet connection');
         // Don't show error, don't throw - just exit gracefully
         return;
+      }
+
+      // Handle wallet locked error gracefully
+      if (err.message?.includes('unlock') || err.message?.includes('WALLET_LOCKED')) {
+        console.log('[WalletContext] Wallet appears to be locked');
+        setError(err.message);
+        return; // Don't throw, just show error
       }
 
       // Handle other errors

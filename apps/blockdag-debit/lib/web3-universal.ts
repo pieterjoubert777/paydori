@@ -92,21 +92,55 @@ export function getWalletProvider(walletType: WalletType): any {
       return null;
 
     case 'trust':
-      // IMPORTANT: Check providers array FIRST (most reliable with multiple wallets)
+      // Check for dedicated window.trustwallet object (newer Trust Wallet versions)
+      // This is the MOST reliable way to get Trust Wallet
+      const trustwallet = (window as any).trustwallet;
+      if (trustwallet?.ethereum) {
+        console.log('[getWalletProvider] Found Trust Wallet via window.trustwallet.ethereum');
+        return trustwallet.ethereum;
+      }
+
+      // Also check if window.trustwallet itself is the provider
+      if (trustwallet && typeof trustwallet.request === 'function') {
+        console.log('[getWalletProvider] Found Trust Wallet via window.trustwallet (direct)');
+        return trustwallet;
+      }
+
+      // Check for window.trustWallet (capital W) which some versions use
+      const trustWallet = (window as any).trustWallet;
+      if (trustWallet?.ethereum) {
+        console.log('[getWalletProvider] Found Trust Wallet via window.trustWallet.ethereum');
+        return trustWallet.ethereum;
+      }
+      if (trustWallet && typeof trustWallet.request === 'function') {
+        console.log('[getWalletProvider] Found Trust Wallet via window.trustWallet (direct)');
+        return trustWallet;
+      }
+
+      // IMPORTANT: Check providers array (reliable with multiple wallets)
       if (ethereum?.providers) {
-        // Find Trust Wallet (it sets both isMetaMask=true AND isTrust=true)
-        const trust = ethereum.providers.find((p: any) => p.isTrust);
+        // Find Trust Wallet (it sets both isMetaMask=true AND isTrust=true or isTrustWallet)
+        const trust = ethereum.providers.find((p: any) => p.isTrust || p.isTrustWallet);
         if (trust) {
           console.log('[getWalletProvider] Found Trust Wallet in providers array');
           return trust;
         }
       }
-      // Fallback: Use window.ethereum if it has isTrust flag
-      if (ethereum?.isTrust) {
+
+      // Fallback: Use window.ethereum if it has isTrust or isTrustWallet flag
+      if (ethereum?.isTrust || ethereum?.isTrustWallet) {
         console.log('[getWalletProvider] Using window.ethereum as Trust Wallet');
         return ethereum;
       }
-      console.log('[getWalletProvider] Trust Wallet not found');
+
+      // LAST RESORT: If Trust Wallet requested but not specifically detected,
+      // try using window.ethereum anyway - Trust Wallet may inject without flags
+      if (ethereum) {
+        console.log('[getWalletProvider] Trust Wallet not specifically detected, trying window.ethereum as fallback');
+        return ethereum;
+      }
+
+      console.log('[getWalletProvider] Trust Wallet not found and no ethereum provider available');
       return null;
 
     case 'coinbase':
@@ -170,76 +204,185 @@ export async function connectWalletSpecific(walletType: WalletType) {
   console.log('[web3-universal] Provider chainId:', walletProvider.chainId);
   console.log('[web3-universal] Provider selectedAddress:', walletProvider.selectedAddress);
 
-  // For Trust Wallet, get chainId via request method and auto-switch if needed
+  // For Trust Wallet, use a robust multi-attempt connection approach
   if (walletType === 'trust') {
-    try {
-      console.log('[web3-universal] Getting Trust Wallet chainId...');
-      const chainIdHex = await walletProvider.request({ method: 'eth_chainId' });
-      const currentChainId = parseInt(chainIdHex, 16);
-      console.log('[web3-universal] Trust Wallet current chain:', currentChainId);
+    console.log('[web3-universal] ========== TRUST WALLET CONNECTION ==========');
 
-      if (currentChainId !== REQUIRED_CHAIN_ID) {
-        console.log(`[web3-universal] Trust Wallet on wrong network (${currentChainId}), switching to ${REQUIRED_CHAIN_ID}...`);
+    // Helper function to switch/add network
+    const ensureCorrectNetwork = async (provider: any) => {
+      try {
+        const chainIdHex = await provider.request({ method: 'eth_chainId' });
+        const currentChainId = parseInt(chainIdHex, 16);
 
-        try {
-          // Try to switch network
-          await walletProvider.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}` }],
-          });
-          console.log('[web3-universal] ✅ Successfully switched Trust Wallet to Base Sepolia');
-
-          // Give Trust Wallet a moment to update after network switch
-          console.log('[web3-universal] Waiting for Trust Wallet to stabilize after network switch...');
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        } catch (switchError: any) {
-          console.error('[web3-universal] Failed to switch network:', switchError);
-
-          // If network not found (error 4902), try to add it
-          if (switchError.code === 4902) {
-            console.log('[web3-universal] Network not found, adding Base Sepolia...');
-            try {
-              await walletProvider.request({
+        if (currentChainId !== REQUIRED_CHAIN_ID) {
+          console.log('[web3-universal] Switching to Base Sepolia...');
+          try {
+            await provider.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}` }],
+            });
+          } catch (switchErr: any) {
+            if (switchErr.code === 4902) {
+              await provider.request({
                 method: 'wallet_addEthereumChain',
                 params: [{
                   chainId: `0x${REQUIRED_CHAIN_ID.toString(16)}`,
                   chainName: NETWORK_NAME,
-                  nativeCurrency: {
-                    name: 'Ethereum',
-                    symbol: 'ETH',
-                    decimals: 18,
-                  },
+                  nativeCurrency: { name: 'Ethereum', symbol: 'ETH', decimals: 18 },
                   rpcUrls: [RPC_URL],
                   blockExplorerUrls: ['https://sepolia.basescan.org/'],
                 }],
               });
-              console.log('[web3-universal] ✅ Successfully added and switched to Base Sepolia');
-
-              // Give Trust Wallet a moment to update after adding network
-              console.log('[web3-universal] Waiting for Trust Wallet to stabilize after adding network...');
-              await new Promise(resolve => setTimeout(resolve, 1000));
-            } catch (addError) {
-              console.error('[web3-universal] Failed to add network:', addError);
-              throw new Error(`Failed to add ${NETWORK_NAME} to Trust Wallet.`);
+            } else if (switchErr.code !== 4001) {
+              throw switchErr;
             }
-          } else if (switchError.code === 4001) {
-            // User rejected the switch
-            console.log('[web3-universal] User rejected network switch');
-            throw new Error('Please switch to Base Sepolia network in Trust Wallet to continue.');
-          } else {
-            throw switchError;
           }
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+      } catch (e) {
+        console.log('[web3-universal] Network check/switch error:', e);
+      }
+    };
+
+    // Method 1: Check if already connected (no popup needed)
+    try {
+      console.log('[web3-universal] Checking if already connected...');
+      const accounts = await walletProvider.request({ method: 'eth_accounts' });
+
+      if (accounts && accounts.length > 0) {
+        console.log('[web3-universal] ✅ Already connected:', accounts[0]);
+        await ensureCorrectNetwork(walletProvider);
+        const provider = new BrowserProvider(walletProvider);
+        return { provider, signer: await provider.getSigner(), address: accounts[0] };
+      }
+    } catch (e) {
+      console.log('[web3-universal] eth_accounts check failed:', e);
+    }
+
+    // Method 2: Request connection with multi-method detection
+    // Trust Wallet often doesn't resolve the promise but does connect
+    console.log('[web3-universal] Requesting connection (check Trust Wallet popup)...');
+
+    let connectionResolved = false;
+    let resolvedAccounts: string[] = [];
+    let userRejected = false;
+    let rejectionError: any = null;
+    let eventDetectedAccount: string | null = null;
+
+    // Set up accountsChanged listener as backup detection method
+    const handleAccountsChanged = (accounts: string[]) => {
+      console.log('[web3-universal] accountsChanged event fired:', accounts);
+      if (accounts && accounts.length > 0) {
+        eventDetectedAccount = accounts[0];
+      }
+    };
+
+    // Add event listener if available
+    if (walletProvider.on) {
+      console.log('[web3-universal] Adding accountsChanged listener');
+      walletProvider.on('accountsChanged', handleAccountsChanged);
+    }
+
+    // Start the request but don't await it directly
+    walletProvider.request({ method: 'eth_requestAccounts' })
+      .then((accounts: string[]) => {
+        console.log('[web3-universal] eth_requestAccounts resolved:', accounts);
+        connectionResolved = true;
+        resolvedAccounts = accounts || [];
+      })
+      .catch((err: any) => {
+        console.log('[web3-universal] eth_requestAccounts error:', err.code, err.message || err);
+        // Track user rejection to exit loop early
+        if (err.code === 4001 || err.message?.includes('rejected') || err.message?.includes('denied')) {
+          userRejected = true;
+          rejectionError = err;
+        }
+      });
+
+    // Also try the deprecated enable() method as fallback for older wallets
+    if (typeof walletProvider.enable === 'function') {
+      console.log('[web3-universal] Also trying enable() method as fallback');
+      walletProvider.enable()
+        .then((accounts: string[]) => {
+          console.log('[web3-universal] enable() resolved:', accounts);
+          if (!connectionResolved && accounts && accounts.length > 0) {
+            connectionResolved = true;
+            resolvedAccounts = accounts;
+          }
+        })
+        .catch((err: any) => {
+          console.log('[web3-universal] enable() error (ignored):', err.message || err);
+        });
+    }
+
+    // Poll for connection instead of waiting for promise
+    // Trust Wallet sometimes connects but doesn't resolve the promise
+    const maxWaitTime = 60000; // 60 seconds max
+    const pollInterval = 500; // Check every 500ms for faster response
+    const startTime = Date.now();
+
+    try {
+      while (Date.now() - startTime < maxWaitTime) {
+        // Check if user rejected the connection
+        if (userRejected) {
+          console.log('[web3-universal] User rejected connection');
+          throw rejectionError || new Error('User rejected the connection request');
+        }
+
+        // Check if promise resolved with accounts
+        if (connectionResolved && resolvedAccounts.length > 0) {
+          console.log('[web3-universal] ✅ Connection resolved via promise');
+          await ensureCorrectNetwork(walletProvider);
+          const provider = new BrowserProvider(walletProvider);
+          return { provider, signer: await provider.getSigner(), address: resolvedAccounts[0] };
+        }
+
+        // Check if accountsChanged event detected an account
+        if (eventDetectedAccount) {
+          console.log('[web3-universal] ✅ Connection detected via accountsChanged event:', eventDetectedAccount);
+          await ensureCorrectNetwork(walletProvider);
+          const provider = new BrowserProvider(walletProvider);
+          return { provider, signer: await provider.getSigner(), address: eventDetectedAccount };
+        }
+
+        // Also poll eth_accounts in case wallet connected without resolving promise
+        try {
+          const accounts = await walletProvider.request({ method: 'eth_accounts' });
+          if (accounts && accounts.length > 0) {
+            console.log('[web3-universal] ✅ Connection detected via polling:', accounts[0]);
+            await ensureCorrectNetwork(walletProvider);
+            const provider = new BrowserProvider(walletProvider);
+            return { provider, signer: await provider.getSigner(), address: accounts[0] };
+          }
+        } catch (e) {
+          // Ignore polling errors
+        }
+
+        // Wait before next poll
+        await new Promise(resolve => setTimeout(resolve, pollInterval));
+
+        // Log progress every 10 seconds
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        if (elapsed % 10 === 0 && elapsed > 0) {
+          console.log(`[web3-universal] Still waiting for Trust Wallet... (${elapsed}s)`);
         }
       }
-    } catch (error: any) {
-      console.error('[web3-universal] Failed to get Trust Wallet chainId:', error);
+
+      // If we get here, connection timed out
+      console.log('[web3-universal] Trust Wallet connection timed out after 60 seconds');
       throw new Error(
-        'Trust Wallet is not initialized. Please:\n' +
-        '1. Open Trust Wallet extension\n' +
-        '2. Unlock your wallet\n' +
-        '3. Make sure you\'re connected to a network\n' +
+        'Trust Wallet connection timed out.\n\n' +
+        'Please try:\n' +
+        '1. Click the Trust Wallet icon in your browser\n' +
+        '2. Make sure the wallet is unlocked\n' +
+        '3. Approve the connection request if shown\n' +
         '4. Try connecting again'
       );
+    } finally {
+      // Clean up event listener
+      if (walletProvider.removeListener) {
+        walletProvider.removeListener('accountsChanged', handleAccountsChanged);
+      }
     }
   }
 
@@ -279,10 +422,8 @@ export async function connectWalletSpecific(walletType: WalletType) {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => {
         console.warn('[web3-universal] Connection timeout - 45 seconds elapsed (this may be normal if wallet connected via another method)');
-        const errorMsg = walletType === 'trust'
-          ? 'Trust Wallet connection timed out. If you are already connected, please ignore this message.'
-          : 'MetaMask connection timed out. If you are already connected, please ignore this message.';
-        reject(new Error(errorMsg));
+        const walletName = walletType === 'metamask' ? 'MetaMask' : walletType === 'coinbase' ? 'Coinbase Wallet' : 'Wallet';
+        reject(new Error(`${walletName} connection timed out. If you are already connected, please ignore this message.`));
       }, 45000) // 45 seconds timeout
     );
 

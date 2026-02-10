@@ -14,14 +14,16 @@ interface EmailRequest {
     payeeEmail?: string;
     payerName?: string;
     amount?: string;
+    maxAmount?: string;
     currency?: string;
     frequency?: string;
     startDate?: string;
+    endDate?: string;
     changes?: string[];
   };
 }
 
-// Generate HTML email template with professional Web3DD branding
+// Generate HTML email template with professional Paymbo branding
 function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data']): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   const mandateUrl = `${baseUrl}/mandates/${data.mandateAddress}`;
@@ -93,6 +95,12 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
             <span class="details-value">${data.amount} ${data.currency || ''}</span>
           </div>
           ` : ''}
+          ${data.maxAmount ? `
+          <div class="details-row">
+            <span class="details-label">Maximum Amount</span>
+            <span class="details-value">${data.maxAmount} ${data.currency || ''}</span>
+          </div>
+          ` : ''}
           ${data.frequency ? `
           <div class="details-row">
             <span class="details-label">Frequency</span>
@@ -103,6 +111,12 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
           <div class="details-row">
             <span class="details-label">Start Date</span>
             <span class="details-value">${data.startDate}</span>
+          </div>
+          ` : ''}
+          ${data.endDate ? `
+          <div class="details-row">
+            <span class="details-label">End Date</span>
+            <span class="details-value">${data.endDate}</span>
           </div>
           ` : ''}
           ${data.payeeName ? `
@@ -210,16 +224,16 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
         <div class="container">
           <div class="header">
             ${logoSvg}
-            <h1>web3dd.com</h1>
-            <p class="tagline">Direct Debit for the Decentralized Web</p>
+            <h1>Paymbo</h1>
+            <p class="tagline">Onchain payments made easy</p>
           </div>
           <div class="content">
             ${content}
           </div>
           <div class="footer">
-            <p>This is an automated message from <a href="https://web3dd.com">Web3 Direct Debit</a>.</p>
+            <p>This is an automated message from <a href="https://paymbo.com">Paymbo</a>.</p>
             <p>If you did not expect this email, please contact the sender.</p>
-            <p style="margin-top: 15px; font-size: 11px;">© ${new Date().getFullYear()} Web3DD. All rights reserved.</p>
+            <p style="margin-top: 15px; font-size: 11px;">© ${new Date().getFullYear()} Paymbo. All rights reserved.</p>
           </div>
         </div>
       </div>
@@ -244,15 +258,17 @@ A new direct debit mandate has been created for your account by ${data.payeeName
 
 Reference: ${data.mandateReference}
 ${data.amount ? `Amount: ${data.amount} ${data.currency || 'USD'}` : ''}
+${data.maxAmount ? `Maximum Amount: ${data.maxAmount} ${data.currency || 'USD'}` : ''}
 ${data.frequency ? `Frequency: ${data.frequency}` : ''}
 ${data.startDate ? `Start Date: ${data.startDate}` : ''}
+${data.endDate ? `End Date: ${data.endDate}` : ''}
 
 ACTION REQUIRED: This mandate requires your authorization before any payments can be collected.
 
 Review & Authorize: ${mandateUrl}
 
 ---
-Web3 Direct Debit
+Paymbo
       `.trim();
 
     case 'mandate_updated':
@@ -268,7 +284,7 @@ ${data.changes && data.changes.length > 0 ? `Changes made:\n${data.changes.map(c
 View Details: ${mandateUrl}
 
 ---
-Web3 Direct Debit
+Paymbo
       `.trim();
 
     case 'mandate_requires_reauth':
@@ -286,7 +302,7 @@ ACTION REQUIRED: Please review the changes and re-authorize this mandate.
 Review & Re-Authorize: ${mandateUrl}
 
 ---
-Web3 Direct Debit
+Paymbo
       `.trim();
 
     default:
@@ -332,6 +348,9 @@ export async function POST(request: NextRequest) {
     const emailSubject = subject || `Mandate Notification - ${data.mandateReference}`;
 
     // Send email via Resend
+    const fromEmail = process.env.EMAIL_FROM || 'Paymbo <onboarding@resend.dev>';
+    console.log('[Email API] Sending email:', { from: fromEmail, to, subject: emailSubject, type });
+
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -339,7 +358,7 @@ export async function POST(request: NextRequest) {
         'Authorization': `Bearer ${resendApiKey}`,
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || 'Web3 Direct Debit <noreply@resend.dev>',
+        from: fromEmail,
         to: [to],
         subject: emailSubject,
         html: htmlContent,
@@ -347,16 +366,26 @@ export async function POST(request: NextRequest) {
       }),
     });
 
+    const responseText = await response.text();
+    console.log('[Email API] Resend response:', { status: response.status, body: responseText });
+
     if (!response.ok) {
-      const error = await response.text();
-      console.error('Resend API error:', error);
+      console.error('[Email API] Resend API error:', responseText);
       return NextResponse.json(
-        { error: 'Failed to send email', details: error },
+        { error: 'Failed to send email', details: responseText },
         { status: 500 }
       );
     }
 
-    const result = await response.json();
+    // Parse the response text as JSON
+    let result;
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      result = { id: 'unknown' };
+    }
+
+    console.log('[Email API] Email sent successfully:', { messageId: result.id, to });
 
     return NextResponse.json({
       success: true,

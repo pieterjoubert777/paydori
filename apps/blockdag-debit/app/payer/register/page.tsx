@@ -577,20 +577,45 @@ export default function RegisterPayer() {
               </div>
             </div>
           ) : (
-            <button
-              onClick={handleConnect}
-              className="btn-primary"
-              style={{
-                padding: '10px 24px',
-                borderRadius: '8px',
-                fontWeight: '600',
-                color: 'white',
-                border: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              Connect Wallet
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <Link
+                href="/"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  color: 'rgba(232, 228, 217, 0.7)',
+                  textDecoration: 'none',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = '#e8e4d9';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = 'rgba(232, 228, 217, 0.7)';
+                }}
+              >
+                ← Back to Home
+              </Link>
+              <button
+                onClick={handleConnect}
+                className="btn-primary"
+                style={{
+                  padding: '10px 24px',
+                  borderRadius: '8px',
+                  fontWeight: '600',
+                  color: 'white',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                Connect Wallet
+              </button>
+            </div>
           )}
         </nav>
 

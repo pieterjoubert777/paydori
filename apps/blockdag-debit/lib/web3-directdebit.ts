@@ -858,14 +858,47 @@ export async function suspendMandate(signer: any, mandateAddress: string) {
  */
 export async function cancelMandate(signer: any, mandateAddress: string) {
   try {
+    console.log('[cancelMandate] Starting cancellation for mandate:', mandateAddress);
     const mandate = new Contract(mandateAddress, MANDATE_ABI, signer);
+
+    console.log('[cancelMandate] Sending cancel transaction...');
     const tx = await mandate.cancel();
-    return await tx.wait();
+    console.log('[cancelMandate] Transaction sent:', tx.hash);
+
+    console.log('[cancelMandate] Waiting for confirmation...');
+    const receipt = await tx.wait();
+    console.log('[cancelMandate] Transaction confirmed:', {
+      hash: receipt.hash,
+      status: receipt.status,
+      blockNumber: receipt.blockNumber
+    });
+
+    if (receipt.status === 0) {
+      throw new Error('Transaction reverted on-chain');
+    }
+
+    return receipt;
   } catch (error: any) {
-    console.error('Error cancelling mandate:', error);
+    console.error('[cancelMandate] Error:', error);
+    console.error('[cancelMandate] Error details:', {
+      message: error.message,
+      code: error.code,
+      reason: error.reason,
+      data: error.data
+    });
+
     if (error.message?.includes('user rejected') || error.code === 'ACTION_REJECTED') {
       throw new Error('Transaction cancelled by user.');
     }
+
+    // Check for specific revert reasons
+    if (error.reason) {
+      throw new Error(`Cancellation failed: ${error.reason}`);
+    }
+    if (error.data?.message) {
+      throw new Error(`Cancellation failed: ${error.data.message}`);
+    }
+
     throw new Error(`Cancellation failed: ${error.shortMessage || error.message || 'Unknown error'}`);
   }
 }
@@ -1043,8 +1076,11 @@ export async function getPaymentsForPayee(
 /**
  * Format mandate status to human-readable string
  */
-export function formatMandateStatus(status: MandateStatus): string {
-  switch (status) {
+export function formatMandateStatus(status: MandateStatus | number | bigint): string {
+  // Convert bigint to number for comparison (smart contract returns bigint)
+  const s = typeof status === 'bigint' ? Number(status) : status;
+
+  switch (s) {
     case MandateStatus.PENDING:
       return 'Pending';
     case MandateStatus.ACTIVE:
@@ -1081,8 +1117,11 @@ export function formatPaymentStatus(status: PaymentStatus): string {
 /**
  * Format transaction type to human-readable string
  */
-export function formatTransactionType(txType: TransactionType): string {
-  switch (txType) {
+export function formatTransactionType(txType: TransactionType | number | bigint): string {
+  // Convert bigint to number for comparison (smart contract returns bigint)
+  const tt = typeof txType === 'bigint' ? Number(txType) : txType;
+
+  switch (tt) {
     case TransactionType.TT1:
       return 'TT1 - Recurring (No Max Check)';
     case TransactionType.TT2:
@@ -1099,8 +1138,11 @@ export function formatTransactionType(txType: TransactionType): string {
 /**
  * Format mandate type to human-readable string
  */
-export function formatMandateType(mandateType: MandateType): string {
-  switch (mandateType) {
+export function formatMandateType(mandateType: MandateType | number | bigint): string {
+  // Convert bigint to number for comparison (smart contract returns bigint)
+  const mt = typeof mandateType === 'bigint' ? Number(mandateType) : mandateType;
+
+  switch (mt) {
     case MandateType.RECURRING:
       return 'Recurring';
     case MandateType.ONCE_OFF:
@@ -1113,16 +1155,19 @@ export function formatMandateType(mandateType: MandateType): string {
 /**
  * Format period type to human-readable string
  */
-export function formatPeriodType(periodType: PeriodType): string {
-  switch (periodType) {
+export function formatPeriodType(periodType: PeriodType | number | bigint): string {
+  // Convert bigint to number for comparison (smart contract returns bigint)
+  const pt = typeof periodType === 'bigint' ? Number(periodType) : periodType;
+
+  switch (pt) {
     case PeriodType.DAY:
-      return 'Daily';
+      return 'Day';
     case PeriodType.WEEK:
-      return 'Weekly';
+      return 'Week';
     case PeriodType.MONTH:
-      return 'Monthly';
+      return 'Month';
     case PeriodType.YEAR:
-      return 'Yearly';
+      return 'Year';
     default:
       return 'Unknown';
   }

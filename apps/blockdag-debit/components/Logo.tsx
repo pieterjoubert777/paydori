@@ -70,7 +70,7 @@ export default function Logo({ size = 'md', showText = true, showTagline = true,
             letterSpacing: '-0.02em',
             fontFamily: 'system-ui, -apple-system, sans-serif'
           }}>
-            web3dd.com
+            Paymbo
           </span>
           {showTagline && size !== 'sm' && (
             <span style={{
@@ -81,7 +81,7 @@ export default function Logo({ size = 'md', showText = true, showTagline = true,
               marginTop: '2px',
               opacity: 0.85
             }}>
-              Direct Debit for the Decentralized Web
+              Onchain payments made easy
             </span>
           )}
         </div>

@@ -15,6 +15,7 @@ import {
 import { formatUnits } from 'ethers';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import Logo from '@/components/Logo';
+import WalletDropdown from '@/components/WalletDropdown';
 
 interface MandateInfo {
   address: string;
@@ -134,10 +135,11 @@ export default function Mandates() {
   };
 
   useEffect(() => {
-    if (provider && address) {
+    // Only load mandates after view is initialized to prevent loading with wrong view
+    if (provider && address && viewInitialized) {
       loadMandates();
     }
-  }, [view, provider, address]);
+  }, [view, provider, address, viewInitialized]);
 
   // Load counterparty info when mandates change
   useEffect(() => {
@@ -274,21 +276,12 @@ export default function Mandates() {
           </div>
 
           {address && (
-            <div style={{
-              background: 'rgba(10, 14, 26, 0.6)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '12px',
-              padding: '8px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               {(payerId || payeeId) && (
                 <div style={{
                   background: 'rgba(6, 182, 212, 0.2)',
-                  padding: '4px 12px',
-                  borderRadius: '6px',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
                   fontSize: '12px',
                   fontWeight: '600',
                   color: '#e8e4d9'
@@ -296,13 +289,7 @@ export default function Mandates() {
                   {view === 'payer' ? payerId : payeeId}
                 </div>
               )}
-              <span style={{
-                fontSize: '14px',
-                fontFamily: 'monospace',
-                color: 'rgba(232, 228, 217, 0.7)'
-              }}>
-                {address.slice(0, 6)}...{address.slice(-4)}
-              </span>
+              <WalletDropdown />
             </div>
           )}
         </nav>

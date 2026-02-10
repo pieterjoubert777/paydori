@@ -20,6 +20,7 @@ import {
 import { getPayeeByAddress, getPayerByAddress } from '@/lib/database';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import WalletDropdown from '@/components/WalletDropdown';
 import Logo from '@/components/Logo';
 
 type MandateWithAddress = MandateDetails & { address: string };
@@ -491,22 +492,7 @@ export default function PayerApprovalsPage() {
                 {payerId}
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="status-dot status-connected"></span>
-              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
-            </div>
-            <div
-              className="glass-card"
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontFamily: 'monospace',
-                fontSize: '14px',
-                color: 'white',
-              }}
-            >
-              {address.slice(0, 6)}...{address.slice(-4)}
-            </div>
+            <WalletDropdown />
           </div>
         </nav>
 

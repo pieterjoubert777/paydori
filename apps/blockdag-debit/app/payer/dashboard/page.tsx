@@ -22,6 +22,7 @@ import {
 } from '@/lib/web3-directdebit';
 import { getPayerByAddress, getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import WalletDropdown from '@/components/WalletDropdown';
 import MandateApprovalModal from '@/components/MandateApprovalModal';
 import Logo from '@/components/Logo';
 
@@ -540,121 +541,7 @@ export default function PayerDashboard() {
             </Link>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="status-dot status-connected"></span>
-              <span style={{ color: 'rgba(232, 228, 217, 0.7)', fontSize: '14px' }}>{NETWORK_NAME}</span>
-            </div>
-
-            {/* Dropdown Disconnect Menu */}
-            <div ref={dropdownRef} style={{ position: 'relative' }}>
-              <button
-                onClick={() => setShowDisconnectMenu(!showDisconnectMenu)}
-                className="glass-card"
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  fontFamily: 'monospace',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                {address.slice(0, 6)}...{address.slice(-4)}
-                <span style={{ fontSize: '10px', opacity: 0.7 }}>▼</span>
-              </button>
-
-              {/* Dropdown Menu */}
-              {showDisconnectMenu && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 8px)',
-                    right: 0,
-                    minWidth: '200px',
-                    background: 'rgba(10, 14, 26, 0.98)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    borderRadius: '12px',
-                    padding: '8px',
-                    zIndex: 1000,
-                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)'
-                  }}
-                >
-                  {/* Soft Disconnect */}
-                  <button
-                    onClick={() => {
-                      disconnect();
-                      setShowDisconnectMenu(false);
-                      router.push('/');
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '12px 16px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: '8px',
-                      color: 'white',
-                      fontSize: '14px',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <div style={{ fontWeight: '500' }}>Disconnect</div>
-                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
-                      Disconnect from app only
-                    </div>
-                  </button>
-
-                  {/* Hard Disconnect */}
-                  <button
-                    onClick={handleRevokeAccess}
-                    style={{
-                      width: '100%',
-                      padding: '12px 16px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: '8px',
-                      color: '#ff4444',
-                      fontSize: '14px',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                      marginTop: '4px'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <div style={{ fontWeight: '500' }}>Revoke Access</div>
-                    <div style={{ fontSize: '12px', color: 'rgba(232, 228, 217, 0.7)' }}>
-                      Fully disconnect from wallet
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+          <WalletDropdown />
         </nav>
 
         {/* Main Content */}

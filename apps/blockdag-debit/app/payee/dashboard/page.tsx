@@ -14,6 +14,7 @@ import {
 } from '@/lib/web3-directdebit';
 import { getPayeeByAddress } from '@/lib/database';
 import WalletSelectorModal from '@/components/WalletSelectorModal';
+import WalletDropdown from '@/components/WalletDropdown';
 import Logo from '@/components/Logo';
 import { formatUnits } from 'ethers';
 
@@ -322,38 +323,7 @@ export default function PayeeDashboard() {
             </Link>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="glass-card" style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontFamily: 'monospace',
-              fontSize: '14px'
-            }}>
-              {address.slice(0, 6)}...{address.slice(-4)}
-            </div>
-            <button
-              onClick={handleDisconnect}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: '500',
-                background: 'rgba(255, 68, 68, 0.1)',
-                border: '1px solid rgba(255, 68, 68, 0.3)',
-                color: '#ff4444',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.2)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
-              }}
-            >
-              Disconnect
-            </button>
-          </div>
+          <WalletDropdown />
         </nav>
 
         {/* Main Content */}

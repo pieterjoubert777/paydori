@@ -1,84 +1,102 @@
 # Next Session Start Here
 
-**Last Updated:** January 15, 2026 (Afternoon Session)
-**Current Phase:** Phase 2 - Database Migration & Settings (80% complete)
-**Status:** Supabase migration complete, Business Settings page created
+**Last Updated:** January 19, 2026
+**Current Phase:** Phase 2 - Testing & Bug Fixes
+**Status:** Rebranded to Paymbo, Dev server running on port 3002
 
 ---
 
-## What Was Accomplished This Session
+## Current State
 
-### 1. Database Migration (localStorage → Supabase)
-- All payer/payee/mandate data now persists in PostgreSQL database
-- Compliance features implemented:
-  - Audit logging for all changes
-  - GDPR consent tracking
-  - Soft deletes (data retained for 7 years)
-  - Data export functionality (GDPR Article 20)
-
-### 2. Business Settings Page Created (`/payee/settings`)
-- Proper "Back to Dashboard" navigation
-- **Editable contact email** (saves to database)
-- Business profile display (read-only for blockchain data)
-- Currency management
-- Delete profile option (GDPR Article 17)
-- Verification status display
-
-### 3. Dashboard Cleanup
-- Removed duplicate Business Profile section (moved to Settings)
-- Removed redundant creditor_scheme_id
-- "Business Settings" quick action links to `/payee/settings`
-- "Edit Profile" changed to "Settings" link
-
-### 4. Architecture Decisions
-- **Blockchain (immutable):** Legal name, business number, mandate terms
-- **Database (mutable):** Contact email, payment requests, audit logs
-- **Soft deletes:** GDPR compliant - data marked deleted but retained 7 years
+**Dev Server:** Running on http://localhost:3002 (background task bee39ee)
 
 ---
 
-## Action Required Before Testing
+## What Was Accomplished Recently
 
-**Run this SQL in Supabase SQL Editor:**
-```sql
-ALTER TABLE payees ADD COLUMN IF NOT EXISTS contact_email TEXT;
-```
+### 1. Rebrand from Web3DD to Paymbo (MAJOR)
+Complete rebrand of the application:
+- **New Name:** Paymbo (domain: paymbo.com)
+- **New Tagline:** "Onchain payments made easy"
+- **Reason:** Web3DD was too limiting - "Paymbo" is broader and supports all payment patterns (Direct Debit, Request to Pay, etc.)
 
-**Supabase Dashboard:** https://supabase.com/dashboard/project/nkgndsezurhchgsggutx
+**Files Updated:**
+- `.env.local` - New Resend API key and email sender (noreply@paymbo.com)
+- `components/Logo.tsx` - Name changed to "Paymbo", tagline updated
+- `app/layout.tsx` - Metadata updated
+- `app/page.tsx` - Footer copyright updated
+- `app/api/email/route.ts` - Email templates rebranded
+- `app/payments/*` - All payment pages updated
+- `package.json` - Name and description updated
+- `README.md` - Title and description updated
 
----
+### 2. Trust Wallet Connection Fix (Previous Session)
+The Trust Wallet browser extension had persistent connection issues where the `eth_requestAccounts` promise would never resolve. Implemented comprehensive fix:
 
-## Database Connection
+**Multi-Method Detection Approach:**
+- First checks if already connected via `eth_accounts` (instant if already connected)
+- Fires `eth_requestAccounts` but doesn't wait for promise to resolve
+- Added `accountsChanged` event listener as backup detection
+- Added deprecated `enable()` method as fallback for older wallets
+- Polls `eth_accounts` every 500ms for up to 60 seconds
+- Detects connection via whichever method succeeds first
 
-- **Supabase URL:** `https://nkgndsezurhchgsggutx.supabase.co`
-- **Schema:** See `apps/blockdag-debit/supabase/schema.sql`
-- **Tables:** payers, payees, mandates, payment_requests, audit_log, transaction_log, consent_log, id_counters
+**Better Error Handling:**
+- Tracks user rejection (code 4001) and exits polling loop early
+- Cleans up event listeners in `finally` block
+- Graceful timeout handling
+
+**Improved Provider Detection:**
+- `window.trustwallet.ethereum` - Newer Trust Wallet versions
+- `window.trustwallet` (direct provider)
+- `window.trustWallet.ethereum` - Capital W variant
+- `ethereum.providers` array with `isTrust`/`isTrustWallet` flags
+- Fallback chain ensures connection works
+
+### 2. Previous Session Work (from summary)
+- **Back to Home Navigation:** Styling matches "Back to Dashboard" links
+- **Mandate Currency Selection:** Changed from multi-select to single-select (one currency per mandate)
+- **Mandate Emails:** Now include end date and max amount
+- **WalletDropdown Component:** All pages have consistent soft/hard disconnect functionality
 
 ---
 
 ## Files Modified This Session
 
-**New Files:**
-- `apps/blockdag-debit/app/payee/settings/page.tsx` - Business Settings page
+**`apps/blockdag-debit/lib/web3-universal.ts`:**
+- Complete rewrite of Trust Wallet connection logic (lines 188-365)
+- Improved `getWalletProvider()` for Trust Wallet detection (lines 94-144)
+- Fixed TypeScript error in timeout message
 
-**Modified Files:**
-- `apps/blockdag-debit/app/payee/dashboard/page.tsx` - Cleaned up, removed duplicate sections
-- `apps/blockdag-debit/lib/database.ts` - Added `updatePayeeContactEmail()` function
-- `apps/blockdag-debit/lib/supabase.ts` - Added `contact_email` to DbPayee interface
+**`apps/blockdag-debit/components/WalletSelectorModal.tsx`:**
+- Enhanced Trust Wallet detection function
+- Added heuristic detection for edge cases
 
 ---
 
-## Pending Tasks
+## Pending Tasks / Next Session Priorities
 
-1. **Implement payment request queue system**
-   - Payees submit payment requests with action dates
-   - Requests stored in `payment_requests` table
-   - Status: pending → processing → executed/failed
+### 1. Test Trust Wallet Connection
+Test the new Trust Wallet connection flow:
+1. Refresh the page
+2. Make sure Trust Wallet extension is unlocked
+3. Click "Connect Wallet" → "Trust Wallet"
+4. Watch browser console for progress messages:
+   - `[web3-universal] ========== TRUST WALLET CONNECTION ==========`
+   - `[web3-universal] Checking if already connected...`
+   - `[web3-universal] Requesting connection (check Trust Wallet popup)...`
+   - `[web3-universal] ✅ Connection detected via...`
+5. Approve the connection in Trust Wallet when prompted
 
-2. **Set up scheduler for auto-execution on action dates**
-   - Background job checks for due payments
-   - Executes blockchain transactions automatically
-   - Logs results to `transaction_log`
+### 2. Debug Mandate Not Showing on Payer Dashboard
+A debug endpoint was created but not yet tested:
+- `/api/admin/debug-mandates?payer=ADDRESS` - Check mandates for a payer
+- `/api/admin/debug-mandates?payee=ADDRESS` - Check mandates for a payee
+
+### 3. Payment Request Queue System
+- Payees submit payment requests with action dates
+- Requests stored in `payment_requests` table
+- Background job for auto-execution
 
 ---
 
@@ -108,14 +126,6 @@ ALTER TABLE payees ADD COLUMN IF NOT EXISTS contact_email TEXT;
 
 ---
 
-## Testing Notes
-
-- App runs on port 3002: `npm run dev` from `apps/blockdag-debit`
-- Trust Wallet may have 45s timeout - fallback reconnect implemented
-- Test with both payer and payee wallets
-
----
-
 ## Quick Commands
 
 **Start Dev Server:**
@@ -137,8 +147,9 @@ npx tsc --noEmit
 **Local URLs:**
 - Home: http://localhost:3002
 - Payee Dashboard: http://localhost:3002/payee/dashboard
-- **Payee Settings: http://localhost:3002/payee/settings** (NEW)
+- Payee Settings: http://localhost:3002/payee/settings
 - Payer Dashboard: http://localhost:3002/payer/dashboard
+- Payer Settings: http://localhost:3002/payer/settings
 - Mandates List: http://localhost:3002/mandates
 - Create Mandate: http://localhost:3002/mandates/create
 
@@ -148,36 +159,44 @@ npx tsc --noEmit
 
 ---
 
-## Next Session Priorities
+## Key Files Reference
 
-1. Run the ALTER TABLE SQL command (add contact_email column)
-2. Test the new Settings page:
-   - Navigate from dashboard to settings
-   - Edit and save email
-   - Navigate back to dashboard
-3. Create second test mandate
-4. Begin payer approval flow testing
-5. Start implementing payment request queue
+**Trust Wallet Connection:**
+- `lib/web3-universal.ts` - Main connection logic
+- `components/WalletSelectorModal.tsx` - Wallet detection and UI
+- `contexts/WalletContext.tsx` - Wallet state management
+
+**Wallet Disconnect:**
+- `components/WalletDropdown.tsx` - Reusable disconnect component (soft/hard)
+
+**Mandate Creation:**
+- `app/mandates/create/page.tsx` - Single currency selection
+- `app/api/email/route.ts` - Email templates with end date/max amount
+- `lib/email.ts` - Email notification functions
+
+**Debug:**
+- `app/api/admin/debug-mandates/route.ts` - Mandate debugging endpoint
 
 ---
 
 ## Progress Tracker
 
-**Overall Progress:** ~35%
+**Overall Progress:** ~40%
 - Phase 1: Setup (100%)
-- Phase 2: Database & UI (80%)
+- Phase 2: Database & UI (90%)
 - Phase 3-14: Pending
 
-**Key Milestones:**
-- LocalStorage → Supabase migration
-- Editable email feature
-- Business Settings page
-- GDPR compliance features
+**Recent Milestones:**
+- **Rebrand to Paymbo** (from Web3DD) - Jan 18, 2026
+- Trust Wallet connection fix (multi-method detection)
+- Consistent wallet disconnect across all pages
+- Single currency mandate selection
+- Email improvements (end date, max amount)
 
 ---
 
 ## Key Documentation
 
 - `docs/TEST_EXECUTION_LOG.md` - Detailed test log
-- `docs/SESSION_SUMMARY_2026-01-15_MORNING.md` - Morning session
+- `docs/SESSION_SUMMARY_2026-01-15_MORNING.md` - Previous session
 - `apps/blockdag-debit/supabase/schema.sql` - Database schema

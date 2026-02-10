@@ -8,9 +8,11 @@ interface MandateEmailData {
   payerName?: string;
   payerEmail?: string;
   amount?: string;
+  maxAmount?: string;
   currency?: string;
   frequency?: string;
   startDate?: string;
+  endDate?: string;
   changes?: string[];
 }
 
@@ -63,9 +65,11 @@ export async function notifyMandateCreated(
     payeeName?: string;
     payerName?: string;
     amount: string;
+    maxAmount?: string;
     currency: string;
     frequency: string;
     startDate: string;
+    endDate?: string;
   }
 ): Promise<{ success: boolean; error?: string }> {
   if (!payerEmail) {
