@@ -182,7 +182,7 @@ export default function SubmitPayment() {
         <header className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm">
           <div className="max-w-7xl mx-auto px-6 py-4">
             <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-              Paymbo
+              PayDori
             </Link>
           </div>
         </header>
@@ -260,7 +260,7 @@ export default function SubmitPayment() {
           <div className="flex justify-between items-center">
             <div>
               <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                Paymbo
+                PayDori
               </Link>
               <p className="text-sm text-gray-400 mt-1">Submit Payment Request</p>
             </div>

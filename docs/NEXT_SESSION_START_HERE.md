@@ -2,7 +2,7 @@
 
 **Last Updated:** January 19, 2026
 **Current Phase:** Phase 2 - Testing & Bug Fixes
-**Status:** Rebranded to Paymbo, Dev server running on port 3002
+**Status:** Rebranded to PayDori, Dev server running on port 3002
 
 ---
 
@@ -14,15 +14,15 @@
 
 ## What Was Accomplished Recently
 
-### 1. Rebrand from Web3DD to Paymbo (MAJOR)
+### 1. Rebrand from Web3DD to PayDori (MAJOR)
 Complete rebrand of the application:
-- **New Name:** Paymbo (domain: paymbo.com)
+- **New Name:** PayDori (domains: paydori.com, paydory.com)
 - **New Tagline:** "Onchain payments made easy"
-- **Reason:** Web3DD was too limiting - "Paymbo" is broader and supports all payment patterns (Direct Debit, Request to Pay, etc.)
+- **Reason:** Web3DD was too limiting - "PayDori" is broader and supports all payment patterns (Direct Debit, Request to Pay, etc.)
 
 **Files Updated:**
-- `.env.local` - New Resend API key and email sender (noreply@paymbo.com)
-- `components/Logo.tsx` - Name changed to "Paymbo", tagline updated
+- `.env.local` - New Resend API key and email sender (noreply@paydori.com)
+- `components/Logo.tsx` - Name changed to "PayDori", tagline updated
 - `app/layout.tsx` - Metadata updated
 - `app/page.tsx` - Footer copyright updated
 - `app/api/email/route.ts` - Email templates rebranded
@@ -187,7 +187,7 @@ npx tsc --noEmit
 - Phase 3-14: Pending
 
 **Recent Milestones:**
-- **Rebrand to Paymbo** (from Web3DD) - Jan 18, 2026
+- **Rebrand to PayDori** (from Web3DD via Paymbo) - Feb 10, 2026
 - Trust Wallet connection fix (multi-method detection)
 - Consistent wallet disconnect across all pages
 - Single currency mandate selection

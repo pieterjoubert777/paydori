@@ -220,7 +220,7 @@ export default function PaymentDashboard() {
           <div className="flex justify-between items-center">
             <div>
               <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                Paymbo
+                PayDori
               </Link>
               <p className="text-sm text-gray-400 mt-1">Payment Dashboard</p>
             </div>

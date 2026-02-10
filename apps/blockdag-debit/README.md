@@ -1,4 +1,4 @@
-# Paymbo
+# PayDori
 
 Onchain payments made easy. Professional recurring payment and direct debit solution for blockchain networks.
 
@@ -6,7 +6,7 @@ Onchain payments made easy. Professional recurring payment and direct debit solu
 
 ## Overview
 
-Paymbo enables automated crypto payments between payers (individuals) and payees (businesses) with:
+PayDori enables automated crypto payments between payers (individuals) and payees (businesses) with:
 - ✅ Payer registration with KYC verification
 - ✅ Payee (business) registration
 - ✅ Mandate creation (recurring & one-time)

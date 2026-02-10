@@ -23,7 +23,7 @@ interface EmailRequest {
   };
 }
 
-// Generate HTML email template with professional Paymbo branding
+// Generate HTML email template with professional PayDori branding
 function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data']): string {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   const mandateUrl = `${baseUrl}/mandates/${data.mandateAddress}`;
@@ -224,16 +224,16 @@ function generateEmailHTML(type: EmailRequest['type'], data: EmailRequest['data'
         <div class="container">
           <div class="header">
             ${logoSvg}
-            <h1>Paymbo</h1>
+            <h1>PayDori</h1>
             <p class="tagline">Onchain payments made easy</p>
           </div>
           <div class="content">
             ${content}
           </div>
           <div class="footer">
-            <p>This is an automated message from <a href="https://paymbo.com">Paymbo</a>.</p>
+            <p>This is an automated message from <a href="https://paydori.com">PayDori</a>.</p>
             <p>If you did not expect this email, please contact the sender.</p>
-            <p style="margin-top: 15px; font-size: 11px;">© ${new Date().getFullYear()} Paymbo. All rights reserved.</p>
+            <p style="margin-top: 15px; font-size: 11px;">© ${new Date().getFullYear()} PayDori. All rights reserved.</p>
           </div>
         </div>
       </div>
@@ -268,7 +268,7 @@ ACTION REQUIRED: This mandate requires your authorization before any payments ca
 Review & Authorize: ${mandateUrl}
 
 ---
-Paymbo
+PayDori
       `.trim();
 
     case 'mandate_updated':
@@ -284,7 +284,7 @@ ${data.changes && data.changes.length > 0 ? `Changes made:\n${data.changes.map(c
 View Details: ${mandateUrl}
 
 ---
-Paymbo
+PayDori
       `.trim();
 
     case 'mandate_requires_reauth':
@@ -302,7 +302,7 @@ ACTION REQUIRED: Please review the changes and re-authorize this mandate.
 Review & Re-Authorize: ${mandateUrl}
 
 ---
-Paymbo
+PayDori
       `.trim();
 
     default:
@@ -348,7 +348,7 @@ export async function POST(request: NextRequest) {
     const emailSubject = subject || `Mandate Notification - ${data.mandateReference}`;
 
     // Send email via Resend
-    const fromEmail = process.env.EMAIL_FROM || 'Paymbo <onboarding@resend.dev>';
+    const fromEmail = process.env.EMAIL_FROM || 'PayDori <onboarding@resend.dev>';
     console.log('[Email API] Sending email:', { from: fromEmail, to, subject: emailSubject, type });
 
     const response = await fetch('https://api.resend.com/emails', {

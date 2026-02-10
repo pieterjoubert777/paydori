@@ -70,7 +70,7 @@ export default function Logo({ size = 'md', showText = true, showTagline = true,
             letterSpacing: '-0.02em',
             fontFamily: 'system-ui, -apple-system, sans-serif'
           }}>
-            Paymbo
+            PayDori
           </span>
           {showTagline && size !== 'sm' && (
             <span style={{

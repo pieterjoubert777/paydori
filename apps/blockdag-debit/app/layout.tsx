@@ -4,9 +4,9 @@ import "./globals.css";
 import { WalletProvider } from "@/contexts/WalletContext";
 
 export const metadata: Metadata = {
-  title: "Paymbo - Onchain Payments Made Easy",
+  title: "PayDori - Onchain Payments Made Easy",
   description: "Enterprise-grade payment infrastructure for the blockchain era. Automate crypto payments with secure, transparent, and fully on-chain mandates.",
-  keywords: ["Paymbo", "Onchain Payments", "Recurring Payments", "Crypto Payments", "Payment Automation", "Blockchain", "DeFi", "Smart Contracts"],
+  keywords: ["PayDori", "Onchain Payments", "Recurring Payments", "Crypto Payments", "Payment Automation", "Blockchain", "DeFi", "Smart Contracts"],
 };
 
 export default function RootLayout({

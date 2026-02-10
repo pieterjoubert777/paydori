@@ -1,8 +1,8 @@
 {
-  "name": "paymbo",
+  "name": "paydori",
   "version": "1.0.0",
   "private": true,
-  "description": "Paymbo - Onchain payments made easy",
+  "description": "PayDori - Onchain payments made easy",
   "scripts": {
     "dev": "SET TURBOPACK=0 && next dev -p 3002",
     "dev:turbo": "next dev -p 3002",

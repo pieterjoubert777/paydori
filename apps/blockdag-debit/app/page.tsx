@@ -788,7 +788,7 @@ export default function Home() {
               fontSize: '12px',
               color: '#6b7280'
             }}>
-              <p>&copy; 2026 Paymbo. Onchain payments made easy.</p>
+              <p>&copy; 2026 PayDori. Onchain payments made easy.</p>
             </div>
           </div>
         </main>
