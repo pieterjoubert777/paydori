@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand colors from Original.png */
+  --color-brand-cream: #e8e4d9;
+  --color-brand-navy: #1a2634;
+  --color-brand-navy-light: #243447;
+  --color-brand-navy-dark: #121c27;
+
+  /* Secondary brand colors */
+  --color-brand-green: #4a8f7f;
+  --color-brand-green-dark: #3d7a6a;
+  --color-brand-muted: #8a9bae;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #1a2634;
+  color: #e8e4d9;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+
+/* Glassmorphism effect */
+.glass-card {
+  background: rgba(36, 52, 71, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(232, 228, 217, 0.15);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+/* Cream glow effect */
+.brand-glow {
+  box-shadow: 0 0 20px rgba(232, 228, 217, 0.2);
+}
+
+.brand-glow-strong {
+  box-shadow: 0 0 30px rgba(232, 228, 217, 0.3);
+}
+
+/* Button animations */
+.btn-primary {
+  background: linear-gradient(135deg, #4a8f7f 0%, #3d7a6a 100%);
+  color: white;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px rgba(74, 143, 127, 0.3);
+  background: linear-gradient(135deg, #5a9f8f 0%, #4d8a7a 100%);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.btn-primary:hover::before {
+  left: 100%;
+}
+
+/* Input focus effects */
+.input-field {
+  background: rgba(18, 28, 39, 0.8);
+  border: 1px solid rgba(232, 228, 217, 0.2);
+  transition: all 0.3s ease;
+}
+
+.input-field:focus-within {
+  border-color: #e8e4d9;
+  box-shadow: 0 0 20px rgba(232, 228, 217, 0.15);
+}
+
+.input-field input:focus {
+  outline: none;
+}
+
+.input-field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Pulse animation for loading */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Slide in animation */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+/* Network badge */
+.network-badge {
+  background: rgba(232, 228, 217, 0.1);
+  border: 1px solid rgba(232, 228, 217, 0.2);
+}
+
+/* Swap arrow animation */
+@keyframes swapArrow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.swap-arrow {
+  transition: all 0.3s ease;
+}
+
+.swap-arrow:hover {
+  animation: swapArrow 0.6s ease-in-out infinite;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a2634;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(232, 228, 217, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 228, 217, 0.5);
+}
+
+/* Status indicators */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.status-connected {
+  background: #00ff88;
+  box-shadow: 0 0 10px #00ff88;
+}
+
+.status-disconnected {
+  background: #ff4444;
+  box-shadow: 0 0 10px #ff4444;
+}
+
+/* Token icon placeholder */
+.token-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(232, 228, 217, 0.15);
+  border: 1px solid rgba(232, 228, 217, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 12px;
+  color: #e8e4d9;
+}
+
+/* Remove number input arrows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}

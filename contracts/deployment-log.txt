@@ -1,0 +1,28 @@
+🚀 Deploying Direct Debit + Auto-Swap System to Base
+Network: baseSepolia
+Deployer: 0xE5d037730E2f3d58391E724652B8833077aBe0f2
+Chain ID: 84532n
+
+📦 Deploying PayeeRegistry...
+✅ PayeeRegistry: 0x7ff9813dD346c18674ff2CEa421C5Eb14798824e
+
+📦 Deploying PayerRegistry...
+✅ PayerRegistry: 0x4CE92397a4B17A48cd6626012195f5fB10f51836
+
+📦 Deploying PriceOracle...
+✅ PriceOracle: 0xCF8A642629311B4a262F803bf13089B4Faa341f9
+
+📦 Deploying DirectDebitRegistry...
+✅ DirectDebitRegistry: 0x460296684EF7b5Bd9b6767eeCc5E39e5BcC410Cc
+
+📦 Deploying AutoSwapPaymentQueue...
+✅ AutoSwapPaymentQueue: 0xe8017456FE3e4E9be33B5b6cC4FaA4148Eaf60Ba
+
+⚙️  Configuring contracts...
+Granting PAYMENT_PROCESSOR_ROLE to AutoSwapPaymentQueue...
+✅ Role granted
+
+Setting initial exchange rates...
+TypeError: priceOracle.setPrice is not a function
+    at main (C:\Users\piete\bdagxchange\bdagswap\scripts\deploy-base-directdebit.ts:168:41)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)

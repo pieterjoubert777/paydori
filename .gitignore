@@ -42,9 +42,8 @@ yarn-error.log*
 Thumbs.db
 nul
 
-# Old projects (separate repos)
-bdagswap/
-bdagswap-ui/
+# Legacy folders (deleted)
+# bdagswap/ and bdagswap-ui/ have been removed
 
 # Misc
 *.pem
